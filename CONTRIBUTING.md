@@ -31,9 +31,9 @@ file directly, copy your change into `studio-base.html` too, or the next build w
 The website is published from this repository by GitHub Pages, from the `docs/` folder
 (Settings > Pages > Deploy from a branch > `main` / `/docs`).
 
-1. Change the source: `browser/` (the Orange Browser: index.html, style.css, script.js), `src/` (the
-   language), `playground/`, `studio/`.
-2. Run `npm test`, then `npm run build`. The build writes the website into `docs/`.
+1. Change the source: `src/` (the language), `playground/` (the Orange side), `studio/` (the studio and
+   the Python side).
+2. Run `npm test`, then `npm run build`. The build writes the website (Orange Studio) into `docs/index.html`.
 3. Commit and push, including `docs/`. The live site updates a minute or two later.
 
 ## 3. Good habits

@@ -1,6 +1,6 @@
 # Orange
 
-**Try it online:** https://orange-12345678.github.io/Orange-language-/ (Orange Browser, with Orange Studio and the Orange Playground inside)
+**Try it online:** https://orange-12345678.github.io/Orange-language-/ (Orange Studio: Orange and Python in one page)
 
 
 Orange is a small programming language made in JavaScript. It is meant to be simple to read:
@@ -47,7 +47,6 @@ your code ──► lexer ──► parser ──► interpreter ──► outpu
 | `src/cli.js` | The command line runner. |
 | `src/pyorange.js` | Orange Python: turns Orange keywords into Python for the studio's Python side, keeping line numbers the same. |
 | `studio/` | Orange Studio. `studio-base.html` is the team's studio page; `build-studio.mjs` adds the latest playground, the translator (`src/pyorange.js`), the Python helpers (`studio/prelude.py`) and the layout, and writes `Orange_Studio.html`. |
-| `browser/` | Orange Browser, the website: `index.html` (layout), `style.css` (design), `script.js` (tabs, search, navigation, bookmarks, history). `npm run build` puts it in `docs/` with the studio and playground. |
 | `playground/` | The browser app. `build.js` bundles everything into one `index.html`. |
 | `examples/` | Example programs. A `.out` file next to one is the exact output it must print. |
 
