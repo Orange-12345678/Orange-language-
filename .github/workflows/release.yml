@@ -1,16 +1,24 @@
 # Builds the Orange downloads on GitHub's computers:
 #   Orange Studio for macOS (.dmg), Windows (.exe) and Linux (.AppImage), plus orange.zip and orange-plus.zip.
-# Push a tag like v0.5.0 to publish them as a GitHub Release (the website links to the latest one).
+# Push a tag like v0.5.0 (or publish a new release with that tag on the Releases page) to build them
+# and attach them to the release. The website's download buttons point to the latest release.
 # "Run workflow" on the Actions tab builds them without publishing (download them from the run's page).
 name: Build Orange downloads
 
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# making a release on the website can start this twice (tag + release); keep only the newest run
+concurrency:
+  group: orange-build-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   PYODIDE_VERSION: '0.27.7'
@@ -76,7 +84,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name != 'workflow_dispatch'
     needs: [test, desktop]
     runs-on: ubuntu-latest
     steps:
@@ -87,6 +95,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -la files
+          # a release made on the GitHub website first just gets the files added
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --clobber
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "Orange $GITHUB_REF_NAME" --notes "Orange Studio for macOS, Windows and Linux, with Orange and Orange+ built in.
 
           First time opening it: the app isn't signed yet. On a Mac, right-click Orange Studio and choose Open. On Windows, click More info, then Run anyway. On Linux, run chmod +x Orange-Studio.AppImage, then open it.
