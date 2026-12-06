@@ -1,13 +1,15 @@
-# Runs an Orange+ program in a terminal: `node src/cli-plus.js run program.orangeplus`.
+# Runs an Orange+ program in a terminal: `orange program.orangeplus`.
 # It stands in for the parts of the page that Orange Studio provides. Text programs, input() and
-# Wait work; games and drawing need the Orange Studio app.
+# Wait work; games and drawing open in a window instead.
 import ast, asyncio, os, sys, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 js = types.ModuleType("js")
 
 def _needs_studio(*_args, **_kwargs):
-    raise RuntimeError("games and drawing need Orange Studio (the app); in a terminal, Orange+ runs text programs")
+    # games and drawing need a window: exit code 75 tells the `orange` command to open one
+    sys.stdout.flush()
+    raise SystemExit(75)
 
 for name in ("orangeDraw", "orangeSetCanvas", "orangeBlit", "orangeImageInfo", "orangeMakeText"):
     setattr(js, name, _needs_studio)

@@ -1,12 +1,19 @@
 # Orange
 
-**Website:** https://orange-12345678.github.io/Orange-language-/ (download Orange Studio, or try it in your browser)
+**Website:** https://orange-12345678.github.io/Orange-language-/
+
+**Install** (puts the `orange` command on your computer; no Node.js needed):
+
+- Mac and Linux: `curl -fsSL https://orange-12345678.github.io/Orange-language-/install.sh | sh`
+- Windows (PowerShell): `irm https://orange-12345678.github.io/Orange-language-/install.ps1 | iex`
+
+Then write a program in any text editor and run it: `orange new hello`, `orange hello.orange`. Games and web pages open in a window. Orange+ (`.orangeplus`) uses Python 3 when it's installed.
 
 Two friendly programming languages and an app to write them in:
 
 - **Orange**: the simple language. `end` closes every block (except items), `claim` / `reason` is if / else, and `Write(...)` shows a message. Files end in `.orange`.
 - **Orange+**: every Orange keyword plus all of Python. Files end in `.orangeplus`.
-- **Orange Studio**: the app (Mac, Windows, Linux, and a web version) where both run.
+- **Orange Studio** (optional): an app made for both languages (Mac, Windows, Linux, and a web version), with lessons, help as you type, team coding and more. Double-clicking a `.orange` file opens it there.
 
 ```orange
 function double(n)
@@ -18,8 +25,8 @@ Write(double(4))
 ## Try it
 
 - **In the browser:** the website's "Try it in your browser", or open `docs/studio/index.html` after building.
-- **Command line (Node 20+):** `npm run run -- examples/hello.orange`
-- **Orange+ on the command line (Node 20+ and Python 3):** `npm run run-plus -- my-program.orangeplus`
+- **The `orange` command from this folder (Node 20+):** `node src/orange-cli.js examples/hello.orange` (also `.orangeplus` files, with Python 3)
+- **Build the standalone `orange` program's file:** `npm install --no-save esbuild` then `npm run build:cli` (GitHub's build turns it into programs for each computer)
 - **Tests:** `npm test`
 - **Build everything (app page and website):** `npm run build`
 - **Working with a friend?** Read `CONTRIBUTING.md`.
@@ -28,12 +35,12 @@ Write(double(4))
 
 | Folder | What it is |
 | --- | --- |
-| `src/` | The Orange language itself, the Orange+ translator, help, lessons and Ask Orange (details below). |
+| `src/` | The Orange language itself, the Orange+ translator, help, lessons and Ask Orange (details below). `orange-cli.js` is the `orange` command. |
 | `app/` | **Orange Studio**. `src/` has its layout (`app.html`), look (`app.css`) and logic (`app.js`); `python/` has the Python side of Orange+ (keywords, the pygame-style game layer, and the terminal runner). `node app/build.mjs` makes one page: `app/dist/index.html`. |
 | `desktop/` | The desktop app: a window that shows Orange Studio, with Python included so it works offline (Electron). |
-| `website/` | The download page. `node website/build.mjs` writes the website into `docs/`. |
+| `website/` | The download page and the install scripts (`install.sh`, `install.ps1`). `node website/build.mjs` writes the website into `docs/`. |
 | `docs/` | The published website (built, don't edit by hand). GitHub Pages serves it. |
-| `.github/workflows/release.yml` | Builds the Mac, Windows and Linux apps and the language zips on GitHub, and publishes them as a release. |
+| `.github/workflows/release.yml` | Builds the `orange` program and Orange Studio for Mac, Windows and Linux on GitHub, tests them, signs the Mac files, and publishes them as a release. |
 | `playground/` | The original one-page Orange playground (its editor helpers are reused by the app). |
 | `examples/`, `test/` | Example programs and the tests. |
 
@@ -42,7 +49,9 @@ Write(double(4))
 1. Change the version in `package.json` and `desktop/package.json` (for example `0.6.0`).
 2. Run `npm test` and `npm run build`, then commit and push.
 3. Push a tag: `git tag v0.6.0` then `git push origin v0.6.0`.
-4. GitHub builds the apps (about 15 minutes; watch the **Actions** tab) and publishes them on the **Releases** page. The website's download buttons always point to the newest release.
+4. GitHub builds the apps (about 15 minutes; watch the **Actions** tab) and publishes them on the **Releases** page. The website's download buttons and the install scripts always use the newest release.
+
+**Mac signing:** without an Apple Developer account the Mac files get an "ad-hoc" signature, so a Mac asks people to allow Orange Studio once (System Settings > Privacy & Security > Open Anyway); the install command avoids that. With a paid Apple Developer account, add the secrets listed at the top of `release.yml` and the next release is signed and notarized by Apple, so Macs open it with no warning.
 
 ## How a program runs
 

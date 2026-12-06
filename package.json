@@ -4,14 +4,15 @@
   "description": "Orange and Orange+: friendly programming languages, with Orange Studio to write and run them.",
   "type": "module",
   "bin": {
-    "orange": "src/cli.js",
-    "orangeplus": "src/cli-plus.js"
+    "orange": "src/orange-cli.js",
+    "orangeplus": "src/orangeplus-cli.js"
   },
   "scripts": {
     "test": "node --test",
     "build": "node playground/build.js && node app/build.mjs && node website/build.mjs",
-    "run": "node src/cli.js run",
-    "run-plus": "node src/cli-plus.js run"
+    "run": "node src/orange-cli.js run",
+    "run-plus": "node src/orange-cli.js run",
+    "build:cli": "node scripts/build-cli.mjs"
   },
   "engines": {
     "node": ">=20"

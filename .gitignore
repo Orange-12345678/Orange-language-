@@ -5,3 +5,4 @@ app/dist/
 desktop/app/
 desktop/dist/
 desktop/node_modules/
+cli-dist/

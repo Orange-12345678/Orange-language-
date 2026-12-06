@@ -1,8 +1,17 @@
-# Builds the Orange downloads on GitHub's computers:
-#   Orange Studio for macOS (.dmg), Windows (.exe) and Linux (.AppImage), plus orange.zip and orange-plus.zip.
-# Push a tag like v0.5.0 (or publish a new release with that tag on the Releases page) to build them
-# and attach them to the release. The website's download buttons point to the latest release.
-# "Run workflow" on the Actions tab builds them without publishing (download them from the run's page).
+# Builds the Orange downloads on GitHub's computers and attaches them to a release:
+#   the Orange language (the `orange` command) for macOS, Windows and Linux: no Node.js needed,
+#   Orange Studio (the optional app) for macOS (.dmg), Windows (.exe) and Linux (.AppImage),
+#   install.sh / install.ps1, and the source code (orange.zip, orange-plus.zip).
+# Publish a release with a tag like v0.6.0 on the Releases page (or push the tag) to build it.
+# "Run workflow" on the Actions tab builds everything without publishing (files are on the run's page).
+#
+# Signing the Mac files with Apple (optional; without it the Mac app is "ad-hoc" signed, see the website):
+# add these repository secrets (Settings > Secrets and variables > Actions) from a paid Apple Developer account:
+#   MAC_CERTIFICATE           your "Developer ID Application" certificate as a .p12 file, base64-encoded
+#   MAC_CERTIFICATE_PASSWORD  the .p12 file's password
+#   APPLE_ID                  your Apple Account email
+#   APPLE_APP_PASSWORD        an app-specific password from account.apple.com
+#   APPLE_TEAM_ID             your 10-character team ID
 name: Build Orange downloads
 
 on:
@@ -22,6 +31,9 @@ concurrency:
 
 env:
   PYODIDE_VERSION: '0.27.7'
+  NODE_SEA_VERSION: '22.12.0' # the Node.js built into the standalone `orange` program
+  POSTJECT: postject@1.0.0-alpha.6
+  SEA_FUSE: NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
 
 jobs:
   test:
@@ -34,11 +46,137 @@ jobs:
         with: { python-version: '3.12' }
       - run: npm test
       - run: npm run build
-      - name: Make the language-only downloads
-        run: node scripts/pack-languages.mjs out
+      - name: Make the source-code downloads and install scripts
+        run: |
+          node scripts/pack-languages.mjs out
+          cp website/install.sh website/install.ps1 out/
       - uses: actions/upload-artifact@v4
         with: { name: languages, path: out/* }
 
+  # ---- the `orange` command as standalone programs (Node's single executable applications)
+  language:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_SEA_VERSION }}' }
+      - name: Pack the orange command into one file
+        run: |
+          npm install --no-save --no-audit --no-fund esbuild
+          npm run build
+          node scripts/build-cli.mjs
+          cd cli-dist && node --experimental-sea-config sea-config.json
+      - name: Build orange for Linux (x64, ARM) and Windows
+        working-directory: cli-dist
+        run: |
+          set -eux
+          V=v$NODE_SEA_VERSION
+          curl -fsSL "https://nodejs.org/dist/$V/node-$V-linux-x64.tar.xz" | tar -xJ
+          curl -fsSL "https://nodejs.org/dist/$V/node-$V-linux-arm64.tar.xz" | tar -xJ
+          curl -fsSL -o orange-windows-x64.exe "https://nodejs.org/dist/$V/win-x64/node.exe"
+          cp "node-$V-linux-x64/bin/node" orange-linux-x64
+          cp "node-$V-linux-arm64/bin/node" orange-linux-arm64
+          for f in orange-linux-x64 orange-linux-arm64 orange-windows-x64.exe; do
+            npx --yes $POSTJECT "$f" NODE_SEA_BLOB orange.blob --sentinel-fuse $SEA_FUSE
+          done
+          chmod +x orange-linux-*
+      - name: Check the Linux program
+        run: sh scripts/smoke-cli.sh "$PWD/cli-dist/orange-linux-x64"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orange-linux-windows
+          path: |
+            cli-dist/orange-linux-x64
+            cli-dist/orange-linux-arm64
+            cli-dist/orange-windows-x64.exe
+          if-no-files-found: error
+
+  language-mac:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_SEA_VERSION }}' }
+      - name: Pack the orange command into one file
+        run: |
+          npm install --no-save --no-audit --no-fund esbuild
+          npm run build
+          node scripts/build-cli.mjs
+          cd cli-dist && node --experimental-sea-config sea-config.json
+      - name: Build orange for macOS (one program for Apple silicon and Intel)
+        working-directory: cli-dist
+        run: |
+          set -eux
+          V=v$NODE_SEA_VERSION
+          for a in arm64 x64; do
+            curl -fsSL "https://nodejs.org/dist/$V/node-$V-darwin-$a.tar.gz" | tar -xz
+            cp "node-$V-darwin-$a/bin/node" "orange-$a"
+            codesign --remove-signature "orange-$a"
+            npx --yes $POSTJECT "orange-$a" NODE_SEA_BLOB orange.blob --sentinel-fuse $SEA_FUSE --macho-segment-name NODE_SEA
+          done
+          lipo -create -output orange-macos orange-arm64 orange-x64
+          chmod +x orange-macos
+      - name: Sign it (Apple Developer ID if set up, otherwise ad-hoc)
+        working-directory: cli-dist
+        env:
+          MAC_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -eu
+          if [ -n "$MAC_CERTIFICATE" ]; then
+            KC="$RUNNER_TEMP/orange.keychain-db"; KP=$(uuidgen)
+            echo "$MAC_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security create-keychain -p "$KP" "$KC"
+            security set-keychain-settings -lut 21600 "$KC"
+            security unlock-keychain -p "$KP" "$KC"
+            security import "$RUNNER_TEMP/cert.p12" -P "$MAC_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+            security list-keychain -d user -s "$KC"
+            ID=$(security find-identity -v -p codesigning "$KC" | grep "Developer ID Application" | head -1 | sed 's/.*"\(.*\)"/\1/')
+            codesign --force --options runtime --timestamp --entitlements ../desktop/build/entitlements.mac.plist --sign "$ID" orange-macos
+            ditto -c -k orange-macos orange-macos.zip
+            xcrun notarytool submit orange-macos.zip --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+          else
+            codesign --force --sign - orange-macos
+          fi
+          codesign --verify --verbose orange-macos
+      - name: Check the Mac program
+        run: sh scripts/smoke-cli.sh "$PWD/cli-dist/orange-macos"
+      - uses: actions/upload-artifact@v4
+        with: { name: orange-macos, path: cli-dist/orange-macos, if-no-files-found: error }
+
+  language-windows-check:
+    needs: language
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: orange-linux-windows, path: built }
+      - name: Check the Windows program and the installer script
+        shell: pwsh
+        run: |
+          $bin = Join-Path $PWD 'built\orange-windows-x64.exe'
+          & $bin --version
+          if ($LASTEXITCODE -ne 0) { throw 'orange.exe did not start' }
+          & sh scripts/smoke-cli.sh ($bin -replace '\\','/')
+          if ($LASTEXITCODE -ne 0) { throw 'orange.exe failed its checks' }
+          # try install.ps1 (in Windows PowerShell, like most people use) with the program just built
+          New-Item -ItemType Directory -Force rel | Out-Null
+          Copy-Item $bin rel\orange-windows-x64.exe
+          $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'rel' -PassThru
+          Start-Sleep -Seconds 3
+          $env:ORANGE_DOWNLOAD = 'http://127.0.0.1:8765'
+          powershell -NoProfile -ExecutionPolicy Bypass -File website/install.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'install.ps1 failed' }
+          Stop-Process $server
+          & "$env:LOCALAPPDATA\Orange\bin\orange.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw 'install.ps1 did not install orange' }
+
+  # ---- Orange Studio (optional app)
   desktop:
     needs: test
     strategy:
@@ -70,10 +208,32 @@ jobs:
         working-directory: desktop
         shell: bash
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          MAC_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           npm install --no-audit --no-fund
-          npx electron-builder ${{ matrix.target }} --publish never
+          extra=""
+          if [ "${{ matrix.target }}" = "--mac" ] && [ -n "$MAC_CERTIFICATE" ]; then
+            # signed and notarized by Apple: Macs open it without any warning
+            export CSC_LINK="$MAC_CERTIFICATE" CSC_KEY_PASSWORD="$MAC_CERTIFICATE_PASSWORD"
+            export APPLE_APP_SPECIFIC_PASSWORD="$APPLE_APP_PASSWORD"
+            extra="-c.mac.notarize=true"
+          else
+            # no Apple Developer ID: build/sign-mac.js gives the Mac app an ad-hoc signature
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            unset APPLE_ID APPLE_TEAM_ID
+            extra="-c.mac.identity=null"
+          fi
+          npx electron-builder ${{ matrix.target }} --publish never $extra
+      - name: Check the Mac app's signature
+        if: matrix.target == '--mac'
+        run: |
+          mkdir mnt && hdiutil attach -nobrowse -quiet -mountpoint mnt desktop/dist/Orange-Studio.dmg
+          codesign --verify --deep --strict --verbose=2 "mnt/Orange Studio.app"
+          hdiutil detach -quiet mnt
       - uses: actions/upload-artifact@v4
         with:
           name: studio-${{ matrix.os }}
@@ -85,7 +245,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name != 'workflow_dispatch'
-    needs: [test, desktop]
+    needs: [test, language, language-mac, language-windows-check, desktop]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -100,8 +260,9 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --clobber
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "Orange $GITHUB_REF_NAME" --notes "Orange Studio for macOS, Windows and Linux, with Orange and Orange+ built in.
+          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "Orange $GITHUB_REF_NAME" --notes "Install Orange (the orange command for Orange and Orange+) with one line:
 
-          First time opening it: the app isn't signed yet. On a Mac, right-click Orange Studio and choose Open. On Windows, click More info, then Run anyway. On Linux, run chmod +x Orange-Studio.AppImage, then open it.
+          - Mac and Linux: curl -fsSL https://orange-12345678.github.io/Orange-language-/install.sh | sh
+          - Windows (PowerShell): irm https://orange-12345678.github.io/Orange-language-/install.ps1 | iex
 
-          orange.zip and orange-plus.zip are the languages on their own, for the terminal (they need Node.js 20+, and Orange+ also needs Python 3)."
+          Orange Studio is the optional app made for Orange. Add --studio to the Mac/Linux command to install it too (no security warning that way). Downloaded from a web browser, a Mac asks you to allow it once: open it, then System Settings > Privacy & Security > Open Anyway."

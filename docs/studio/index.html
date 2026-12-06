@@ -3160,9 +3160,20 @@ function freshProject(lang) {
   const L = LANGS[lang];
   return { name: L.project, files: L.starter.map((f) => ({ ...f })), open: [L.starter[0].name], active: L.starter[0].name };
 }
+// A program sent by the `orange` command ("orange game.orange" opens it here to show the game).
+// It runs in its own project and nothing is saved, so it never mixes with your Studio projects.
+const LAUNCH = (() => {
+  const l = window.orangeLaunch;
+  if (!l || !Array.isArray(l.files) || !l.files.some((f) => f && f.name === l.main)) return null;
+  return { ...l, lang: /\.orangeplus$/i.test(l.main) ? 'plus' : 'orange' };
+})();
 function loadState() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(STORE)); } catch (e) { /* no storage */ }
+  if (LAUNCH) {
+    s = { lang: LAUNCH.lang, font: s && s.font, theme: s && s.theme, projects: {} };
+    s.projects[LAUNCH.lang] = { name: LAUNCH.folder || 'my-program', files: LAUNCH.files.filter((f) => f && typeof f.name === 'string'), open: [LAUNCH.main], active: LAUNCH.main };
+  }
   if (!s || typeof s !== 'object') s = {};
   s.lang = s.lang === 'plus' ? 'plus' : 'orange';
   s.font = Math.min(22, Math.max(12, Number(s.font) || 14));
@@ -3182,6 +3193,7 @@ function loadState() {
 const state = loadState();
 let saveTimer = 0;
 function save(now) {
+  if (LAUNCH) { $('stSaved').textContent = 'Opened by the orange command (not saved here)'; return; }
   $('stSaved').textContent = 'Saving…';
   clearTimeout(saveTimer);
   const doSave = () => {
@@ -4083,6 +4095,25 @@ window.orangeStudioApi = {
   openFile, insert, replaceAll, editor: ta, area: $('area'), gotoLine, lineH, showView: (v) => { learnOpen = null; showView(v); },
   screen, runProgram, stopProgram, refresh: () => showActive(),
 };
+// ---- programs from the computer
+// Desktop app: double-clicking a .orange or .orangeplus file (or "Open with Orange Studio") opens it here.
+function openFromComputer(prog) {
+  if (!prog || typeof prog.content !== 'string' || !/\.(orange|orangeplus)$/i.test(prog.name || '')) return;
+  const lang = /\.orangeplus$/i.test(prog.name) ? 'plus' : 'orange';
+  if (state.lang !== lang) setLang(lang);
+  const same = fileByName(prog.name);
+  let name = prog.name;
+  if (!same) { setFile(lang, name, { content: prog.content }); emit('files', lang, { changed: [fileByName(name)] }); }
+  else if (same.content !== prog.content) name = newFile(prog.name.replace(/\.[a-z]+$/i, ''), prog.content); // keep your Studio copy too
+  openFile(name); showActive();
+  term(`Opened ${prog.name} from your computer${name !== prog.name ? ` as ${name} (you already had a different ${prog.name} here)` : ''}. Use Save as… to save your changes back to a file.`, 'muted');
+}
+if (window.orangeDesktop && typeof window.orangeDesktop.onOpenFile === 'function') window.orangeDesktop.onOpenFile(openFromComputer);
+if (LAUNCH) {
+  $('stSaved').textContent = 'Not saved here: edit the file in your editor';
+  term(`Running ${LAUNCH.main} for the orange command. Edit the file in your own editor and run it again, or change it here to try things out.`, 'muted');
+  setTimeout(() => runProgram(), 50);
+}
 window.orangeStudio = { version: VERSION, state, runProgram, stopProgram, setLang, ask }; // handy for testing
 })();
 

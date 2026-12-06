@@ -18,11 +18,75 @@
   "build": {
     "appId": "io.github.orange12345678.orangestudio",
     "productName": "Orange Studio",
-    "files": ["main.js", "preload.js", "app/**/*", "package.json"],
-    "directories": { "buildResources": "build", "output": "dist" },
-    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "category": "public.app-category.developer-tools", "artifactName": "Orange-Studio.${ext}", "identity": null },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "Orange-Studio-Setup.${ext}" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true },
-    "linux": { "target": [{ "target": "AppImage", "arch": ["x64"] }], "category": "Development", "artifactName": "Orange-Studio.${ext}" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "artifactName": "Orange-Studio.${ext}",
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Orange-Studio-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Development",
+      "artifactName": "Orange-Studio.${ext}"
+    },
+    "afterPack": "build/sign-mac.js",
+    "fileAssociations": [
+      {
+        "ext": "orange",
+        "name": "Orange program",
+        "description": "Orange program",
+        "role": "Editor",
+        "mimeType": "text/x-orange"
+      },
+      {
+        "ext": "orangeplus",
+        "name": "Orange+ program",
+        "description": "Orange+ program",
+        "role": "Editor",
+        "mimeType": "text/x-orangeplus"
+      }
+    ]
   }
 }
