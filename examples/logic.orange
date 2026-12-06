@@ -1,0 +1,10 @@
+age = 20
+has_ticket = true
+claim age >= 18 and has_ticket
+  Write("welcome")
+reason not has_ticket
+  Write("buy a ticket")
+reason else
+  Write("too young")
+end
+Write(not (age < 18))

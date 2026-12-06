@@ -1,0 +1,12 @@
+function grade(points)
+  claim points > 90
+    return "A"
+  reason points > 80
+    return "B"
+  reason else
+    return "C"
+  end
+end
+Write(grade(95))
+Write(grade(85))
+Write(grade(50))

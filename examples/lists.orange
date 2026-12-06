@@ -1,0 +1,15 @@
+numbers = List;(4, 8, 15)
+numbers.add(16)
+Write(numbers)
+Write(numbers[0], numbers.length())
+total = 0
+each n in numbers
+  claim n == 8
+    skip
+  end
+  claim n == 16
+    stop
+  end
+  total = total + n
+end
+Write(total)

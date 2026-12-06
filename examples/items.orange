@@ -1,0 +1,10 @@
+item Crate
+  colors: "brown"
+  material: "wood"
+  texture: "rough"
+  health: 3
+
+Write(Crate.colors, Crate.material)
+Crate.colors = "red"
+Crate.health = Crate.health - 1
+Write(Crate)

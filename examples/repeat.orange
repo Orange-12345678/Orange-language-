@@ -1,0 +1,8 @@
+total = 0
+repeat(4)
+  total = total + 10
+end
+Write(total)
+repeat(2)
+  Write("hi")
+end

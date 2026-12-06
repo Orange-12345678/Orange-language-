@@ -1,0 +1,14 @@
+// A small web page with a button that reacts when clicked.
+mine = page("My first Orange page")
+style(mine, "background", "#fff7ed")
+heading("Hello from Orange")
+note = text("You have not clicked yet.")
+go = button("Click me")
+style(go, "color", "#c84a05")
+link("Orange on the web", "https://example.org")
+
+count = 0
+when go
+  count = count + 1
+  note.text = "Clicked " + count + " times"
+end

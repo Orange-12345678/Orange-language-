@@ -1,0 +1,2 @@
+brown wood
+item Crate {colors: "red", material: "wood", texture: "rough", health: 2}

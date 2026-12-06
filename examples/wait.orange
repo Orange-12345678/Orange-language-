@@ -1,0 +1,9 @@
+// Wait pauses the script for some seconds, so things can happen one after another.
+Write("Starting...")
+Wait(1)
+Write("One second later")
+repeat(3)
+  Wait(0.5)
+  Write("tick")
+end
+Write("Done!")

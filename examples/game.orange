@@ -1,0 +1,43 @@
+// A tiny game: move the orange with the arrow keys and touch the coin.
+canvas(400, 240)
+
+item Player
+  x: 40
+  y: 100
+  width: 30
+  height: 30
+  colors: "orange"
+
+item Coin
+  x: 300
+  y: 110
+  width: 16
+  height: 16
+  colors: "gold"
+
+forever
+  claim key.down("left")
+    Player.x = Player.x - 4
+  end
+  claim key.down("right")
+    Player.x = Player.x + 4
+  end
+  claim key.down("up")
+    Player.y = Player.y - 4
+  end
+  claim key.down("down")
+    Player.y = Player.y + 4
+  end
+
+  claim touching(Player, Coin)
+    score.add(1)
+    sound.play("coin")
+    Coin.x = math.randomInt(20, 360)
+    Coin.y = math.randomInt(20, 200)
+  end
+
+  Draw.clear("midnightblue")
+  Draw.item(Coin, Coin.x, Coin.y, Coin.width, Coin.height)
+  Draw.item(Player, Player.x, Player.y, Player.width, Player.height)
+  Draw.text("Score: " + score.value, 10, 22, "white")
+end

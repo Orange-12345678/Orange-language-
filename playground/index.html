@@ -1,0 +1,3529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orange Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: slim header, then two panes side by side. Code on paper on the left, the running
+   program on a dark surface on the right. Orange is the only loud colour. */
+:root {
+  --bg: #eef1f5; --panel: #ffffff; --ink: #14202e; --muted: #5b6b7c; --line: #d5dce5;
+  --accent: #f26a1b; --btn: #c84a05; --btn-ink: #ffffff;
+  --kw: #c2410c; --str: #0f766e; --num: #6d28d9; --err: #b42318; --errbg: rgba(180, 35, 24, 0.12);
+  --out-bg: #101a26; --out-ink: #e8eef5; --out-muted: #8fa1b4; --out-err: #ff9b8f; --out-line: #2a3b50;
+  --display: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'DM Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b121a; --panel: #111c28; --ink: #e6edf4; --muted: #8a9bad; --line: #22344a;
+    --accent: #ff8a3d; --btn: #ff8a3d; --btn-ink: #1b0e03;
+    --kw: #ff9a55; --str: #5eead4; --num: #c4b5fd; --err: #ff9b8f; --errbg: rgba(255, 155, 143, 0.14);
+    --out-bg: #060b11; --out-line: #1c2b3d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b121a; --panel: #111c28; --ink: #e6edf4; --muted: #8a9bad; --line: #22344a;
+  --accent: #ff8a3d; --btn: #ff8a3d; --btn-ink: #1b0e03;
+  --kw: #ff9a55; --str: #5eead4; --num: #c4b5fd; --err: #ff9b8f; --errbg: rgba(255, 155, 143, 0.14);
+  --out-bg: #060b11; --out-line: #1c2b3d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--display); display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+
+header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
+.dot { width: 15px; height: 15px; border-radius: 50%; background: var(--accent); box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.12); }
+.spacer { flex: 1; }
+button { font-family: var(--display); }
+.btn { font: 700 14px var(--display); color: var(--btn-ink); background: var(--btn); border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
+.btn kbd { font: 400 11px var(--mono); opacity: 0.85; border: 1px solid currentColor; border-radius: 4px; padding: 1px 5px; }
+.btn:hover { filter: brightness(1.08); }
+.btn.stop { background: var(--ink); color: var(--panel); }
+.ghost { font: 600 14px var(--display); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 7px 13px; cursor: pointer; }
+.ghost:hover, .ghost[aria-expanded="true"] { background: var(--bg); }
+button:focus-visible, textarea:focus-visible, summary:focus-visible, [role="option"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, var(--left, 1fr)) 8px minmax(240px, 1fr); position: relative; }
+.splitter { cursor: col-resize; background: var(--line); position: relative; touch-action: none; }
+.splitter::after { content: ''; position: absolute; top: 50%; left: 2px; width: 4px; height: 36px; margin-top: -18px; border-radius: 2px; background: var(--muted); opacity: 0.45; }
+.splitter:hover, .splitter:focus-visible, .splitter.drag { background: var(--accent); }
+.splitter:hover::after, .splitter.drag::after { opacity: 0; }
+body.embedded header { padding: 6px 12px; }
+body.embedded .brand { display: none; }
+.pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.pane + .pane { border-left: 1px solid var(--line); }
+.splitter + .pane { border-left: 0; }
+.pane h2 { margin: 0; padding: 8px 16px; font-size: 12px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; background: var(--panel); }
+.pane h2 span:last-child { font: 400 12px var(--mono); letter-spacing: 0; text-transform: none; }
+
+.editor { flex: 1; min-height: 0; display: flex; background: var(--panel); }
+.gutter { width: 46px; flex: none; overflow: hidden; padding: 12px 0; text-align: right; font: 400 14px/1.6 var(--mono); color: var(--muted); border-right: 1px solid var(--line); user-select: none; }
+.gutter div { padding-right: 10px; }
+.gutter .err { color: var(--err); font-weight: 500; background: var(--errbg); }
+.code { position: relative; flex: 1; min-width: 0; }
+#hl, #src { position: absolute; inset: 0; margin: 0; padding: 12px 14px; border: 0; font: 400 14px/1.6 var(--mono); tab-size: 2; white-space: pre; letter-spacing: 0; }
+#hl { overflow: hidden; pointer-events: none; color: var(--ink); }
+#hl .l { display: block; }
+#hl .l.err { background: var(--errbg); box-shadow: inset 3px 0 0 var(--err); }
+#hl .kw { color: var(--kw); font-weight: 500; }
+#hl .str { color: var(--str); }
+#hl .num { color: var(--num); }
+#hl .cmt { color: var(--muted); font-style: italic; }
+#src { overflow: auto; background: transparent; color: transparent; caret-color: var(--ink); resize: none; outline-offset: -2px; }
+#src::placeholder { color: var(--muted); opacity: 0.75; }
+#src::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+#measure { position: absolute; visibility: hidden; font: 400 14px var(--mono); white-space: pre; }
+
+/* autocomplete popup */
+#pop { position: absolute; z-index: 5; min-width: 260px; max-width: min(460px, 92%); margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(8, 20, 34, 0.22); }
+#pop li { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: baseline; padding: 6px 10px; border-radius: 7px; cursor: pointer; }
+#pop li[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+#pop .w { font: 500 13px var(--mono); color: var(--kw); }
+#pop li.name .w { color: var(--ink); }
+#pop .d { font: 400 12px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+#pop .i { grid-column: 1 / -1; font-size: 12px; color: var(--muted); line-height: 1.35; }
+#pop li:not([aria-selected="true"]) .i { display: none; }
+#pop .foot { padding: 5px 10px 3px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 3px; }
+
+/* output side */
+.outwrap { flex: 1; min-height: 0; overflow: auto; background: var(--out-bg); color: var(--out-ink); display: flex; flex-direction: column; }
+.stage { padding: 12px 16px 0; }
+.stage canvas { display: block; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--out-line); background: #000; touch-action: none; }
+.preview { margin: 12px 16px 0; padding: 18px 20px; background: #ffffff; color: #14202e; border-radius: 10px; font: 400 16px/1.5 var(--display); }
+.preview .tab { font: 500 12px var(--mono); color: #5b6b7c; margin: -6px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #d5dce5; }
+.preview h1, .preview h2, .preview h3 { margin: 0.4em 0 0.3em; font-weight: 700; letter-spacing: -0.01em; }
+.preview p { margin: 0.5em 0; }
+.preview button { font: 600 15px var(--display); padding: 8px 16px; border-radius: 8px; border: 1px solid #b9c4d0; background: #f3f6f9; color: #14202e; cursor: pointer; margin: 4px 8px 4px 0; }
+.preview button:hover { background: #e7edf3; }
+.preview a { color: #0b61c4; }
+.preview img { max-width: 100%; display: block; margin: 8px 0; }
+.out { padding: 12px 16px; font: 400 14px/1.6 var(--mono); }
+.out .line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.out .line.warn { color: #ffd166; }
+.out .line.warn::before { content: 'WARN'; font: 700 11px var(--display); letter-spacing: 0.08em; margin-right: 8px; padding: 1px 6px; border-radius: 4px; background: rgba(255, 209, 102, 0.16); }
+.out .hint { color: var(--out-muted); font-family: var(--display); font-size: 14px; line-height: 1.6; }
+.out .hint kbd { font: 400 12px var(--mono); border: 1px solid var(--out-line); border-radius: 4px; padding: 1px 5px; }
+.out .note { color: var(--out-muted); margin-top: 8px; }
+
+/* error explainer */
+.explain { margin: 4px 16px 16px; padding: 14px 16px; border-left: 4px solid var(--out-err); background: rgba(255, 155, 143, 0.09); font-family: var(--display); font-size: 14px; line-height: 1.5; color: var(--out-ink); }
+.explain .kind { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--out-err); }
+.explain h3 { margin: 2px 0 6px; font-size: 18px; letter-spacing: -0.01em; }
+.explain .msg { color: var(--out-muted); margin: 0 0 10px; }
+.explain .msg code { font: 400 13px var(--mono); color: var(--out-ink); }
+.explain .ex { margin: 0 0 8px; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; font: 400 13px/1.55 var(--mono); background: rgba(0, 0, 0, 0.28); border-radius: 6px; padding: 6px 10px; }
+.explain .ex .n { color: var(--out-muted); text-align: right; }
+.explain .ex .t { white-space: pre; overflow-x: auto; }
+.explain .ex .t .caret { color: var(--out-err); }
+.explain .ex .note { grid-column: 2; color: #ffd166; font: 400 12px var(--display); }
+.explain h4 { margin: 12px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--out-muted); }
+.explain ul { margin: 0; padding-left: 20px; }
+.explain li { margin: 3px 0; }
+.explain li code, .explain .msg code { background: rgba(255, 255, 255, 0.07); border-radius: 4px; padding: 0 4px; }
+.explain pre { margin: 0; font: 400 13px/1.55 var(--mono); background: rgba(0, 0, 0, 0.28); border-radius: 6px; padding: 8px 12px; overflow-x: auto; }
+.explain .go { margin-top: 10px; font: 600 13px var(--display); color: var(--out-ink); background: transparent; border: 1px solid var(--out-line); border-radius: 7px; padding: 5px 12px; cursor: pointer; }
+.explain .go:hover { background: rgba(255, 255, 255, 0.08); }
+
+/* help drawer */
+#help { position: absolute; top: 0; right: 0; bottom: 0; width: min(440px, 100%); z-index: 8; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -10px 0 30px rgba(8, 20, 34, 0.18); }
+#help .top { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+#help .top h2 { margin: 0; font-size: 16px; flex: 1; }
+.tabs { display: flex; gap: 4px; padding: 8px 14px 0; border-bottom: 1px solid var(--line); }
+.tabs button { font: 600 13px var(--display); color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 10px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+#helpbody { flex: 1; overflow: auto; padding: 4px 14px 18px; }
+#helpbody h3 { margin: 18px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.entry { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.entry .row { display: flex; gap: 10px; align-items: baseline; }
+.entry code { font: 500 13px var(--mono); color: var(--kw); }
+.entry .s { color: var(--muted); font-size: 13px; line-height: 1.4; margin: 2px 0 0; }
+.entry .acts { margin-left: auto; display: flex; gap: 6px; }
+.entry .acts button { font: 600 12px var(--display); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+.entry pre { margin: 6px 0 0; padding: 8px 10px; font: 400 12.5px/1.5 var(--mono); background: var(--bg); border-radius: 6px; overflow-x: auto; }
+.exlist button { display: block; width: 100%; text-align: left; font: 500 14px var(--display); color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 0; cursor: pointer; }
+.exlist button:hover { color: var(--accent); }
+.exlist small { display: block; font: 400 12px var(--mono); color: var(--muted); margin-top: 2px; }
+
+#helpbody.chatmode { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 12px; }
+.msgs { flex: 1; min-height: 0; overflow: auto; padding: 10px 0; display: flex; flex-direction: column; gap: 12px; }
+.msg { max-width: 94%; font-size: 14px; line-height: 1.5; }
+.msg.me { align-self: flex-end; background: color-mix(in srgb, var(--accent) 16%, transparent); padding: 8px 12px; border-radius: 12px 12px 3px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.bot p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.bot .who { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+.msg code { font: 500 12.5px var(--mono); background: var(--bg); border-radius: 4px; padding: 0 4px; }
+.msg pre { margin: 0 0 8px; padding: 8px 10px; font: 400 12.5px/1.5 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+.msg .codeacts { display: flex; gap: 6px; margin: -2px 0 8px; }
+.msg .codeacts button, .chips button { font: 600 12px var(--display); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.msg .codeacts button:hover, .chips button:hover { border-color: var(--accent); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 0; }
+.askform { display: flex; gap: 8px; align-items: flex-end; }
+.askform textarea { flex: 1; resize: none; font: 400 14px/1.4 var(--display); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; max-height: 120px; }
+.askform .btn { padding: 8px 14px; }
+.lesson { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.lesson h4 { margin: 0 0 4px; font-size: 15px; }
+.lesson p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.lesson pre { margin: 0 0 8px; padding: 8px 10px; font: 400 12.5px/1.5 var(--mono); background: var(--bg); border-radius: 6px; overflow-x: auto; }
+.lesson .acts { display: flex; gap: 6px; }
+.lesson .acts button { font: 600 12px var(--display); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.lesson .acts button:first-child { background: var(--btn); color: var(--btn-ink); border-color: transparent; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.swatches .sw { display: flex; align-items: center; gap: 8px; font: 500 12.5px var(--mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; cursor: pointer; text-align: left; }
+.swatches .sw:hover { border-color: var(--accent); }
+.swatches .chip { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 1px solid rgba(0, 0, 0, 0.25); }
+.pickrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pickrow input[type="color"] { width: 44px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+.pickrow code { font: 500 13px var(--mono); }
+@media (max-width: 760px) {
+  header { padding: 8px 10px; gap: 6px; }
+  .brand { font-size: 18px; }
+  .btn kbd { display: none; }
+  .btn, .ghost { white-space: nowrap; padding: 7px 11px; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .splitter { display: none; }
+  .splitter + .pane { border-top: 1px solid var(--line); }
+  .pane + .pane { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: filter 0.15s; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot" aria-hidden="true"></span>Orange</div>
+  <div class="spacer"></div>
+  <button class="ghost" id="askBtn" type="button">Ask Orange</button>
+  <button class="ghost" id="helpBtn" type="button" aria-expanded="false" aria-controls="help">Help</button>
+  <button class="btn" id="run" type="button"><span id="runLabel">Run</span> <kbd id="shortcut">Ctrl+Enter</kbd></button>
+</header>
+<main>
+  <section class="pane" aria-label="Code">
+    <h2><span>Your code</span><span id="lines"></span></h2>
+    <div class="editor">
+      <div class="gutter" id="gutter" aria-hidden="true"></div>
+      <div class="code" id="codebox">
+        <pre id="hl" aria-hidden="true"></pre>
+        <textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Orange code" aria-autocomplete="list" aria-controls="pop" placeholder="Type Orange code here, for example:  Write(&quot;Hello&quot;)"></textarea>
+        <span id="measure" aria-hidden="true">0000000000</span>
+        <ul id="pop" role="listbox" aria-label="Suggestions" hidden></ul>
+      </div>
+    </div>
+  </section>
+  <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Drag to resize the code and output" tabindex="0"></div>
+  <section class="pane" aria-label="Output">
+    <h2><span>Output</span><span id="status"></span></h2>
+    <div class="outwrap" id="outwrap">
+      <div class="stage" id="stage" hidden><canvas id="screen" width="400" height="300" aria-label="Game screen"></canvas></div>
+      <div class="preview" id="preview" hidden><div class="tab" id="tab"></div><div id="pagebox"></div></div>
+      <div class="out" id="out" role="log" aria-live="polite"></div>
+      <div id="errbox"></div>
+    </div>
+  </section>
+  <aside id="help" aria-label="Help" hidden>
+    <div class="top"><h2>Help</h2><button class="ghost" id="helpClose" type="button">Close</button></div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabAsk" aria-selected="false">Ask Orange</button>
+      <button type="button" role="tab" id="tabLearn" aria-selected="true">Learn</button>
+      <button type="button" role="tab" id="tabColors" aria-selected="false">Colors</button>
+      <button type="button" role="tab" id="tabWords" aria-selected="false">Keywords</button>
+      <button type="button" role="tab" id="tabExamples" aria-selected="false">Examples</button>
+    </div>
+    <div id="helpbody"></div>
+  </aside>
+</main>
+
+<script>
+(() => {
+// Every reserved word in Orange lives here. To rename a keyword, change the word on the left.
+// word in your source code -> token name used inside the language
+const KEYWORDS = {
+  // showing things
+  Write: 'WRITE',       // Write("hi") prints; Write.1("hi") saves a message to show later
+  show: 'SHOW',         // show:Write.1 prints the saved message
+  warn: 'WARN',         // warn("careful") prints a yellow warning
+
+  // structure
+  function: 'FUNCTION', // function name(a, b) ... end
+  return: 'RETURN',     // give a value back
+  repeat: 'REPEAT',     // repeat(3) or repeat(x < 10) ... end
+  each: 'EACH',         // each item in list ... end
+  in: 'IN',             // used by each
+  stop: 'STOP',         // leave a repeat/each now
+  skip: 'SKIP',         // jump to the next turn of a repeat/each
+  end: 'END',           // closes a function / repeat / each / claim / item
+
+  // deciding
+  claim: 'CLAIM',       // the "if"
+  reason: 'REASON',     // another check (reason test) or the fallback (reason else)
+  else: 'ELSE',         // only used right after reason
+  and: 'AND',
+  or: 'OR',
+  not: 'NOT',
+  true: 'TRUE',         // correct
+  false: 'FALSE',       // wrong
+  nil: 'NIL',           // no value
+
+  // data
+  List: 'LIST',         // List;(1, 2, 3)
+  item: 'ITEM',         // item Crate ... end
+  colors: 'COLORS',     // properties for items
+  material: 'MATERIAL',
+  texture: 'TEXTURE',
+
+  // setup and built-in services
+  important: 'IMPORTANT',           // important;( ... ) runs first, before the rest of the script
+  math: 'MATH',                     // math.random() and friends
+  textservice: 'TEXTSERVICE',       // text tools + stores information
+  networkservice: 'NETWORKSERVICE', // stores network information
+  userservice: 'USERSERVICE',       // stores information about the user
+
+  // games
+  Wait: 'WAIT',         // Wait(1) pauses for 1 second
+  forever: 'FOREVER',   // runs its lines again and again, once per frame, until stop
+  canvas: 'CANVAS',     // canvas(400, 300) makes the drawing area
+  Draw: 'DRAW',         // Draw.rect(...), Draw.circle(...), Draw.text(...), Draw.item(...)
+  key: 'KEY',           // key.down("left"), key.pressed("space")
+  mouse: 'MOUSE',       // mouse.x, mouse.y, mouse.down, mouse.clicked
+  touching: 'TOUCHING', // touching(a, b) is true when two items overlap
+  sound: 'SOUND',       // sound.beep(440, 0.2), sound.play("coin")
+  score: 'SCORE',       // score.add(10), score.value
+
+  // websites
+  page: 'PAGE',         // page("My site") starts a web page
+  heading: 'HEADING',   // heading("Hello")
+  text: 'TEXT',         // text("a paragraph")
+  button: 'BUTTON',     // button("Click me")
+  link: 'LINK',         // link("Orange", "https://...")
+  image: 'IMAGE',       // image(source, "description")
+  style: 'STYLE',       // style(thing, "color", "orange")
+  when: 'WHEN',         // when myButton ... end runs when it is clicked
+};
+
+
+class OrangeSyntaxError extends Error {
+  constructor(message, line, col) {
+    super(`line ${line}, column ${col}: ${message}`);
+    this.line = line;
+    this.col = col;
+  }
+}
+
+const TWO_CHAR = ['==', '!=', '<=', '>='];
+const ONE_CHAR = '+-*/%=<>(),.[];:';
+const ESCAPES = { n: '\n', t: '\t', '"': '"', '\\': '\\' };
+const isDigit = (c) => c !== undefined && c >= '0' && c <= '9';
+const isStart = (c) => c !== undefined && /[A-Za-z_]/.test(c);
+const isPart = (c) => c !== undefined && /[A-Za-z0-9_]/.test(c);
+
+// Turns source text into a list of tokens: { type, value, line, col }
+function lex(src) {
+  const tokens = [];
+  let i = 0, line = 1, col = 1;
+  const push = (type, value, l, c) => tokens.push({ type, value, line: l, col: c });
+  const next = () => {
+    const ch = src[i++];
+    if (ch === '\n') { line++; col = 1; } else { col++; }
+    return ch;
+  };
+
+  while (i < src.length) {
+    const ch = src[i], l = line, c = col;
+
+    // spaces, tabs, and the invisible spaces that sneak in when pasting from a phone or a web page
+    if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\u00a0' || ch === '\ufeff' || ch === '\u200b' || ch === '\u2009' || ch === '\u202f') { next(); continue; }
+    if (ch === '\n') { next(); push('NEWLINE', '\n', l, c); continue; }
+
+    if (isDigit(ch)) {
+      let s = '';
+      while (isDigit(src[i])) s += next();
+      if (src[i] === '.' && isDigit(src[i + 1])) {
+        s += next();
+        while (isDigit(src[i])) s += next();
+      }
+      push('NUMBER', Number(s), l, c);
+      continue;
+    }
+
+    if (isStart(ch)) {
+      let s = '';
+      while (isPart(src[i])) s += next();
+      push(Object.hasOwn(KEYWORDS, s) ? KEYWORDS[s] : 'IDENT', s, l, c);
+      continue;
+    }
+
+    if (ch === '"') {
+      next();
+      let s = '';
+      for (;;) {
+        if (i >= src.length || src[i] === '\n') {
+          throw new OrangeSyntaxError('this text is missing its closing "', l, c);
+        }
+        const d = next();
+        if (d === '"') break;
+        if (d === '\\') {
+          const e = next();
+          if (!Object.hasOwn(ESCAPES, e ?? '')) {
+            throw new OrangeSyntaxError(`unknown escape \\${e ?? ''}`, line, col - 1);
+          }
+          s += ESCAPES[e];
+        } else {
+          s += d;
+        }
+      }
+      push('STRING', s, l, c);
+      continue;
+    }
+
+    // `//` starts a comment that runs to the end of the line
+    if (ch === '/' && src[i + 1] === '/') {
+      while (i < src.length && src[i] !== '\n') next();
+      continue;
+    }
+
+    const two = ch + (src[i + 1] ?? '');
+    if (TWO_CHAR.includes(two)) { next(); next(); push('SYMBOL', two, l, c); continue; }
+    if (ONE_CHAR.includes(ch)) { next(); push('SYMBOL', ch, l, c); continue; }
+
+    throw new OrangeSyntaxError(`I don't know what \`${ch}\` means here`, l, c);
+  }
+
+  push('EOF', null, line, col);
+  return tokens;
+}
+
+// Helpers shared by the interpreter and the built-in services.
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isCallable = (v) => isObj(v) && (v.kind === 'function' || v.kind === 'native');
+
+function typeName(v) {
+  if (v === null) return 'nil';
+  if (typeof v === 'number') return 'a number';
+  if (typeof v === 'string') return 'text';
+  if (typeof v === 'boolean') return 'a true/false value';
+  if (Array.isArray(v)) return 'a list';
+  if (isCallable(v)) return 'a function';
+  if (isObj(v) && v.kind === 'item') return 'an item';
+  if (isObj(v) && v.kind === 'service') return 'a service';
+  if (isObj(v) && v.kind === 'element') return 'a page element';
+  return 'something';
+}
+
+function show(v, nested = false) {
+  if (v === null) return 'nil';
+  if (typeof v === 'string') return nested ? JSON.stringify(v) : v;
+  if (Array.isArray(v)) return `List;(${v.map((x) => show(x, true)).join(', ')})`;
+  if (isCallable(v)) return `<function ${v.name}>`;
+  if (isObj(v) && v.kind === 'item') {
+    return `item ${v.name} {${[...v.props].map(([k, x]) => `${k}: ${show(x, true)}`).join(', ')}}`;
+  }
+  if (isObj(v) && v.kind === 'service') return `<${v.name}>`;
+  if (isObj(v) && v.kind === 'element') {
+    const t = v.props.get('text');
+    return `<${v.tag}${t === undefined ? '' : ' ' + show(t, true)}>`;
+  }
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v)) return String(v);
+    // 0.1 + 0.2 is 0.30000000000000004 inside a computer; show the 0.3 a person expects
+    return String(Number(v.toPrecision(12)) + 0);
+  }
+  return String(v);
+}
+
+function valuesEqual(a, b) {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((x, i) => valuesEqual(x, b[i]));
+  }
+  return a === b;
+}
+
+
+// Built-in functions and services. Each native gets (args, ctx) where ctx = { fail, random, host, newId }.
+// `host` is whatever is running the program (the playground, or a test) and does the drawing,
+// sound, keyboard and page work. Without a host, those commands explain what is missing.
+
+const native = (name, arity, fn) => ({ kind: 'native', name, arity, fn });
+const getter = (get) => ({ kind: 'getter', get });
+
+function needType(c, who, v, type, what) {
+  if (typeof v !== type) c.fail(`${who} needs ${what}, but got ${typeName(v)}`);
+}
+const num = (c, who, v, what = 'a number') => {
+  needType(c, who, v, 'number', what);
+  if (!Number.isFinite(v)) c.fail(`${who} needs ${what}, but got a number that is not finite`);
+};
+const txt = (c, who, v, what = 'text') => needType(c, who, v, 'string', what);
+
+const needHost = (c, part, what) => {
+  const h = c.host && c.host[part];
+  if (!h) c.fail(`${what} needs a screen to show on, so run this in the Orange Playground`);
+  return h;
+};
+
+// ----- safety checks: colours, links, images, styles -----
+const COLOR_RE = /^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgb|hsl)a?\([0-9.,%\s]+\))$/;
+const colorOk = (v) => typeof v === 'string' && (COLOR_RE.test(v) || COLOR_NAMES.includes(v.toLowerCase()));
+const needColor = (c, who, v) => {
+  if (!colorOk(v)) c.fail(`${who} needs a colour like "red", "#ff8800" or "rgb(255, 136, 0)", but got ${show(v, true)}`);
+};
+const linkOk = (v) => typeof v === 'string' && /^(https?:\/\/[^\s]+|#[A-Za-z0-9_-]*)$/.test(v);
+const imageOk = (v) => typeof v === 'string' && (/^https?:\/\/[^\s]+$/.test(v) || /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(v));
+const STYLE_PROPS = ['color', 'background', 'font-size', 'font-weight', 'padding', 'margin', 'border', 'border-radius', 'width', 'height', 'text-align'];
+const styleValueOk = (v) => typeof v === 'string' && v.length <= 60 && /^[#a-zA-Z0-9 .,%()-]+$/.test(v) && !/url|expression|import/i.test(v);
+const SOUND_NAMES = ['coin', 'jump', 'hit', 'win', 'lose'];
+const ELEMENT_PROPS = ['text', 'href', 'src', 'alt'];
+
+function checkElementProp(c, name, v) {
+  if (!ELEMENT_PROPS.includes(name)) c.fail(`a page element has no \`${name}\` to change (you can change: ${ELEMENT_PROPS.join(', ')})`);
+  txt(c, name, v);
+  if (name === 'href' && !linkOk(v)) c.fail('a link must start with http:// or https:// (or # for a spot on the same page)');
+  if (name === 'src' && !imageOk(v)) c.fail('an image source must start with http:// or https:// (or be a data:image/... picture)');
+}
+
+// Used by the interpreter for `label.text = "..."`
+function setElementProp(c, el, name, v) {
+  checkElementProp(c, name, v);
+  if (!el.props.has(name)) c.fail(`this ${el.tag} has no \`${name}\` (it has: ${[...el.props.keys()].join(', ')})`);
+  el.props.set(name, v);
+  needHost(c, 'page', 'A web page').update(el.id, name, v);
+}
+
+// A service that remembers named values: set / get / has / remove / keys.
+function makeService(name, extra = {}) {
+  const data = new Map();
+  const key = (c, k, fn) => needType(c, `${name}.${fn}`, k, 'string', 'a text name like "score"');
+  return {
+    kind: 'service',
+    name,
+    members: {
+      set: native('set', 2, ([k, v], c) => { key(c, k, 'set'); data.set(k, v); return null; }),
+      get: native('get', 1, ([k], c) => { key(c, k, 'get'); return data.has(k) ? data.get(k) : null; }),
+      has: native('has', 1, ([k], c) => { key(c, k, 'has'); return data.has(k); }),
+      remove: native('remove', 1, ([k], c) => { key(c, k, 'remove'); data.delete(k); return null; }),
+      keys: native('keys', 0, () => [...data.keys()]),
+      ...extra,
+    },
+  };
+}
+
+function rectOf(c, it, who) {
+  if (!isObj(it) || it.kind !== 'item') c.fail(`${who} needs two items, but got ${typeName(it)}`);
+  const g = (k) => {
+    const v = it.props.get(k);
+    if (typeof v !== 'number') c.fail(`${who}: the item ${it.name} needs a number property \`${k}\` (like ${k}: 10) to be tested`);
+    return v;
+  };
+  return { x: g('x'), y: g('y'), w: g('width'), h: g('height') };
+}
+
+function makeServices() {
+  const math = {
+    kind: 'service',
+    name: 'math',
+    members: {
+      pi: Math.PI,
+      random: native('random', 0, (_a, c) => c.random()),
+      randomInt: native('randomInt', 2, ([lo, hi], c) => {
+        num(c, 'math.randomInt', lo); num(c, 'math.randomInt', hi);
+        if (!Number.isInteger(lo) || !Number.isInteger(hi) || hi < lo) {
+          c.fail('math.randomInt(low, high) needs two whole numbers with low <= high');
+        }
+        return lo + Math.floor(c.random() * (hi - lo + 1));
+      }),
+      round: native('round', 1, ([n], c) => { num(c, 'math.round', n); return Math.round(n); }),
+      floor: native('floor', 1, ([n], c) => { num(c, 'math.floor', n); return Math.floor(n); }),
+      ceil: native('ceil', 1, ([n], c) => { num(c, 'math.ceil', n); return Math.ceil(n); }),
+      abs: native('abs', 1, ([n], c) => { num(c, 'math.abs', n); return Math.abs(n); }),
+      sqrt: native('sqrt', 1, ([n], c) => {
+        num(c, 'math.sqrt', n);
+        if (n < 0) c.fail("math.sqrt can't take a negative number");
+        return Math.sqrt(n);
+      }),
+      min: native('min', 2, ([a, b], c) => { num(c, 'math.min', a); num(c, 'math.min', b); return Math.min(a, b); }),
+      max: native('max', 2, ([a, b], c) => { num(c, 'math.max', a); num(c, 'math.max', b); return Math.max(a, b); }),
+    },
+  };
+
+  const textservice = makeService('textservice', {
+    upper: native('upper', 1, ([t], c) => { txt(c, 'textservice.upper', t); return t.toUpperCase(); }),
+    lower: native('lower', 1, ([t], c) => { txt(c, 'textservice.lower', t); return t.toLowerCase(); }),
+    trim: native('trim', 1, ([t], c) => { txt(c, 'textservice.trim', t); return t.trim(); }),
+    length: native('length', 1, ([t], c) => { txt(c, 'textservice.length', t); return [...t].length; }),
+    contains: native('contains', 2, ([t, part], c) => {
+      txt(c, 'textservice.contains', t); txt(c, 'textservice.contains', part);
+      return t.includes(part);
+    }),
+    replace: native('replace', 3, ([t, from, to], c) => {
+      txt(c, 'textservice.replace', t); txt(c, 'textservice.replace', from); txt(c, 'textservice.replace', to);
+      if (from === '') c.fail('textservice.replace needs some text to look for');
+      return t.split(from).join(to);
+    }),
+    split: native('split', 2, ([t, sep], c) => {
+      txt(c, 'textservice.split', t); txt(c, 'textservice.split', sep);
+      return sep === '' ? [...t] : t.split(sep);
+    }),
+    join: native('join', 2, ([list, sep], c) => {
+      if (!Array.isArray(list)) c.fail(`textservice.join needs a list, but got ${typeName(list)}`);
+      txt(c, 'textservice.join', sep);
+      return list.map((x) => show(x)).join(sep);
+    }),
+  });
+
+  // ----- games -----
+  const canvas = native('canvas', 2, ([w, h], c) => {
+    num(c, 'canvas', w, 'a width'); num(c, 'canvas', h, 'a height');
+    if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > 2000 || h > 2000) {
+      c.fail('canvas(width, height) needs two whole numbers from 1 to 2000, like canvas(400, 300)');
+    }
+    needHost(c, 'canvas', 'canvas').call(c.host, w, h);
+    return null;
+  });
+
+  const draw = (c, cmd) => needHost(c, 'draw', 'Draw').call(c.host, cmd);
+  const nums = (c, who, names, values) => names.forEach((n, i) => num(c, who, values[i], `a number for ${n}`));
+  const Draw = {
+    kind: 'service',
+    name: 'Draw',
+    members: {
+      clear: native('clear', 1, ([col], c) => { needColor(c, 'Draw.clear', col); draw(c, { op: 'clear', color: col }); return null; }),
+      rect: native('rect', 5, ([x, y, w, h, col], c) => {
+        nums(c, 'Draw.rect', ['x', 'y', 'width', 'height'], [x, y, w, h]); needColor(c, 'Draw.rect', col);
+        draw(c, { op: 'rect', x, y, w, h, color: col });
+        return null;
+      }),
+      circle: native('circle', 4, ([x, y, r, col], c) => {
+        nums(c, 'Draw.circle', ['x', 'y', 'radius'], [x, y, r]); needColor(c, 'Draw.circle', col);
+        if (r < 0) c.fail("Draw.circle can't have a negative radius");
+        draw(c, { op: 'circle', x, y, r, color: col });
+        return null;
+      }),
+      line: native('line', 5, ([x1, y1, x2, y2, col], c) => {
+        nums(c, 'Draw.line', ['x1', 'y1', 'x2', 'y2'], [x1, y1, x2, y2]); needColor(c, 'Draw.line', col);
+        draw(c, { op: 'line', x1, y1, x2, y2, color: col });
+        return null;
+      }),
+      text: native('text', 4, ([t, x, y, col], c) => {
+        nums(c, 'Draw.text', ['x', 'y'], [x, y]); needColor(c, 'Draw.text', col);
+        draw(c, { op: 'text', text: show(t), x, y, color: col });
+        return null;
+      }),
+      item: native('item', 5, ([it, x, y, w, h], c) => {
+        if (!isObj(it) || it.kind !== 'item') c.fail(`Draw.item needs an item to draw, but got ${typeName(it)}`);
+        nums(c, 'Draw.item', ['x', 'y', 'width', 'height'], [x, y, w, h]);
+        const colors = it.props.get('colors');
+        const list = Array.isArray(colors) ? colors : typeof colors === 'string' ? [colors] : ['gray'];
+        for (const col of list) needColor(c, `the colors of ${it.name}`, col);
+        const m = it.props.get('material');
+        const t = it.props.get('texture');
+        draw(c, { op: 'item', x, y, w, h, colors: list, material: typeof m === 'string' ? m : null, texture: typeof t === 'string' ? t : null });
+        return null;
+      }),
+    },
+  };
+
+  const keyName = (c, who, v) => txt(c, who, v, 'a key name like "left", "space" or "a"');
+  const key = {
+    kind: 'service',
+    name: 'key',
+    members: {
+      down: native('down', 1, ([k], c) => { keyName(c, 'key.down', k); return Boolean(c.host && c.host.keys && c.host.keys.down(k.toLowerCase())); }),
+      pressed: native('pressed', 1, ([k], c) => { keyName(c, 'key.pressed', k); return Boolean(c.host && c.host.keys && c.host.keys.pressed(k.toLowerCase())); }),
+    },
+  };
+
+  const mouseState = (c) => (c.host && c.host.mouse ? c.host.mouse() : { x: 0, y: 0, down: false, clicked: false });
+  const mouse = {
+    kind: 'service',
+    name: 'mouse',
+    members: {
+      x: getter((c) => mouseState(c).x),
+      y: getter((c) => mouseState(c).y),
+      down: getter((c) => Boolean(mouseState(c).down)),
+      clicked: getter((c) => Boolean(mouseState(c).clicked)),
+    },
+  };
+
+  const touching = native('touching', 2, ([a, b], c) => {
+    const A = rectOf(c, a, 'touching');
+    const B = rectOf(c, b, 'touching');
+    return A.x < B.x + B.w && A.x + A.w > B.x && A.y < B.y + B.h && A.y + A.h > B.y;
+  });
+
+  const sound = {
+    kind: 'service',
+    name: 'sound',
+    members: {
+      beep: native('beep', 2, ([freq, secs], c) => {
+        num(c, 'sound.beep', freq, 'a pitch in hertz like 440'); num(c, 'sound.beep', secs, 'a length in seconds like 0.2');
+        if (freq < 20 || freq > 20000) c.fail('sound.beep pitch must be between 20 and 20000');
+        if (secs < 0 || secs > 5) c.fail('sound.beep length must be between 0 and 5 seconds');
+        if (c.host && c.host.sound) c.host.sound({ op: 'beep', freq, seconds: secs });
+        return null;
+      }),
+      play: native('play', 1, ([name], c) => {
+        txt(c, 'sound.play', name, `a sound name (${SOUND_NAMES.join(', ')})`);
+        if (!SOUND_NAMES.includes(name)) c.fail(`sound.play doesn't know "${name}" (try: ${SOUND_NAMES.join(', ')})`);
+        if (c.host && c.host.sound) c.host.sound({ op: 'play', name });
+        return null;
+      }),
+    },
+  };
+
+  let points = 0;
+  const score = {
+    kind: 'service',
+    name: 'score',
+    members: {
+      value: getter(() => points),
+      add: native('add', 1, ([n], c) => { num(c, 'score.add', n); points += n; return null; }),
+      set: native('set', 1, ([n], c) => { num(c, 'score.set', n); points = n; return null; }),
+      reset: native('reset', 0, () => { points = 0; return null; }),
+    },
+  };
+
+  // ----- websites -----
+  const pageHost = (c) => needHost(c, 'page', 'A web page');
+  const makeEl = (c, tag, props) => {
+    const el = { kind: 'element', id: c.newId(), tag, props: new Map(Object.entries(props)) };
+    pageHost(c).add({ id: el.id, tag, ...props });
+    return el;
+  };
+  const page = native('page', 1, ([title], c) => {
+    txt(c, 'page', title, 'a title like "My site"');
+    pageHost(c).title(title);
+    return { kind: 'element', id: 'page', tag: 'page', props: new Map([['text', title]]) };
+  });
+  const heading = native('heading', [1, 2], ([t, level = 1], c) => {
+    txt(c, 'heading', t);
+    num(c, 'heading', level, 'a level from 1 to 3');
+    if (![1, 2, 3].includes(level)) c.fail('heading levels are 1, 2 or 3 (1 is the biggest)');
+    return makeEl(c, 'heading', { text: t, level });
+  });
+  const textEl = native('text', 1, ([t], c) => { txt(c, 'text', t); return makeEl(c, 'text', { text: t }); });
+  const button = native('button', 1, ([t], c) => { txt(c, 'button', t, 'a label like "Click me"'); return makeEl(c, 'button', { text: t }); });
+  const link = native('link', 2, ([t, url], c) => {
+    txt(c, 'link', t, 'a label'); txt(c, 'link', url, 'a web address');
+    checkElementProp(c, 'href', url);
+    return makeEl(c, 'link', { text: t, href: url });
+  });
+  const image = native('image', 2, ([src, alt], c) => {
+    txt(c, 'image', src, 'a picture address'); txt(c, 'image', alt, 'a short description of the picture');
+    checkElementProp(c, 'src', src);
+    return makeEl(c, 'image', { src, alt });
+  });
+  const style = native('style', 3, ([el, prop, value], c) => {
+    if (!isObj(el) || el.kind !== 'element') c.fail(`style needs a page element like a heading or button first, but got ${typeName(el)}`);
+    txt(c, 'style', prop, 'a style name like "color"');
+    if (!STYLE_PROPS.includes(prop)) c.fail(`style can't change "${prop}" (you can change: ${STYLE_PROPS.join(', ')})`);
+    if (!styleValueOk(value)) c.fail(`style value ${show(value, true)} isn't allowed; use plain values like "orange", "20px" or "center"`);
+    pageHost(c).style(el.id, prop, value);
+    return null;
+  });
+
+  return {
+    math, textservice,
+    networkservice: makeService('networkservice'),
+    userservice: makeService('userservice'),
+    canvas, Draw, key, mouse, touching, sound, score,
+    page, heading, text: textEl, button, link, image, style,
+  };
+}
+
+
+// Turns source text into a tree describing the program.
+function parse(src) {
+  return new Parser(lex(src)).program();
+}
+
+const COMPARE = ['==', '!=', '<', '>', '<=', '>='];
+const NON_NAME_TYPES = new Set(['IDENT', 'NUMBER', 'STRING', 'SYMBOL', 'NEWLINE', 'EOF']);
+// words that start a statement; they can't be used as an item's property names
+const STATEMENT_TOKENS = new Set([
+  'WRITE', 'WARN', 'SHOW', 'FUNCTION', 'REPEAT', 'EACH', 'ITEM', 'RETURN', 'CLAIM', 'STOP', 'SKIP',
+  'IMPORTANT', 'WAIT', 'FOREVER', 'WHEN', 'REASON', 'ELSE',
+]);
+const SERVICE_TOKENS = new Set([
+  'MATH', 'TEXTSERVICE', 'NETWORKSERVICE', 'USERSERVICE',
+  'CANVAS', 'DRAW', 'KEY', 'MOUSE', 'TOUCHING', 'SOUND', 'SCORE',
+  'PAGE', 'HEADING', 'TEXT', 'BUTTON', 'LINK', 'IMAGE', 'STYLE',
+]);
+
+class Parser {
+  constructor(tokens) {
+    this.t = tokens;
+    this.p = 0;
+    this.loopDepth = 0;   // how many repeat/each blocks we are inside (inside the current function)
+    this.inImportant = 0; // inside important;( ... )
+    this.noYield = 0;     // inside a function, `when` or important;( ), where Wait/forever can't pause
+  }
+
+  // ----- helpers -----
+  get cur() { return this.t[this.p]; }
+  peekAt(n) { return this.t[Math.min(this.p + n, this.t.length - 1)]; }
+  next() {
+    const tok = this.t[this.p];
+    if (tok.type !== 'EOF') this.p++;
+    return tok;
+  }
+  isSym(v) { return this.cur.type === 'SYMBOL' && this.cur.value === v; }
+  fail(msg, tok = this.cur) { throw new OrangeSyntaxError(msg, tok.line, tok.col); }
+  describe(tok) {
+    if (tok.type === 'NEWLINE') return 'the end of the line';
+    if (tok.type === 'EOF') return 'the end of the file';
+    if (tok.type === 'STRING') return `the text "${tok.value}"`;
+    return `\`${tok.value}\``;
+  }
+  expectSym(v, why) {
+    if (!this.isSym(v)) this.fail(`expected \`${v}\` ${why}, but found ${this.describe(this.cur)}`);
+    return this.next();
+  }
+  skipNewlines() { while (this.cur.type === 'NEWLINE') this.next(); }
+  endOfLine() {
+    if (this.cur.type === 'NEWLINE') { this.next(); return; }
+    if (this.cur.type === 'EOF') return;
+    if (this.inImportant > 0 && this.isSym(')')) return;
+    this.fail(`expected the end of the line, but found ${this.describe(this.cur)} (put each command on its own line)`);
+  }
+  name(what) {
+    const tok = this.cur;
+    if (tok.type === 'IDENT') { this.next(); return tok.value; }
+    if (!NON_NAME_TYPES.has(tok.type)) this.fail(`\`${tok.value}\` is a reserved word, so it can't be used as ${what}`);
+    this.fail(`expected ${what}, but found ${this.describe(tok)}`);
+  }
+  labelName() {
+    const t = this.cur;
+    if (t.type === 'NUMBER' && Number.isInteger(t.value)) { this.next(); return String(t.value); }
+    if (t.type === 'IDENT') { this.next(); return t.value; }
+    this.fail('expected a label after the dot, like Write.1 or Write.intro');
+  }
+
+  // ----- statements -----
+  program() {
+    this.skipNewlines();
+    let important = null;
+    if (this.cur.type === 'IMPORTANT') important = this.importantStmt();
+    return { type: 'Program', important, body: this.block(new Set(['EOF']), null) };
+  }
+
+  importantStmt() {
+    const tok = this.next();
+    this.expectSym(';', 'right after important (write important;( ... ))');
+    this.expectSym('(', 'after `important;`');
+    this.inImportant++;
+    this.noYield++;
+    const body = [];
+    for (;;) {
+      this.skipNewlines();
+      if (this.isSym(')')) break;
+      if (this.cur.type === 'EOF') this.fail(`missing \`)\` for the important;( that started on line ${tok.line}`, this.cur);
+      body.push(this.statement());
+    }
+    this.inImportant--;
+    this.noYield--;
+    this.next(); // the closing )
+    this.endOfLine();
+    return body;
+  }
+
+  // Reads statements until one of the `stops` token types (which it leaves unread).
+  block(stops, opener) {
+    const body = [];
+    for (;;) {
+      this.skipNewlines();
+      const tok = this.cur;
+      if (stops.has(tok.type)) return body;
+      if (tok.type === 'EOF') {
+        this.fail(`missing \`end\` for the ${opener.what} that started on line ${opener.line}`, tok);
+      }
+      body.push(this.statement());
+    }
+  }
+
+  statement() {
+    const tok = this.cur;
+    switch (tok.type) {
+      case 'WRITE': return this.writeStmt();
+      case 'WARN': return this.warnStmt();
+      case 'SHOW': return this.showStmt();
+      case 'FUNCTION': return this.functionStmt();
+      case 'REPEAT': return this.repeatStmt();
+      case 'EACH': return this.eachStmt();
+      case 'ITEM': return this.itemStmt();
+      case 'WAIT': return this.waitStmt();
+      case 'FOREVER': return this.foreverStmt();
+      case 'WHEN': return this.whenStmt();
+      case 'RETURN': return this.returnStmt();
+      case 'CLAIM': return this.claimStmt();
+      case 'STOP':
+      case 'SKIP':
+        this.next();
+        if (this.loopDepth === 0) this.fail(`\`${tok.value}\` can only be used inside a repeat or each`, tok);
+        this.endOfLine();
+        return { type: tok.type === 'STOP' ? 'Stop' : 'Skip', line: tok.line };
+      case 'IMPORTANT': this.fail('`important;(` must be the very first thing in the script');
+      case 'END': this.fail('this `end` has nothing to close');
+      case 'REASON': this.fail('`reason` must come after a `claim`');
+      case 'ELSE': this.fail('`else` can only be used as `reason else`');
+      case 'IDENT':
+        if (this.peekAt(1).type === 'SYMBOL' && this.peekAt(1).value === '=') {
+          this.next(); this.next();
+          const value = this.expression();
+          this.endOfLine();
+          return { type: 'Assign', name: tok.value, value, line: tok.line };
+        }
+    }
+    const expr = this.expression();
+    if (this.isSym('=')) {
+      if (expr.type === 'Member' || expr.type === 'Index') {
+        this.next();
+        const value = this.expression();
+        this.endOfLine();
+        return expr.type === 'Member'
+          ? { type: 'SetMember', object: expr.object, name: expr.name, value, line: tok.line }
+          : { type: 'SetIndex', object: expr.object, index: expr.index, value, line: tok.line };
+      }
+      this.fail('you can only put a value into a variable, a list spot like list[0], or an item property like Crate.colors', tok);
+    }
+    if (expr.type !== 'Call') {
+      this.fail('this line does nothing; start it with a command (Write, claim, repeat, ...) or a variable name followed by =', tok);
+    }
+    this.endOfLine();
+    return { type: 'ExprStmt', expr, line: tok.line };
+  }
+
+  // `(` already consumed. Newlines are allowed inside the brackets.
+  argList(finish) {
+    const args = [];
+    this.skipNewlines();
+    if (!this.isSym(')')) {
+      args.push(this.expression());
+      this.skipNewlines();
+      while (this.isSym(',')) {
+        this.next();
+        this.skipNewlines();
+        args.push(this.expression());
+        this.skipNewlines();
+      }
+    }
+    this.expectSym(')', finish);
+    return args;
+  }
+
+  writeStmt() {
+    const tok = this.next();
+    let label = null;
+    if (this.isSym('.')) { this.next(); label = this.labelName(); }
+    this.expectSym('(', label === null ? 'after Write' : `after Write.${label}`);
+    const args = this.argList('to finish Write');
+    this.endOfLine();
+    return { type: 'Write', label, args, line: tok.line };
+  }
+
+  warnStmt() {
+    const tok = this.next();
+    this.expectSym('(', 'after warn');
+    const args = this.argList('to finish warn');
+    this.endOfLine();
+    return { type: 'Warn', args, line: tok.line };
+  }
+
+  showStmt() {
+    const tok = this.next();
+    this.expectSym(':', 'right after show (write show:Write.1)');
+    if (this.cur.type !== 'WRITE') this.fail('after `show:` put the Write you want to show, like show:Write.1');
+    this.next();
+    this.expectSym('.', 'after Write (like show:Write.1)');
+    const label = this.labelName();
+    this.endOfLine();
+    return { type: 'Show', label, line: tok.line };
+  }
+
+  functionStmt() {
+    const tok = this.next();
+    const name = this.name('a function name');
+    this.expectSym('(', 'after the function name');
+    const params = [];
+    if (!this.isSym(')')) {
+      for (;;) {
+        const ptok = this.cur;
+        const p = this.name('an input name');
+        if (params.includes(p)) this.fail(`the input \`${p}\` is used twice`, ptok);
+        params.push(p);
+        if (this.isSym(',')) { this.next(); continue; }
+        break;
+      }
+    }
+    this.expectSym(')', 'to finish the inputs');
+    this.endOfLine();
+    const savedLoops = this.loopDepth;
+    this.loopDepth = 0; // stop/skip inside a function can't reach a loop outside it
+    this.noYield++;
+    const body = this.block(new Set(['END']), { what: `function \`${name}\``, line: tok.line });
+    this.noYield--;
+    this.loopDepth = savedLoops;
+    this.next(); // end
+    this.endOfLine();
+    return { type: 'Function', name, params, body, line: tok.line };
+  }
+
+  repeatStmt() {
+    const tok = this.next();
+    this.expectSym('(', 'after repeat');
+    const count = this.expression();
+    this.expectSym(')', 'to finish repeat(...)');
+    this.endOfLine();
+    this.loopDepth++;
+    const body = this.block(new Set(['END']), { what: 'repeat', line: tok.line });
+    this.loopDepth--;
+    this.next(); // end
+    this.endOfLine();
+    return { type: 'Repeat', count, body, line: tok.line, y: body.some((x) => x.y) };
+  }
+
+  eachStmt() {
+    const tok = this.next();
+    const name = this.name('a name for each item');
+    if (this.cur.type !== 'IN') this.fail(`expected \`in\` after \`each ${name}\`, but found ${this.describe(this.cur)}`);
+    this.next();
+    const iterable = this.expression();
+    this.endOfLine();
+    this.loopDepth++;
+    const body = this.block(new Set(['END']), { what: 'each', line: tok.line });
+    this.loopDepth--;
+    this.next(); // end
+    this.endOfLine();
+    return { type: 'Each', name, iterable, body, line: tok.line, y: body.some((x) => x.y) };
+  }
+
+  waitStmt() {
+    const tok = this.next();
+    if (this.noYield > 0) {
+      this.fail('`Wait` can only be used in the main script, not inside a function, `when` or important;( )', tok);
+    }
+    this.expectSym('(', 'after Wait');
+    const seconds = this.expression();
+    this.expectSym(')', 'to finish Wait(...)');
+    this.endOfLine();
+    return { type: 'Wait', seconds, line: tok.line, y: true };
+  }
+
+  foreverStmt() {
+    const tok = this.next();
+    if (this.noYield > 0) {
+      this.fail('`forever` can only be used in the main script, not inside a function, `when` or important;( )', tok);
+    }
+    this.endOfLine();
+    this.loopDepth++;
+    const body = this.block(new Set(['END']), { what: 'forever', line: tok.line });
+    this.loopDepth--;
+    this.next(); // end
+    this.endOfLine();
+    return { type: 'Forever', body, line: tok.line, y: true };
+  }
+
+  whenStmt() {
+    const tok = this.next();
+    const target = this.expression();
+    this.endOfLine();
+    const savedLoops = this.loopDepth;
+    this.loopDepth = 0;
+    this.noYield++;
+    const body = this.block(new Set(['END']), { what: 'when', line: tok.line });
+    this.noYield--;
+    this.loopDepth = savedLoops;
+    this.next(); // end
+    this.endOfLine();
+    return { type: 'When', target, body, line: tok.line };
+  }
+
+  // An item has no `end`: it is the lines of `name: value` right below `item Name`.
+  // It finishes by itself at the first line that is not one of those.
+  itemStmt() {
+    const tok = this.next();
+    const name = this.name('an item name');
+    this.endOfLine();
+    const props = [];
+    const seen = new Set();
+    const isKey = (t) => t.type === 'IDENT' || (!NON_NAME_TYPES.has(t.type) && t.type !== 'END' && !STATEMENT_TOKENS.has(t.type));
+    for (;;) {
+      this.skipNewlines();
+      const t = this.cur;
+      const nextIsColon = this.peekAt(1).type === 'SYMBOL' && this.peekAt(1).value === ':';
+      const forgotColon = ['COLORS', 'MATERIAL', 'TEXTURE'].includes(t.type) && !nextIsColon;
+      if (!(isKey(t) && nextIsColon) && !forgotColon) break;
+      this.next();
+      if (seen.has(t.value)) this.fail(`the item \`${name}\` already has \`${t.value}\``, t);
+      seen.add(t.value);
+      this.expectSym(':', `after \`${t.value}\``);
+      const value = this.expression();
+      this.endOfLine();
+      props.push({ key: t.value, value, line: t.line });
+    }
+    return { type: 'Item', name, props, line: tok.line };
+  }
+
+  returnStmt() {
+    const tok = this.next();
+    let value = null;
+    const stops = ['NEWLINE', 'EOF', 'END', 'REASON'];
+    if (!stops.includes(this.cur.type) && !(this.inImportant > 0 && this.isSym(')'))) value = this.expression();
+    this.endOfLine();
+    return { type: 'Return', value, line: tok.line };
+  }
+
+  claimStmt() {
+    const tok = this.next();
+    const opener = { what: 'claim', line: tok.line };
+    const branches = [];
+    const test = this.expression();
+    this.endOfLine();
+    branches.push({ test, line: tok.line, body: this.block(new Set(['END', 'REASON']), opener) });
+    while (this.cur.type === 'REASON') {
+      const r = this.next();
+      if (this.cur.type === 'ELSE') {
+        this.next();
+        this.endOfLine();
+        branches.push({ test: null, line: r.line, body: this.block(new Set(['END', 'REASON']), opener) });
+        if (this.cur.type === 'REASON') this.fail('nothing can come after `reason else`; it must be the last branch');
+        break;
+      }
+      const rtest = this.expression();
+      this.endOfLine();
+      branches.push({ test: rtest, line: r.line, body: this.block(new Set(['END', 'REASON']), opener) });
+    }
+    this.next(); // end
+    this.endOfLine();
+    return { type: 'Claim', branches, line: tok.line, y: branches.some((b) => b.body.some((x) => x.y)) };
+  }
+
+  // ----- expressions -----
+  expression() { return this.orExpr(); }
+
+  orExpr() {
+    let left = this.andExpr();
+    while (this.cur.type === 'OR') {
+      const op = this.next();
+      left = { type: 'Logic', op: 'or', left, right: this.andExpr(), line: op.line };
+    }
+    return left;
+  }
+  andExpr() {
+    let left = this.notExpr();
+    while (this.cur.type === 'AND') {
+      const op = this.next();
+      left = { type: 'Logic', op: 'and', left, right: this.notExpr(), line: op.line };
+    }
+    return left;
+  }
+  notExpr() {
+    if (this.cur.type === 'NOT') {
+      const op = this.next();
+      return { type: 'Not', value: this.notExpr(), line: op.line };
+    }
+    return this.comparison();
+  }
+
+  binary(next, ops) {
+    let left = next.call(this);
+    while (this.cur.type === 'SYMBOL' && ops.includes(this.cur.value)) {
+      const op = this.next();
+      const right = next.call(this);
+      left = { type: 'Binary', op: op.value, left, right, line: op.line };
+    }
+    return left;
+  }
+  comparison() { return this.binary(this.additive, COMPARE); }
+  additive() { return this.binary(this.multiplicative, ['+', '-']); }
+  multiplicative() { return this.binary(this.unary, ['*', '/', '%']); }
+
+  unary() {
+    if (this.isSym('-')) {
+      const op = this.next();
+      return { type: 'Neg', value: this.unary(), line: op.line };
+    }
+    return this.postfix();
+  }
+
+  // calls f(x), members a.b, list spots a[0]
+  postfix() {
+    let e = this.primary();
+    for (;;) {
+      if (this.isSym('(')) {
+        const open = this.next();
+        e = { type: 'Call', callee: e, args: this.argList('to finish the call'), line: open.line };
+      } else if (this.isSym('.')) {
+        this.next();
+        const nt = this.cur;
+        if (nt.type === 'IDENT' || !NON_NAME_TYPES.has(nt.type)) {
+          this.next();
+          e = { type: 'Member', object: e, name: nt.value, line: nt.line };
+        } else {
+          this.fail(`expected a name after the dot, but found ${this.describe(nt)}`);
+        }
+      } else if (this.isSym('[')) {
+        const open = this.next();
+        const index = this.expression();
+        this.expectSym(']', 'to close the list spot');
+        e = { type: 'Index', object: e, index, line: open.line };
+      } else {
+        break;
+      }
+    }
+    return e;
+  }
+
+  primary() {
+    const tok = this.cur;
+    switch (tok.type) {
+      case 'NUMBER': this.next(); return { type: 'Num', value: tok.value };
+      case 'STRING': this.next(); return { type: 'Str', value: tok.value };
+      case 'TRUE':
+      case 'FALSE': this.next(); return { type: 'Bool', value: tok.type === 'TRUE' };
+      case 'NIL': this.next(); return { type: 'Nil' };
+      case 'IDENT': this.next(); return { type: 'Var', name: tok.value, line: tok.line };
+      case 'LIST': {
+        this.next();
+        this.expectSym(';', 'after List (write List;(1, 2, 3))');
+        this.expectSym('(', 'after `List;`');
+        return { type: 'ListLit', items: this.argList('to finish List;(...)'), line: tok.line };
+      }
+      default:
+    }
+    if (SERVICE_TOKENS.has(tok.type)) { this.next(); return { type: 'Service', name: tok.value, line: tok.line }; }
+    if (this.isSym('(')) {
+      this.next();
+      const e = this.expression();
+      this.expectSym(')', 'to close the bracket');
+      return e;
+    }
+    if (!NON_NAME_TYPES.has(tok.type)) this.fail(`expected a value, but found the reserved word \`${tok.value}\``);
+    this.fail(`expected a value, but found ${this.describe(tok)}`);
+  }
+}
+
+
+class OrangeRuntimeError extends Error {
+  constructor(message, line) {
+    super(line ? `line ${line}: ${message}` : message);
+    this.line = line;
+    this.detail = message;
+  }
+}
+
+class ReturnSignal { constructor(value) { this.value = value; } }
+class StopSignal {}
+class SkipSignal {}
+
+class Env {
+  constructor(parent = null) {
+    this.vars = new Map();
+    this.parent = parent;
+  }
+  has(name) {
+    for (let e = this; e; e = e.parent) if (e.vars.has(name)) return true;
+    return false;
+  }
+  get(name) {
+    for (let e = this; e; e = e.parent) if (e.vars.has(name)) return e.vars.get(name);
+  }
+  // Updates the variable if it already exists somewhere outside, otherwise creates it here.
+  assign(name, value) {
+    for (let e = this; e; e = e.parent) {
+      if (e.vars.has(name)) { e.vars.set(name, value); return; }
+    }
+    this.vars.set(name, value);
+  }
+  define(name, value) { this.vars.set(name, value); }
+}
+
+function listMethod(list, name, fail) {
+  const spot = (i, what) => {
+    if (typeof i !== 'number' || !Number.isInteger(i)) fail(`${what} needs a whole number spot like 0, but got ${typeName(i)}`);
+    if (i < 0 || i >= list.length) fail(`${what}: spot ${i} doesn't exist (the list has ${list.length} item${list.length === 1 ? '' : 's'})`);
+  };
+  switch (name) {
+    case 'add': return native('add', 1, ([x]) => { list.push(x); return null; });
+    case 'remove': return native('remove', 1, ([i]) => { spot(i, 'remove'); return list.splice(i, 1)[0]; });
+    case 'length': return native('length', 0, () => list.length);
+    case 'contains': return native('contains', 1, ([x]) => list.some((y) => valuesEqual(x, y)));
+    default: return null;
+  }
+}
+
+const KEYWORD_NAMES = Object.keys(KEYWORDS);
+const keywordHint = (name) => {
+  const k = KEYWORD_NAMES.find((w) => w.toLowerCase() === name.toLowerCase() && w !== name);
+  return k ? ` (did you mean the keyword \`${k}\`?)` : '';
+};
+
+function calleeName(c) {
+  if (c.type === 'Var') return c.name;
+  if (c.type === 'Member') return `${calleeName(c.object)}.${c.name}`;
+  if (c.type === 'Service') return c.name;
+  return 'that value';
+}
+
+const PROPS_NEEDING_TEXT = ['colors', 'material', 'texture'];
+
+class Interpreter {
+  constructor({ out, maxDepth, maxSteps, random, host }) {
+    this.out = out;
+    this.maxDepth = maxDepth;
+    this.maxSteps = maxSteps;
+    this.random = random;
+    this.host = host;
+    this.steps = 0;
+    this.depth = 0;
+    this.nextId = 0;
+    this.labels = new Map();      // saved messages from Write.1("...")
+    this.handlers = new Map();    // element id -> [{ body, env }] from `when`
+    this.services = makeServices();
+  }
+
+  fail(msg, line) { throw new OrangeRuntimeError(msg, line); }
+
+  makeCtx(line) {
+    return { fail: (m) => this.fail(m, line), random: this.random, host: this.host, newId: () => ++this.nextId };
+  }
+
+  needBool(v, op, line) {
+    if (typeof v !== 'boolean') {
+      this.fail(`\`${op}\` needs true/false on both sides (like x > 3 ${op} y < 9), but got ${typeName(v)}`, line);
+    }
+  }
+
+  tick(line) {
+    if (++this.steps > this.maxSteps) {
+      this.fail('this program ran for too long (is something repeating forever?)', line);
+    }
+  }
+
+  // ----- running a whole program (a generator: it can pause for Wait and forever) -----
+  *main(program) {
+    const env = new Env();
+    if (program.important) {
+      try {
+        this.runBlock(program.important, env);
+      } catch (e) {
+        if (e instanceof OrangeRuntimeError) {
+          throw new OrangeRuntimeError(`important;( ) failed, so the script did not start: ${e.detail}`, e.line);
+        }
+        throw e;
+      }
+    }
+    yield* this.runBlockY(program.body, env);
+  }
+
+  // Runs the code of a `when` after its element was clicked.
+  fire(id) {
+    this.steps = 0;
+    for (const h of this.handlers.get(id) || []) {
+      const local = new Env(h.env);
+      this.depth++;
+      try {
+        this.runBlock(h.body, local);
+      } catch (sig) {
+        if (!(sig instanceof ReturnSignal)) throw sig;
+      } finally {
+        this.depth--;
+      }
+    }
+  }
+
+  runBlock(stmts, env) {
+    for (const s of stmts) {
+      this.tick(s.line);
+      this.exec(s, env);
+    }
+  }
+
+  // Runs one turn of a loop. Returns true when the loop should stop.
+  runLoopBody(body, env) {
+    try {
+      this.runBlock(body, env);
+    } catch (sig) {
+      if (sig instanceof StopSignal) return true;
+      if (sig instanceof SkipSignal) return false;
+      throw sig;
+    }
+    return false;
+  }
+
+  // ----- the same, for blocks that contain Wait or forever (can pause) -----
+  *runBlockY(stmts, env) {
+    for (const s of stmts) {
+      this.tick(s.line);
+      if (s.y) yield* this.execY(s, env);
+      else this.exec(s, env);
+    }
+  }
+
+  *loopBodyY(body, env) {
+    try {
+      yield* this.runBlockY(body, env);
+    } catch (sig) {
+      if (sig instanceof StopSignal) return true;
+      if (sig instanceof SkipSignal) return false;
+      throw sig;
+    }
+    return false;
+  }
+
+  *execY(s, env) {
+    switch (s.type) {
+      case 'Wait': {
+        const n = this.eval(s.seconds, env);
+        if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 3600) {
+          this.fail(`Wait needs a number of seconds from 0 to 3600, like Wait(1), but got ${show(n, true)}`, s.line);
+        }
+        this.steps = 0;
+        yield { type: 'wait', seconds: n };
+        return;
+      }
+      case 'Forever':
+        for (;;) {
+          this.tick(s.line);
+          if (yield* this.loopBodyY(s.body, env)) break;
+          this.steps = 0;
+          yield { type: 'frame' };
+        }
+        return;
+      case 'Claim':
+        for (const b of s.branches) {
+          if (b.test === null) { yield* this.runBlockY(b.body, env); return; }
+          if (this.claimTest(b, env)) { yield* this.runBlockY(b.body, env); return; }
+        }
+        return;
+      case 'Repeat': {
+        const plan = this.repeatStart(s, env);
+        if (plan.test) {
+          let go = plan.go;
+          while (go) {
+            this.tick(s.line);
+            if (yield* this.loopBodyY(s.body, env)) break;
+            go = this.repeatRecheck(s, env);
+          }
+          return;
+        }
+        for (let i = 0; i < plan.n; i++) {
+          this.tick(s.line);
+          if (yield* this.loopBodyY(s.body, env)) break;
+        }
+        return;
+      }
+      case 'Each':
+        for (const it of this.eachItems(s, env)) {
+          this.tick(s.line);
+          env.assign(s.name, it);
+          if (yield* this.loopBodyY(s.body, env)) break;
+        }
+        return;
+      default:
+        this.fail(`internal error: ${s.type} cannot pause`, s.line);
+    }
+  }
+
+  claimTest(b, env) {
+    const ok = this.eval(b.test, env);
+    if (typeof ok !== 'boolean') {
+      this.fail(`a claim/reason needs a true/false answer (like points > 3), but got ${typeName(ok)}: ${show(ok)}`, b.line);
+    }
+    return ok;
+  }
+
+  repeatStart(s, env) {
+    const first = this.eval(s.count, env);
+    if (typeof first === 'boolean') return { test: true, go: first };
+    if (typeof first !== 'number' || !Number.isInteger(first) || first < 0) {
+      this.fail(`repeat needs a whole number like repeat(3) or a true/false test like repeat(x < 10), but got ${show(first)}`, s.line);
+    }
+    return { test: false, n: first };
+  }
+
+  repeatRecheck(s, env) {
+    const go = this.eval(s.count, env);
+    if (typeof go !== 'boolean') this.fail(`repeat(...) changed from a true/false test to ${typeName(go)}`, s.line);
+    return go;
+  }
+
+  eachItems(s, env) {
+    const coll = this.eval(s.iterable, env);
+    if (Array.isArray(coll) || typeof coll === 'string') return [...coll];
+    this.fail(`each needs a list or text to go through, but got ${typeName(coll)}`, s.line);
+  }
+
+  checkProp(key, v, line) {
+    if (!PROPS_NEEDING_TEXT.includes(key)) return;
+    const ok = typeof v === 'string' || (key === 'colors' && Array.isArray(v) && v.every((x) => typeof x === 'string'));
+    if (!ok) {
+      const hint = key === 'colors' ? 'text like "red" (or a list of text)' : 'text like "wood"';
+      this.fail(`${key} needs ${hint}, but got ${typeName(v)}`, line);
+    }
+  }
+
+  exec(s, env) {
+    switch (s.type) {
+      case 'Assign':
+        env.assign(s.name, this.evalValue(s.value, env));
+        return;
+      case 'SetMember': {
+        const obj = this.eval(s.object, env);
+        const v = this.evalValue(s.value, env);
+        if (isObj(obj) && obj.kind === 'item') {
+          this.checkProp(s.name, v, s.line);
+          obj.props.set(s.name, v);
+          return;
+        }
+        if (isObj(obj) && obj.kind === 'element') {
+          setElementProp(this.makeCtx(s.line), obj, s.name, v);
+          return;
+        }
+        if (isObj(obj) && obj.kind === 'service') {
+          this.fail(`you can't change ${obj.name} directly; use ${obj.name}.set("name", value)`, s.line);
+        }
+        this.fail(`${typeName(obj)} has no properties to change`, s.line);
+        return;
+      }
+      case 'SetIndex': {
+        const list = this.eval(s.object, env);
+        const idx = this.eval(s.index, env);
+        const v = this.evalValue(s.value, env);
+        this.checkSpot(list, idx, s.line);
+        list[idx] = v;
+        return;
+      }
+      case 'Write': {
+        const text = s.args.map((a) => show(this.eval(a, env))).join(' ');
+        if (s.label !== null) this.labels.set(s.label, text);
+        else this.out(text, 'log');
+        return;
+      }
+      case 'Show':
+        if (!this.labels.has(s.label)) {
+          this.fail(`there is no Write.${s.label} yet; create it first with Write.${s.label}("...")`, s.line);
+        }
+        this.out(this.labels.get(s.label), 'log');
+        return;
+      case 'Warn':
+        this.out(s.args.map((a) => show(this.eval(a, env))).join(' '), 'warn');
+        return;
+      case 'ExprStmt':
+        this.eval(s.expr, env);
+        return;
+      case 'Function':
+        env.define(s.name, { kind: 'function', name: s.name, params: s.params, body: s.body, env });
+        return;
+      case 'Item': {
+        const props = new Map();
+        for (const p of s.props) {
+          const v = this.evalValue(p.value, env);
+          this.checkProp(p.key, v, p.line);
+          props.set(p.key, v);
+        }
+        env.define(s.name, { kind: 'item', name: s.name, props });
+        return;
+      }
+      case 'When': {
+        const target = this.eval(s.target, env);
+        if (!isObj(target) || target.kind !== 'element') {
+          this.fail(`when needs a button, link or other page element like \`when myButton\`, but got ${typeName(target)}`, s.line);
+        }
+        if (!this.handlers.has(target.id)) this.handlers.set(target.id, []);
+        this.handlers.get(target.id).push({ body: s.body, env });
+        return;
+      }
+      case 'Return':
+        if (this.depth === 0) this.fail('`return` can only be used inside a function', s.line);
+        throw new ReturnSignal(s.value ? this.eval(s.value, env) : null);
+      case 'Stop': throw new StopSignal();
+      case 'Skip': throw new SkipSignal();
+      case 'Repeat': {
+        const plan = this.repeatStart(s, env);
+        if (plan.test) {
+          let go = plan.go;
+          while (go) {
+            this.tick(s.line);
+            if (this.runLoopBody(s.body, env)) break;
+            go = this.repeatRecheck(s, env);
+          }
+          return;
+        }
+        for (let i = 0; i < plan.n; i++) {
+          this.tick(s.line);
+          if (this.runLoopBody(s.body, env)) break;
+        }
+        return;
+      }
+      case 'Each':
+        for (const it of this.eachItems(s, env)) {
+          this.tick(s.line);
+          env.assign(s.name, it);
+          if (this.runLoopBody(s.body, env)) break;
+        }
+        return;
+      case 'Claim':
+        for (const b of s.branches) {
+          if (b.test === null) { this.runBlock(b.body, env); return; }
+          if (this.claimTest(b, env)) { this.runBlock(b.body, env); return; }
+        }
+        return;
+      default:
+        this.fail(`internal error: ${s.type} reached a place where it can't run`, s.line);
+    }
+  }
+
+  checkSpot(list, idx, line) {
+    if (!Array.isArray(list)) this.fail(`${typeName(list)} doesn't have numbered spots`, line);
+    if (typeof idx !== 'number' || !Number.isInteger(idx)) {
+      this.fail(`list spots are whole numbers like list[0], but got ${show(idx, true)}`, line);
+    }
+    if (idx < 0 || idx >= list.length) {
+      this.fail(list.length === 0
+        ? `spot ${idx} doesn't exist: the list is empty`
+        : `spot ${idx} doesn't exist: the list has ${list.length} item${list.length === 1 ? '' : 's'}, numbered 0 to ${list.length - 1}`, line);
+    }
+  }
+
+  getMember(obj, name, line) {
+    if (Array.isArray(obj)) {
+      const m = listMethod(obj, name, (msg) => this.fail(msg, line));
+      if (m) return m;
+      this.fail(`a list has no \`${name}\` (it has: add, remove, length, contains)`, line);
+    }
+    if (isObj(obj) && obj.kind === 'service') {
+      if (Object.hasOwn(obj.members, name)) {
+        const m = obj.members[name];
+        return isObj(m) && m.kind === 'getter' ? m.get(this.makeCtx(line)) : m;
+      }
+      this.fail(`${obj.name} has no \`${name}\` (it has: ${Object.keys(obj.members).join(', ')})`, line);
+    }
+    if (isObj(obj) && obj.kind === 'item') {
+      if (obj.props.has(name)) return obj.props.get(name);
+      this.fail(`the item ${obj.name} has no \`${name}\` yet (it has: ${[...obj.props.keys()].join(', ') || 'nothing'})`, line);
+    }
+    if (isObj(obj) && obj.kind === 'element') {
+      if (obj.props.has(name)) return obj.props.get(name);
+      this.fail(`this ${obj.tag} has no \`${name}\` (it has: ${[...obj.props.keys()].join(', ')})`, line);
+    }
+    this.fail(`${typeName(obj)} has no \`${name}\``, line);
+  }
+
+  // The value on the right of `=` (or of `name:` in an item). A single word that is not a
+  // variable yet is taken as text, so `bot_name = bob` means the same as `bot_name = "bob"`.
+  evalValue(e, env) {
+    if (e.type === 'Var' && !env.has(e.name)) return e.name;
+    return this.eval(e, env);
+  }
+
+  eval(e, env) {
+    switch (e.type) {
+      case 'Num':
+      case 'Str':
+      case 'Bool':
+        return e.value;
+      case 'Nil': return null;
+      case 'ListLit': return e.items.map((x) => this.eval(x, env));
+      case 'Service': return this.services[e.name];
+      case 'Var':
+        if (!env.has(e.name)) {
+          this.fail(`I don't know \`${e.name}\` yet; create it first with ${e.name} = ...${keywordHint(e.name)}`, e.line);
+        }
+        return env.get(e.name);
+      case 'Member': return this.getMember(this.eval(e.object, env), e.name, e.line);
+      case 'Index': {
+        const list = this.eval(e.object, env);
+        const idx = this.eval(e.index, env);
+        this.checkSpot(list, idx, e.line);
+        return list[idx];
+      }
+      case 'Neg': {
+        const v = this.eval(e.value, env);
+        if (typeof v !== 'number') this.fail(`can't put a minus sign on ${typeName(v)}`, e.line);
+        return -v;
+      }
+      case 'Not': {
+        const v = this.eval(e.value, env);
+        if (typeof v !== 'boolean') this.fail(`\`not\` needs a true/false value, but got ${typeName(v)}`, e.line);
+        return !v;
+      }
+      case 'Logic': {
+        const l = this.eval(e.left, env);
+        this.needBool(l, e.op, e.line);
+        if (e.op === 'and' && !l) return false;
+        if (e.op === 'or' && l) return true;
+        const r = this.eval(e.right, env);
+        this.needBool(r, e.op, e.line);
+        return r;
+      }
+      case 'Binary': return this.binary(e, env);
+      case 'Call': return this.call(e, env);
+      default:
+        this.fail(`internal error: unknown expression ${e.type}`, e.line);
+    }
+  }
+
+  binary(e, env) {
+    const l = this.eval(e.left, env);
+    const r = this.eval(e.right, env);
+    const op = e.op;
+    if (op === '==') return valuesEqual(l, r);
+    if (op === '!=') return !valuesEqual(l, r);
+    if (op === '+') {
+      if (typeof l === 'number' && typeof r === 'number') return l + r;
+      if (typeof l === 'string' || typeof r === 'string') return show(l) + show(r);
+      if (Array.isArray(l) && Array.isArray(r)) return [...l, ...r];
+      this.fail(`can't add ${typeName(l)} and ${typeName(r)}`, e.line);
+    }
+    if (['<', '>', '<=', '>='].includes(op)) {
+      const both = (t) => typeof l === t && typeof r === t;
+      if (!both('number') && !both('string')) {
+        this.fail(`can't compare ${typeName(l)} with ${typeName(r)} using ${op}`, e.line);
+      }
+      if (op === '<') return l < r;
+      if (op === '>') return l > r;
+      if (op === '<=') return l <= r;
+      return l >= r;
+    }
+    if (typeof l !== 'number' || typeof r !== 'number') {
+      this.fail(`\`${op}\` needs two numbers, but got ${typeName(l)} and ${typeName(r)}`, e.line);
+    }
+    if (op === '-') return l - r;
+    if (op === '*') return l * r;
+    if ((op === '/' || op === '%') && r === 0) this.fail("can't divide by zero", e.line);
+    return op === '/' ? l / r : l % r;
+  }
+
+  call(e, env) {
+    const name = calleeName(e.callee);
+    let fn;
+    if (e.callee.type === 'Var') {
+      if (!env.has(e.callee.name)) this.fail(`I don't know a function called \`${name}\`${keywordHint(name)}`, e.line);
+      fn = env.get(e.callee.name);
+    } else {
+      fn = this.eval(e.callee, env);
+    }
+    if (!isCallable(fn)) this.fail(`\`${name}\` is ${typeName(fn)}, not a function, so it can't be called`, e.line);
+    const arity = fn.kind === 'native' ? fn.arity : fn.params.length;
+    const [min, max] = Array.isArray(arity) ? arity : [arity, arity];
+    if (e.args.length < min || e.args.length > max) {
+      const want = min === max ? `${min} input${min === 1 ? '' : 's'}` : `${min} or ${max} inputs`;
+      this.fail(`\`${name}\` needs ${want}, but got ${e.args.length}`, e.line);
+    }
+    const args = e.args.map((a) => this.eval(a, env));
+    if (fn.kind === 'native') return fn.fn(args, this.makeCtx(e.line));
+    if (this.depth >= this.maxDepth) {
+      this.fail('too many calls inside calls (is a function calling itself forever?)', e.line);
+    }
+    const local = new Env(fn.env);
+    fn.params.forEach((p, i) => local.define(p, args[i]));
+    this.depth++;
+    try {
+      this.runBlock(fn.body, local);
+      return null;
+    } catch (sig) {
+      if (sig instanceof ReturnSignal) return sig.value;
+      throw sig;
+    } finally {
+      this.depth--;
+    }
+  }
+}
+
+const defaultOut = (text, level) => console.log(level === 'warn' ? `warning: ${text}` : text);
+
+function createInterpreter({ out = defaultOut, maxDepth = 500, maxSteps = Infinity, random = Math.random, host = {} } = {}) {
+  return new Interpreter({ out, maxDepth, maxSteps, random, host });
+}
+
+// A JavaScript stack overflow means the Orange program nested too deeply.
+function guard(fn) {
+  try {
+    return fn();
+  } catch (e) {
+    if (e instanceof RangeError) throw new OrangeRuntimeError('the program nested too deeply and ran out of room');
+    throw e;
+  }
+}
+
+// Runs a whole program to the end without real waiting: Wait returns at once and forever runs
+// up to `maxFrames` times. (The playground and the command line pause for real instead.)
+function interpret(program, opts = {}) {
+  const { maxFrames = 10000 } = opts;
+  const interp = createInterpreter(opts);
+  const gen = interp.main(program);
+  let frames = 0;
+  guard(() => {
+    for (;;) {
+      const r = gen.next();
+      if (r.done) return;
+      if (r.value.type === 'frame' && ++frames > maxFrames) {
+        throw new OrangeRuntimeError(`\`forever\` ran ${maxFrames} times without a \`stop\`; in the playground it keeps going until you press Stop`);
+      }
+    }
+  });
+}
+
+
+
+// Runs Orange source code from start to finish. `out(text, level)` receives each line printed:
+// level is 'log' for Write and 'warn' for warn. Wait does not really wait here.
+function run(src, opts = {}) {
+  interpret(parse(src), opts);
+}
+
+// Starts a program that can pause (Wait, forever) and react to clicks (when).
+// next() runs until the next pause: { done: true } or { done: false, value: { type: 'wait' | 'frame', seconds? } }.
+// fire(id) runs the `when` code of the element with that id.
+function start(src, opts = {}) {
+  const interp = createInterpreter(opts);
+  const gen = interp.main(parse(src));
+  return {
+    next() {
+      const r = guard(() => gen.next());
+      return r.done ? { done: true } : { done: false, value: r.value };
+    },
+    fire(id) { guard(() => interp.fire(id)); },
+    hasHandlers() { return interp.handlers.size > 0; },
+  };
+}
+
+// Like start(), but really waits (used by the command line).
+async function runAsync(src, opts = {}) {
+  const sleep = opts.sleep ?? ((ms) => new Promise((res) => setTimeout(res, ms)));
+  const program = start(src, opts);
+  for (;;) {
+    const r = program.next();
+    if (r.done) return;
+    await sleep(r.value.type === 'wait' ? r.value.seconds * 1000 : 16);
+  }
+}
+
+// The colour names Orange understands (the standard web colour names).
+const COLOR_NAMES = 'aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen transparent'.split(' ');
+
+// A handy short list for the colour picker in the playground.
+const COMMON_COLORS = ['red', 'orange', 'gold', 'yellow', 'lime', 'green', 'teal', 'cyan', 'skyblue', 'blue', 'navy', 'midnightblue', 'purple', 'violet', 'magenta', 'pink', 'hotpink', 'brown', 'saddlebrown', 'tan', 'white', 'silver', 'gray', 'black'];
+
+// Plain-language help for every Orange keyword and built-in member.
+// `snippet` is what the editor inserts when you pick the word; $0 marks where the cursor lands.
+
+const KEYWORD_DOCS = {
+  Write: { summary: 'Shows a message. Write.1("x") saves a message to show later.', snippet: 'Write($0)', example: 'Write("Hello", 5)' },
+  show: { summary: 'Shows a message you saved with Write.1(...).', snippet: 'show:Write.1', example: 'Write.1("Hi")\nshow:Write.1' },
+  warn: { summary: 'Shows a yellow warning message.', snippet: 'warn($0)', example: 'warn("careful!")' },
+  function: { summary: 'Makes your own command. Close it with end.', snippet: 'function $0()\n  \nend', example: 'function double(n)\n  return n * 2\nend\nWrite(double(4))' },
+  return: { summary: 'Gives a value back from a function.', snippet: 'return $0', example: 'return 5' },
+  repeat: { summary: 'Repeats lines: a number of times, or while a test is true. Close with end.', snippet: 'repeat($0)\n  \nend', example: 'repeat(3)\n  Write("hi")\nend' },
+  each: { summary: 'Goes through every item of a list (or letter of text). Close with end.', snippet: 'each $0 in list\n  \nend', example: 'each n in List;(1, 2, 3)\n  Write(n)\nend' },
+  in: { summary: 'Used by each: each x in list.', snippet: 'in ', example: 'each n in List;(1, 2)\n  Write(n)\nend' },
+  stop: { summary: 'Leaves the repeat/each/forever you are in.', snippet: 'stop', example: 'repeat(true)\n  stop\nend' },
+  skip: { summary: 'Jumps to the next turn of the repeat/each/forever.', snippet: 'skip', example: 'each n in List;(1, 2, 3)\n  claim n == 2\n    skip\n  end\n  Write(n)\nend' },
+  end: { summary: 'Closes a function, repeat, each, claim, forever or when. (An item does not need one.)', snippet: 'end', example: 'repeat(2)\n  Write("x")\nend' },
+  claim: { summary: 'The "if": runs its lines only when the test is true. Use reason / reason else for other cases.', snippet: 'claim $0\n  \nend', example: 'claim 5 > 3\n  Write("yes")\nreason else\n  Write("no")\nend' },
+  reason: { summary: 'Another test after a claim (reason test), or the fallback (reason else).', snippet: 'reason $0', example: 'claim 1 > 2\n  Write("a")\nreason 2 > 1\n  Write("b")\nend' },
+  else: { summary: 'Only used right after reason: reason else.', snippet: 'else', example: 'claim false\n  Write("a")\nreason else\n  Write("b")\nend' },
+  and: { summary: 'True when both sides are true.', snippet: 'and ', example: 'Write(1 < 2 and 2 < 3)' },
+  or: { summary: 'True when at least one side is true.', snippet: 'or ', example: 'Write(1 > 2 or 2 < 3)' },
+  not: { summary: 'Flips true to false and false to true.', snippet: 'not ', example: 'Write(not false)' },
+  true: { summary: 'The value for correct.', snippet: 'true', example: 'ok = true' },
+  false: { summary: 'The value for wrong.', snippet: 'false', example: 'ok = false' },
+  nil: { summary: 'Means no value / nothing.', snippet: 'nil', example: 'thing = nil' },
+  List: { summary: 'Makes a list: List;(1, 2, 3). Spots start at 0. Has add, remove, length, contains.', snippet: 'List;($0)', example: 'names = List;("a", "b")\nnames.add("c")\nWrite(names[0], names.length())' },
+  item: { summary: 'Makes a thing with properties written as name: value on the lines under it. No end needed: it stops at the first line that is not name: value.', snippet: 'item $0\n  colors: "red"\n', example: 'item Crate\n  colors: "brown"\n  material: "wood"\n\nWrite(Crate.material)' },
+  colors: { summary: 'Item property: the colour, or a List of colours. Colours are names like "red", hex codes like "#ff8800", or "rgb(255, 136, 0)".', snippet: 'colors: $0', example: 'item A\n  colors: List;("red", "blue")' },
+  material: { summary: 'Item property: what the item is made of, as text.', snippet: 'material: $0', example: 'item A\n  material: "stone"' },
+  texture: { summary: 'Item property: how the surface looks, as text.', snippet: 'texture: $0', example: 'item A\n  texture: "bricks"' },
+  important: { summary: 'important;( ... ) runs before everything else. If it fails, the script does not start. It must be first.', snippet: 'important;(\n  $0\n)', example: 'important;(\n  name = "Orange"\n)\nWrite(name)' },
+  math: { summary: 'Number tools: math.random(), math.randomInt(1, 6), math.round(x), math.pi ...', snippet: 'math.', example: 'Write(math.randomInt(1, 6))' },
+  textservice: { summary: 'Text tools (upper, lower, split ...) and a store for text information.', snippet: 'textservice.', example: 'Write(textservice.upper("hi"))' },
+  networkservice: { summary: 'A store for network information: set, get, has, remove, keys.', snippet: 'networkservice.', example: 'networkservice.set("host", "orange.example")' },
+  userservice: { summary: 'A store for information about the user: set, get, has, remove, keys.', snippet: 'userservice.', example: 'userservice.set("name", "Sam")\nWrite(userservice.get("name"))' },
+  Wait: { summary: 'Pauses the main script for some seconds.', snippet: 'Wait($0)', example: 'Write("a")\nWait(1)\nWrite("b")' },
+  forever: { summary: 'Runs its lines again and again, once per frame, until stop. Close with end.', snippet: 'forever\n  $0\nend', example: 'n = 0\nforever\n  n = n + 1\n  claim n == 3\n    stop\n  end\nend' },
+  canvas: { summary: 'Makes the drawing area: canvas(width, height).', snippet: 'canvas($0)', example: 'canvas(400, 300)' },
+  Draw: { summary: 'Draws on the canvas: clear, rect, circle, line, text, item.', snippet: 'Draw.', example: 'canvas(200, 100)\nDraw.rect(10, 10, 50, 30, "orange")' },
+  key: { summary: 'Keyboard: key.down("left") while held, key.pressed("space") the moment it is pressed.', snippet: 'key.', example: 'claim key.down("left")\n  Write("left")\nend' },
+  mouse: { summary: 'Mouse: mouse.x, mouse.y, mouse.down, mouse.clicked.', snippet: 'mouse.', example: 'Write(mouse.x, mouse.y)' },
+  touching: { summary: 'touching(a, b) is true when two items overlap. Items need x, y, width and height.', snippet: 'touching($0)', example: 'Write(touching(Player, Coin))' },
+  sound: { summary: 'Sound: sound.beep(pitch, seconds) or sound.play("coin").', snippet: 'sound.', example: 'sound.play("coin")' },
+  score: { summary: 'A built-in score: score.add(n), score.set(n), score.reset(), score.value.', snippet: 'score.', example: 'score.add(10)\nWrite(score.value)' },
+  page: { summary: 'Starts a web page with a title: page("My site").', snippet: 'page($0)', example: 'page("My site")' },
+  heading: { summary: 'Adds a big title: heading("Hi") or heading("Hi", 2) for a smaller one.', snippet: 'heading($0)', example: 'heading("Welcome")' },
+  text: { summary: 'Adds a paragraph: text("Hello").', snippet: 'text($0)', example: 'note = text("Hello")' },
+  button: { summary: 'Adds a button. Use when to react to clicks.', snippet: 'button($0)', example: 'go = button("Go")' },
+  link: { summary: 'Adds a link: link("Words", "https://...").', snippet: 'link($0)', example: 'link("Orange", "https://example.org")' },
+  image: { summary: 'Adds a picture: image(source, "description"). Source must be http(s) or a data:image.', snippet: 'image($0)', example: 'image("https://example.org/a.png", "a picture")' },
+  style: { summary: 'Changes how something looks: style(thing, "color", "orange").', snippet: 'style($0)', example: 't = text("Hi")\nstyle(t, "color", "orange")' },
+  when: { summary: 'Runs its lines each time a button or link is clicked. Close with end.', snippet: 'when $0\n  \nend', example: 'b = button("Hi")\nwhen b\n  Write("clicked")\nend' },
+};
+
+const M = (sig, summary) => ({ sig, summary });
+
+const MEMBER_DOCS = {
+  math: {
+    pi: M('math.pi', 'The number pi.'),
+    random: M('math.random()', 'A random number from 0 up to (not including) 1: the chance of something.'),
+    randomInt: M('math.randomInt(low, high)', 'A random whole number from low to high.'),
+    round: M('math.round(n)', 'Rounds to the nearest whole number.'),
+    floor: M('math.floor(n)', 'Rounds down.'),
+    ceil: M('math.ceil(n)', 'Rounds up.'),
+    abs: M('math.abs(n)', 'Removes the minus sign.'),
+    sqrt: M('math.sqrt(n)', 'Square root.'),
+    min: M('math.min(a, b)', 'The smaller number.'),
+    max: M('math.max(a, b)', 'The bigger number.'),
+  },
+  textservice: {
+    set: M('textservice.set(name, value)', 'Stores a value under a name.'),
+    get: M('textservice.get(name)', 'Gets a stored value (nil if missing).'),
+    has: M('textservice.has(name)', 'True if the name is stored.'),
+    remove: M('textservice.remove(name)', 'Forgets a stored name.'),
+    keys: M('textservice.keys()', 'A list of stored names.'),
+    upper: M('textservice.upper(text)', 'CAPITAL LETTERS.'),
+    lower: M('textservice.lower(text)', 'small letters.'),
+    trim: M('textservice.trim(text)', 'Removes spaces at both ends.'),
+    length: M('textservice.length(text)', 'How many letters.'),
+    contains: M('textservice.contains(text, part)', 'True if text has the part inside.'),
+    replace: M('textservice.replace(text, from, to)', 'Swaps every from for to.'),
+    split: M('textservice.split(text, separator)', 'Cuts text into a list.'),
+    join: M('textservice.join(list, separator)', 'Glues a list into text.'),
+  },
+  networkservice: {
+    set: M('networkservice.set(name, value)', 'Stores a value under a name.'),
+    get: M('networkservice.get(name)', 'Gets a stored value (nil if missing).'),
+    has: M('networkservice.has(name)', 'True if the name is stored.'),
+    remove: M('networkservice.remove(name)', 'Forgets a stored name.'),
+    keys: M('networkservice.keys()', 'A list of stored names.'),
+  },
+  userservice: {
+    set: M('userservice.set(name, value)', 'Stores a value under a name.'),
+    get: M('userservice.get(name)', 'Gets a stored value (nil if missing).'),
+    has: M('userservice.has(name)', 'True if the name is stored.'),
+    remove: M('userservice.remove(name)', 'Forgets a stored name.'),
+    keys: M('userservice.keys()', 'A list of stored names.'),
+  },
+  Draw: {
+    clear: M('Draw.clear(color)', 'Fills the whole canvas with a colour.'),
+    rect: M('Draw.rect(x, y, width, height, color)', 'Draws a rectangle.'),
+    circle: M('Draw.circle(x, y, radius, color)', 'Draws a circle.'),
+    line: M('Draw.line(x1, y1, x2, y2, color)', 'Draws a line.'),
+    text: M('Draw.text(text, x, y, color)', 'Writes text on the canvas.'),
+    item: M('Draw.item(item, x, y, width, height)', 'Draws an item using its colors, material and texture.'),
+  },
+  key: {
+    down: M('key.down(name)', 'True while the key is held, like "left", "a" or "space".'),
+    pressed: M('key.pressed(name)', 'True only on the frame the key was pressed.'),
+  },
+  mouse: {
+    x: M('mouse.x', 'Mouse position across the canvas.'),
+    y: M('mouse.y', 'Mouse position down the canvas.'),
+    down: M('mouse.down', 'True while the mouse button is held.'),
+    clicked: M('mouse.clicked', 'True only on the frame of a click.'),
+  },
+  sound: {
+    beep: M('sound.beep(pitch, seconds)', 'A tone, pitch 20 to 20000, up to 5 seconds.'),
+    play: M('sound.play(name)', 'A ready-made sound: coin, jump, hit, win or lose.'),
+  },
+  score: {
+    value: M('score.value', 'The current score.'),
+    add: M('score.add(n)', 'Adds to the score.'),
+    set: M('score.set(n)', 'Sets the score.'),
+    reset: M('score.reset()', 'Back to 0.'),
+  },
+};
+
+const LIST_METHOD_DOCS = {
+  add: M('.add(value)', 'Puts a value at the end of the list.'),
+  remove: M('.remove(spot)', 'Takes out the value at that spot and gives it back.'),
+  length: M('.length()', 'How many values are in the list.'),
+  contains: M('.contains(value)', 'True if the list has the value.'),
+};
+
+const ELEMENT_PROP_DOCS = {
+  text: M('.text', 'The words on a page element. You can change it.'),
+  href: M('.href', 'Where a link goes. You can change it.'),
+  src: M('.src', 'Where an image comes from. You can change it.'),
+  alt: M('.alt', 'The description of an image. You can change it.'),
+};
+
+// The "Learn" lessons shown in the playground. Each `code` is a small program that really runs.
+const LESSONS = [
+  {
+    title: '1. Say something',
+    text: 'Write shows a message in the output. Text goes inside quotes. You can show several things at once by separating them with commas.',
+    code: 'Write("Hello, Orange!")\nWrite("2 + 3 is", 2 + 3)',
+  },
+  {
+    title: '2. Remember things',
+    text: 'A name, an equals sign, and a value makes a variable: a box with a name that remembers something. The value can be anything: a number (12), text ("Sam the bot"), or true / false. One word of text can even skip the quotes: bot_name = bob. Use quotes when the text has spaces. Change a variable any time, and use + to join text.',
+    code: 'bot_name = bob\ngreeting = "Hello there"\nage = 12\nready = true\nWrite(greeting + ", I am " + bot_name)\nage = age + 1\nWrite(bot_name, "is now", age, ready)',
+  },
+  {
+    title: '3. Make decisions',
+    text: 'claim checks something. If it is true, the lines inside run. reason checks another thing, and reason else is what happens when nothing matched. One end closes the whole group.',
+    code: 'points = 85\nclaim points > 90\n  Write("Amazing!")\nreason points > 70\n  Write("Good job")\nreason else\n  Write("Keep trying")\nend',
+  },
+  {
+    title: '4. Repeat things',
+    text: 'repeat(3) runs the lines inside 3 times. repeat with a test, like repeat(n < 5), keeps going while the test is true. stop leaves early, skip jumps to the next turn.',
+    code: 'repeat(3)\n  Write("hip hip hooray")\nend\n\nn = 0\nrepeat(n < 3)\n  n = n + 1\n  Write("n is", n)\nend',
+  },
+  {
+    title: '5. Lists',
+    text: 'A list holds many values: List;(a, b, c). The first spot is 0, not 1. each goes through every value.',
+    code: 'fruits = List;("apple", "pear")\nfruits.add("plum")\nWrite(fruits[0], fruits.length())\neach f in fruits\n  Write("I like", f)\nend',
+  },
+  {
+    title: '6. Your own functions',
+    text: 'A function is a command you invent. Give it inputs inside ( ), and use return to give an answer back. Always close it with end.',
+    code: 'function double(n)\n  return n * 2\nend\n\nWrite(double(4))\nWrite(double(double(4)))',
+  },
+  {
+    title: '7. Items',
+    text: 'An item is a thing with properties, written as name: value on the lines under it. It needs no end: it stops by itself at the first line that is not name: value. Read or change properties with a dot. colors, material and texture are built in, and you can add your own.',
+    code: 'item Crate\n  colors: "brown"\n  material: "wood"\n  weight: 5\n\nWrite(Crate.material)\nCrate.weight = Crate.weight + 1\nWrite(Crate.weight)',
+  },
+  {
+    title: '8. Chance and Wait',
+    text: 'math.randomInt(1, 6) rolls a die. Wait(1) pauses the script for 1 second, so things happen one after another.',
+    code: 'Write("Rolling...")\nWait(1)\nWrite("You rolled", math.randomInt(1, 6))',
+  },
+  {
+    title: '9. Colors',
+    text: 'A colour is text in quotes. There are three ways to write one. A name: "orange" (about 140 names work, see Help > Colors). A hex code: # and six characters, two each for red, green and blue, from 00 (none) to ff (full). So "#ff8800" is full red, some green, no blue = orange, and "#16222f" is a very dark blue. Or rgb(red, green, blue) with numbers 0 to 255 inside the quotes.',
+    code: 'canvas(300, 100)\nDraw.clear("black")\nDraw.rect(10, 10, 60, 60, "orange")\nDraw.rect(80, 10, 60, 60, "#ff8800")\nDraw.rect(150, 10, 60, 60, "rgb(30, 144, 255)")\nDraw.rect(220, 10, 60, 60, "#16222f")',
+  },
+  {
+    title: '10. Draw and move',
+    text: 'canvas makes a drawing area. forever runs its lines again and again, once per frame, so you can move things. Hold the arrow keys (click away from the editor first).',
+    code: 'canvas(300, 160)\nx = 20\nforever\n  claim key.down("right")\n    x = x + 3\n  end\n  claim key.down("left")\n    x = x - 3\n  end\n  Draw.clear("midnightblue")\n  Draw.rect(x, 60, 40, 40, "orange")\nend',
+  },
+  {
+    title: '11. A web page',
+    text: 'page, heading, text and button build a web page. when runs its lines each time a button is clicked. style changes how something looks.',
+    code: 'page("Hello page")\nheading("My page")\nnote = text("Nothing yet")\ngo = button("Press me")\nstyle(note, "color", "#c84a05")\nwhen go\n  note.text = "You pressed it!"\nend',
+  },
+];
+
+
+// Turns an Orange error into a friendly explanation:
+// { kind, title, message, line, col, excerpts: [{ line, text, caret?, note? }], fixes: [text], example }
+
+const KEYWORD_LIST = Object.keys(KEYWORDS);
+
+function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return d[a.length][b.length];
+}
+
+// Names in the source (variables, functions, items) that are close to `word`.
+function closestNames(word, src) {
+  const names = new Set(src.replace(/\/\/.*|"(?:[^"\\\n]|\\.)*"/g, ' ').match(/[A-Za-z_][A-Za-z0-9_]*/g) || []);
+  const pool = [...names, ...KEYWORD_LIST].filter((n) => n !== word);
+  const limit = word.length <= 4 ? 1 : 2;
+  return pool
+    .map((n) => ({ n, d: n.toLowerCase() === word.toLowerCase() ? 0 : distance(n.toLowerCase(), word.toLowerCase()) }))
+    .filter((x) => x.d <= limit)
+    .sort((a, b) => a.d - b.d)
+    .map((x) => x.n)
+    .slice(0, 3);
+}
+
+function findFunction(name, src) {
+  const m = new RegExp(`^\\s*function\\s+${name}\\s*\\(([^)]*)\\)`, 'm').exec(src);
+  return m ? `function ${name}(${m[1].trim()})` : null;
+}
+
+const q = (s) => `\`${s}\``;
+
+// Each rule: [pattern, (match, ctx) => { title, fixes, example?, related? }]
+const SYNTAX_RULES = [
+  [/^missing `end` for the (.+?) that started on line (\d+)/, (m) => ({
+    title: 'A block is missing its `end`',
+    related: { line: Number(m[2]), note: `this ${m[1]} starts here and never ends` },
+    fixes: [
+      `Add a line with just ${q('end')} where the ${m[1]} should finish (after its last line).`,
+      'Every function, repeat, each, claim, forever and when needs exactly one `end`. A claim with reason / reason else still needs only one. (An item does not need an end.)',
+      'If you already have an `end`, check that an inner block is not using it up.',
+    ],
+    example: 'repeat(3)\n  Write("hi")\nend',
+  })],
+  [/^missing `\)` for the important/, () => ({
+    title: 'important;( is not closed',
+    fixes: ['Add a `)` on its own line after the last line inside important;( ... ).'],
+    example: 'important;(\n  name = "Orange"\n)',
+  })],
+  [/^this `end` has nothing to close/, (m, ctx) => {
+    // a keyword typed with the wrong capital letters (like REPEAT) is not seen as a block start
+    const wrong = [];
+    ctx.src.split('\n').forEach((ln, i) => {
+      const w = /^\s*([A-Za-z]+)/.exec(ln);
+      const k = w && ['function', 'repeat', 'each', 'claim', 'forever', 'when'].find((o) => o === w[1].toLowerCase());
+      if (k && w[1] !== k) wrong.push(`Line ${i + 1} starts with \`${w[1]}\`, but keywords must be typed exactly as \`${k}\` (all small letters).`);
+    });
+    return {
+    title: wrong.length ? 'A keyword has the wrong capital letters' : 'An extra `end`',
+    fixes: [
+      ...wrong,
+      'Delete this `end`, or add the opener it should close (function, repeat, each, claim, forever or when).',
+      'An item does not need an end: it stops by itself, so an end written under an item is extra.',
+      'Remember a claim / reason / reason else group has just one `end` at the very bottom, not one per branch.',
+    ],
+    example: 'claim 1 > 2\n  Write("a")\nreason else\n  Write("b")\nend',
+    };
+  }],
+  [/^this text is missing its closing "/, () => ({
+    title: 'Text is not closed',
+    fixes: ['Put a closing " at the end of the text, on the same line.', 'Text can not run over two lines; use "\\n" inside it for a new line.'],
+    example: 'Write("Hello")',
+  })],
+  [/^unknown escape/, () => ({
+    title: 'Unknown backslash code in text',
+    fixes: ['Only \\n (new line), \\t (tab), \\" (a quote) and \\\\ (a backslash) work after a backslash in text.'],
+    example: 'Write("She said \\"hi\\"")',
+  })],
+  [/^I don't know what `(.+?)` means here/, (m) => ({
+    title: /[\u201c\u201d\u2018\u2019]/.test(m[1]) ? 'Curly quotes instead of straight quotes' : 'A character Orange does not know',
+    fixes: /[\u201c\u201d\u2018\u2019]/.test(m[1])
+      ? ['Orange needs straight quotes: " (not “ or ”). Curly quotes come from phones and word processors.', 'Delete the curly quote and type a straight " with your keyboard.']
+      : [
+        `Remove ${q(m[1])}, or put it inside text like "${m[1]}" if you wanted to show it.`,
+        m[1] === '!' ? 'For "not equal" write != ; to flip true/false use the word not.' : m[1] === '&' || m[1] === '|' ? 'Use the words and / or instead of & and |.' : 'Check for a typo, or a strange character pasted from another program.',
+      ],
+  })],
+  [/^`(.+?)` is a reserved word, so it can't be used as (.+)/, (m) => ({
+    title: `${q(m[1])} is already an Orange keyword`,
+    fixes: [`Pick another name, like ${q(m[1] + 'Value')} or ${q('my' + m[1][0].toUpperCase() + m[1].slice(1))}.`, 'Keywords have special jobs, so they can not be used as names of variables, functions or inputs.'],
+  })],
+  [/^expected `\(` (.+?), but found/, (m) => ({
+    title: 'A `(` is missing',
+    fixes: [`Put ${q('(')} ${m[1]}, like Write("hi") or repeat(3).`],
+    example: 'Write("hi")',
+  })],
+  [/^expected `\)` (.+?), but found/, (m) => ({
+    title: 'A `)` is missing',
+    fixes: [`Put ${q(')')} ${m[1]}. Every ( needs a matching ).`, 'Count your brackets on this line: they must come in pairs.'],
+  })],
+  [/^expected `(.)` (.+?), but found/, (m) => ({
+    title: `A ${q(m[1])} is missing`,
+    fixes: [`Put ${q(m[1])} ${m[2]}.`],
+  })],
+  [/^expected the end of the line, but found/, () => ({
+    title: 'Two commands on one line',
+    fixes: [
+      'Put each command on its own line.',
+      'If you meant to join text, use + (like "Hi " + name); if you wanted a list, use List;(1, 2, 3) with commas.',
+      'A missing comma between inputs can cause this too: Draw.rect(1, 2, 3, 4, "red").',
+    ],
+  })],
+  [/^expected a value, but found/, () => ({
+    title: 'A value is missing',
+    fixes: [
+      'Put a number, text, true/false, nil, a variable name or a List;(...) here.',
+      'Check the line does not end in the middle, like x = or 5 +.',
+      'A keyword (like end or claim) can not be used as a value.',
+    ],
+    example: 'x = 5\nname = "Sam"',
+  })],
+  [/^`reason` must come after a `claim`/, () => ({
+    title: '`reason` without a `claim`',
+    fixes: ['Start with a claim line, then use reason / reason else below it.'],
+    example: 'claim x > 5\n  Write("big")\nreason else\n  Write("small")\nend',
+  })],
+  [/^`else` can only be used as `reason else`/, () => ({
+    title: '`else` on its own',
+    fixes: ['Orange has no plain else: write reason else.'],
+    example: 'claim x > 5\n  Write("big")\nreason else\n  Write("small")\nend',
+  })],
+  [/^nothing can come after `reason else`/, () => ({
+    title: '`reason else` must be last',
+    fixes: ['Move any other reason lines above `reason else`.'],
+  })],
+  [/^`important;\(` must be the very first thing/, () => ({
+    title: 'important;( must be first',
+    fixes: ['Move the whole important;( ... ) block to the top of the script (comments may stay above it).'],
+    example: 'important;(\n  name = "Orange"\n)\nWrite(name)',
+  })],
+  [/^`(stop|skip)` can only be used inside a repeat or each/, (m) => ({
+    title: `${q(m[1])} is outside a loop`,
+    fixes: [`Use ${q(m[1])} only inside repeat, each or forever.`, 'A function can not stop or skip a loop outside of itself; return a value and decide outside.'],
+    example: 'repeat(5)\n  stop\nend',
+  })],
+  [/^`(Wait|forever)` can only be used in the main script/, (m) => ({
+    title: `${q(m[1])} can not pause here`,
+    fixes: [`Move ${q(m[1])} out of the function / when / important;( ) and put it in the main script (it may be inside repeat, each or claim).`, 'Tip: let a function do one quick job and keep the timing in the main script.'],
+    example: 'function jump()\n  Write("jump!")\nend\njump()\nWait(1)\njump()',
+  })],
+  [/^expected `:` after `(colors|material|texture)`/, (m) => ({
+    title: 'An item line needs a colon',
+    fixes: [`Write it as ${m[1]}: "value" (a name, a colon, a value).`],
+    example: 'item Crate\n  colors: "brown"\n  material: "wood"',
+  })],
+  [/^the item `(.+?)` already has `(.+?)`/, (m) => ({
+    title: `${q(m[2])} was given twice`,
+    fixes: [`Delete one of the ${q(m[2])} lines inside ${m[1]}.`],
+  })],
+  [/^expected `in` after/, () => ({
+    title: '`each` needs `in`',
+    fixes: ['Write each name in list.'],
+    example: 'each n in List;(1, 2, 3)\n  Write(n)\nend',
+  })],
+  [/^after `show:`/, () => ({
+    title: '`show:` needs a saved Write',
+    fixes: ['Save with Write.1("hi") first, then write show:Write.1'],
+    example: 'Write.1("Hi")\nshow:Write.1',
+  })],
+  [/^expected a label after the dot/, () => ({
+    title: 'Write needs a label after the dot',
+    fixes: ['Use a number or a name: Write.1("x") or Write.intro("x").'],
+  })],
+  [/^this line does nothing/, () => ({
+    title: 'This line does nothing',
+    fixes: ['Start the line with a command (Write, claim, repeat ...) or a name followed by = to make a variable.'],
+    example: 'score = 0',
+  })],
+  [/^you can only put a value into/, () => ({
+    title: 'Can not put a value there',
+    fixes: ['Use a plain name (x = 5), a list spot (list[0] = 5) or an item property (Crate.colors = "red") on the left of the =.'],
+  })],
+  [/^the input `(.+?)` is used twice/, (m) => ({
+    title: 'Same input name twice',
+    fixes: [`Give each input of the function its own name; ${q(m[1])} appears two times.`],
+  })],
+];
+
+const RUNTIME_RULES = [
+  [/^I don't know `(.+?)` yet/, (m, ctx) => {
+    const close = closestNames(m[1], ctx.src);
+    return {
+      title: `${q(m[1])} has not been created`,
+      fixes: [
+        ...(close.length ? [`Did you mean ${close.map(q).join(' or ')}? Names must match exactly, including capital letters.`] : []),
+        `Create it first, above this line. A variable can hold anything: ${m[1]} = 0 (a number), ${m[1]} = "hello there" (text), or ${m[1]} = true.`,
+        'A variable made inside a function only exists inside that function.',
+      ],
+      example: `${m[1]} = "hello"\nWrite(${m[1]})`,
+    };
+  }],
+  [/^I don't know a function called `(.+?)`/, (m, ctx) => {
+    const close = closestNames(m[1], ctx.src);
+    return {
+      title: `No function called ${q(m[1])}`,
+      fixes: [
+        ...(close.length ? [`Did you mean ${close.map(q).join(' or ')}?`] : []),
+        `Make it first with: function ${m[1]}() ... end (it must come before the line that uses it).`,
+      ],
+    };
+  }],
+  [/^`(.+?)` needs (.+?), but got (\d+)/, (m, ctx) => {
+    const sig = findFunction(m[1], ctx.src);
+    return {
+      title: `${q(m[1])} got the wrong number of inputs`,
+      fixes: [
+        sig ? `It was made as ${q(sig)}, so give it ${m[2]}.` : `Give it ${m[2]} (you gave ${m[3]}).`,
+        'Separate inputs with commas.',
+      ],
+    };
+  }],
+  [/^can't divide by zero/, () => ({
+    title: 'Dividing by zero',
+    fixes: ['Check the number you divide (or % ) by is not 0 first.'],
+    example: 'claim count != 0\n  Write(total / count)\nreason else\n  Write("nothing to divide")\nend',
+  })],
+  [/needs true\/false|needs a true\/false answer/, () => ({
+    title: 'A true/false answer is needed',
+    fixes: [
+      'claim, reason, and, or, not need true or false, for example x > 3 or done == true.',
+      'To test a value, compare it: write claim x == 5, not claim x.',
+      'Remember: = makes a variable, == compares two values.',
+    ],
+    example: 'x = 5\nclaim x == 5\n  Write("five")\nend',
+  })],
+  [/^spot (-?\d+) doesn't exist|doesn't exist \(the list has/, () => ({
+    title: 'That list spot does not exist',
+    fixes: ['Spots start at 0: a list with 3 values has spots 0, 1 and 2.', 'Use list.length() to check how many values there are before using a spot.'],
+    example: 'names = List;("a", "b")\nWrite(names[0], names[1])',
+  })],
+  [/^list spots are whole numbers/, () => ({
+    title: 'A list spot must be a whole number',
+    fixes: ['Use a whole number like list[0]. Use math.floor(x) to turn 2.7 into 2.'],
+  })],
+  [/^too many calls inside calls/, () => ({
+    title: 'A function keeps calling itself',
+    fixes: ['Add a claim at the top of the function that returns when it is done (a "base case").', 'Make sure each call gets closer to that end, like n - 1.'],
+    example: 'function countdown(n)\n  claim n == 0\n    return 0\n  end\n  return countdown(n - 1)\nend',
+  })],
+  [/^this program ran for too long/, () => ({
+    title: 'The program ran for too long',
+    fixes: [
+      'A repeat(true) or a repeat(test) may never become false: change something that the test looks at inside the loop.',
+      'Use stop to leave a loop when you are done.',
+      'In games, use forever (it runs once per frame) instead of repeat(true).',
+    ],
+    example: 'n = 0\nrepeat(n < 5)\n  n = n + 1\nend',
+  })],
+  [/^`return` can only be used inside a function/, () => ({
+    title: '`return` is outside a function',
+    fixes: ['Put return inside function ... end, or use Write to show a value.'],
+  })],
+  [/^can't (add|compare)/, () => ({
+    title: 'Mixed-up kinds of values',
+    fixes: ['Numbers add with numbers; text joins with anything using +.', 'Compare number with number, or text with text.', 'Check the value is what you think it is: Write(x).'],
+  })],
+  [/needs (two )?numbers?|needs a number/, () => ({
+    title: 'A number is needed',
+    fixes: ['Check each input is a number, not text like "5" (text is in quotes).', 'Show a value with Write(x) to see what it really is.'],
+  })],
+  [/^there is no Write\.(.+?) yet/, (m) => ({
+    title: 'Nothing saved with that label',
+    fixes: [`Save it first: Write.${m[1]}("...") must come before show:Write.${m[1]}.`],
+  })],
+  [/^important;\( \) failed/, () => ({
+    title: 'important;( ) failed, so nothing ran',
+    fixes: ['Fix the problem named in the message; the rest of the script waits until important;( ) works.'],
+  })],
+  [/^when needs a button/, () => ({
+    title: '`when` needs something to click',
+    fixes: ['Make the button first: go = button("Go"), then write when go.'],
+    example: 'go = button("Go")\nwhen go\n  Write("clicked")\nend',
+  })],
+  [/needs a screen to show on/, () => ({
+    title: 'No screen to show this on',
+    fixes: ['Drawing, sound and pages need the playground screen. Run the code there.'],
+  })],
+  [/colour/, (m, ctx) => {
+    const got = /but got "([^"]*)"/.exec(ctx.raw);
+    const close = got ? COLOR_NAMES.filter((n) => distance(n, got[1].toLowerCase()) <= 2).slice(0, 3) : [];
+    return {
+      title: 'That is not a colour',
+      fixes: [
+        ...(close.length ? [`Did you mean ${close.map((n) => '`"' + n + '"`').join(' or ')}?`] : []),
+        'Use a colour name in quotes like "red" or "orange", a hex code like "#ff8800", or rgb(red, green, blue) as text: "rgb(255, 136, 0)".',
+        'Open Help, then the Colors tab, to see colours and pick one.',
+      ],
+      example: 'Draw.clear("black")\nDraw.rect(10, 10, 50, 50, "orange")',
+    };
+  }],
+];
+
+function explain(err, src = '') {
+  const syntax = err instanceof OrangeSyntaxError;
+  const raw = syntax ? err.message.replace(/^line \d+, column \d+: /, '') : (err.detail ?? String(err.message).replace(/^line \d+: /, ''));
+  const lines = src.split('\n');
+  const line = err.line || 0;
+  const col = syntax ? err.col : 0;
+  const rules = syntax ? SYNTAX_RULES : RUNTIME_RULES;
+
+  let info = null;
+  for (const [re, fn] of rules) {
+    const m = re.exec(raw);
+    if (m) { info = fn(m, { src, line, raw }); break; }
+  }
+  if (!info) {
+    info = {
+      title: syntax ? 'Orange could not read this' : 'Something went wrong while running',
+      fixes: [
+        'Read the message above and look at the marked line.',
+        'Check spelling, brackets ( ) and that every opener has its `end`.',
+        'Use Write(x) before the line to see what a value really is.',
+      ],
+    };
+  }
+
+  const excerpts = [];
+  if (line && lines[line - 1] !== undefined) {
+    excerpts.push({ line, text: lines[line - 1], caret: col || undefined, main: true });
+  }
+  if (info.related && lines[info.related.line - 1] !== undefined && info.related.line !== line) {
+    excerpts.unshift({ line: info.related.line, text: lines[info.related.line - 1], note: info.related.note });
+  }
+  return { kind: syntax ? 'syntax' : 'runtime', title: info.title, message: raw, line, col, excerpts, fixes: info.fixes, example: info.example || null };
+}
+
+
+// Orange's built-in helper. It follows rules (no outside AI): it looks at the question, at the code
+// in the editor, and answers from Orange's own docs, lessons and error explanations.
+//
+//   answer(question, { code, problem, ideas, lastIntent })  ->  { text, intent }
+//
+// `text` is plain text; code is written inside ``` fences so the playground can show Insert buttons.
+
+const fence = (code) => '```orange\n' + code.replace(/\n$/, '') + '\n```';
+
+// ---------- ideas / starter programs (each one really runs) ----------
+const IDEAS = [
+  { name: 'A dice roller', tip: 'Wait pauses for a second, and math.randomInt picks the number.',
+    code: 'Write("Rolling the dice...")\nWait(1)\nroll = math.randomInt(1, 6)\nWrite("You rolled a", roll)\nclaim roll == 6\n  Write("A six! Lucky!")\nend' },
+  { name: 'A click counter web page', tip: 'when runs its lines every time the button is clicked.',
+    code: 'page("Counter")\nheading("Click counter")\nshown = text("Clicks: 0")\nplus = button("Click me")\ncount = 0\nwhen plus\n  count = count + 1\n  shown.text = "Clicks: " + count\nend' },
+  { name: 'Move a square with the arrow keys', tip: 'forever runs once per frame. Click outside the editor, then hold an arrow key.',
+    code: 'canvas(320, 200)\nx = 140\ny = 80\nforever\n  claim key.down("left")\n    x = x - 4\n  end\n  claim key.down("right")\n    x = x + 4\n  end\n  claim key.down("up")\n    y = y - 4\n  end\n  claim key.down("down")\n    y = y + 4\n  end\n  Draw.clear("black")\n  Draw.rect(x, y, 40, 40, "orange")\nend' },
+  { name: 'Catch the coin (a small game)', tip: 'touching(a, b) is true when two items overlap, and score keeps the points.',
+    code: 'canvas(400, 240)\nitem Player\n  x: 40\n  y: 100\n  width: 30\n  height: 30\n  colors: "orange"\n\nitem Coin\n  x: 300\n  y: 110\n  width: 16\n  height: 16\n  colors: "gold"\n\nforever\n  claim key.down("left")\n    Player.x = Player.x - 4\n  end\n  claim key.down("right")\n    Player.x = Player.x + 4\n  end\n  claim key.down("up")\n    Player.y = Player.y - 4\n  end\n  claim key.down("down")\n    Player.y = Player.y + 4\n  end\n  claim touching(Player, Coin)\n    score.add(1)\n    sound.play("coin")\n    Coin.x = math.randomInt(20, 360)\n    Coin.y = math.randomInt(20, 200)\n  end\n  Draw.clear("midnightblue")\n  Draw.item(Coin, Coin.x, Coin.y, Coin.width, Coin.height)\n  Draw.item(Player, Player.x, Player.y, Player.width, Player.height)\n  Draw.text("Score: " + score.value, 10, 22, "white")\nend' },
+  { name: 'A bouncing ball', tip: 'The ball moves by dx and dy each frame, and flips direction at the walls.',
+    code: 'canvas(300, 200)\nx = 150\ny = 100\ndx = 3\ndy = 2\nforever\n  x = x + dx\n  y = y + dy\n  claim x < 10 or x > 290\n    dx = 0 - dx\n    sound.play("hit")\n  end\n  claim y < 10 or y > 190\n    dy = 0 - dy\n    sound.play("hit")\n  end\n  Draw.clear("black")\n  Draw.circle(x, y, 10, "tomato")\nend' },
+  { name: 'A countdown', tip: 'repeat with a test keeps going while the test is true.',
+    code: 'n = 5\nrepeat(n > 0)\n  Write(n)\n  Wait(1)\n  n = n - 1\nend\nWrite("Liftoff!")' },
+  { name: 'A times table', tip: 'each goes through a list one value at a time.',
+    code: 'each n in List;(1, 2, 3, 4, 5)\n  Write(n, "x 7 =", n * 7)\nend' },
+  { name: 'A colour changing page', tip: 'style changes how something looks. It works inside when too.',
+    code: 'page("Colours")\ntitle = heading("Pick a colour")\nred = button("Red")\nblue = button("Blue")\nwhen red\n  style(title, "color", "crimson")\nend\nwhen blue\n  style(title, "color", "royalblue")\nend' },
+];
+
+// ---------- checking the person's code ----------
+const noop = () => {};
+const quietHost = {
+  canvas: noop, draw: noop, sound: noop,
+  keys: { down: () => false, pressed: () => false },
+  mouse: () => ({ x: 0, y: 0, down: false, clicked: false }),
+  page: { title: noop, add: noop, update: noop, style: noop },
+};
+
+// Runs the code quietly and returns an explanation of the first problem, or null if it ran fine.
+function diagnose(code) {
+  if (!code || !code.trim()) return null;
+  try {
+    run(code, { out: noop, host: quietHost, maxDepth: 400, maxSteps: 300000, maxFrames: 40 });
+    return null;
+  } catch (e) {
+    if (!(e instanceof OrangeSyntaxError || e instanceof OrangeRuntimeError)) return null;
+    if (/without a `stop`/.test(e.message)) return null; // forever is meant to go on
+    return explain(e, code);
+  }
+}
+
+function formatProblem(x, code) {
+  const where = x.line ? ` on line ${x.line}` : '';
+  const out = [`I found a problem${where}: ${x.title.replace(/`/g, '')}.`, `Orange says: \`${x.message}\``];
+  if (x.excerpts.length) out.push(x.excerpts.map((e) => `Line ${e.line}: \`${e.text.trim()}\`${e.note ? ' (' + e.note + ')' : ''}`).join('\n'));
+  out.push('How to fix it:\n' + x.fixes.map((f) => '- ' + f).join('\n'));
+  if (x.example) out.push('Here is a small example that works:\n' + fence(x.example));
+  return out.join('\n\n');
+}
+
+// ---------- explaining code line by line ----------
+const clip = (s, n = 46) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+function describeLine(raw, stack, line, state) {
+  const t = raw.trim();
+  if (!t) return null;
+  let m;
+  if (t.startsWith('//')) return 'a comment. Orange ignores it; it is a note for people.';
+  if (/^important;\(/.test(t)) { stack.push({ what: 'important;( )', line }); return 'important;( runs first, before the rest of the script. If something in it fails, the script does not start.'; }
+  if (t === ')' && stack.length && stack[stack.length - 1].what === 'important;( )') { const o = stack.pop(); return `closes the important;( from line ${o.line}.`; }
+  if ((m = /^Write\.(\w+)\((.*)\)$/.exec(t))) return `saves a message with the label ${m[1]} without showing it yet. show:Write.${m[1]} shows it later.`;
+  if ((m = /^show:Write\.(\w+)/.exec(t))) return `shows the message that was saved as Write.${m[1]}.`;
+  if ((m = /^Write\((.*)\)$/.exec(t))) return `shows ${m[1] ? clip(m[1]) : 'an empty line'} in the output.`;
+  if ((m = /^warn\((.*)\)$/.exec(t))) return `shows a yellow warning: ${clip(m[1])}.`;
+  if ((m = /^function\s+(\w+)\s*\(([^)]*)\)/.exec(t))) { stack.push({ what: 'function', line }); return `makes your own command called ${m[1]}` + (m[2].trim() ? `, which takes the inputs ${m[2].trim()}.` : ', which takes no inputs.') + ' The lines below are what it does, until its end.'; }
+  if ((m = /^return\b\s*(.*)$/.exec(t))) return m[1] ? `gives ${clip(m[1])} back from the function, and leaves it.` : 'leaves the function.';
+  if ((m = /^repeat\((.*)\)$/.exec(t))) { stack.push({ what: 'repeat', line }); return /^\d+$/.test(m[1].trim()) ? `repeats the lines below ${m[1].trim()} times.` : `keeps repeating the lines below while ${clip(m[1])} is true.`; }
+  if (t === 'forever') { stack.push({ what: 'forever', line }); return 'repeats the lines below again and again, once per frame, until a stop.'; }
+  if ((m = /^each\s+(\w+)\s+in\s+(.*)$/.exec(t))) { stack.push({ what: 'each', line }); return `goes through ${clip(m[2])} one value at a time; ${m[1]} is the current value.`; }
+  if ((m = /^claim\s+(.*)$/.exec(t))) { stack.push({ what: 'claim', line }); return `checks if ${clip(m[1])}. If it is true, the lines below run.`; }
+  if (/^reason\s+else$/.test(t)) return 'if none of the checks above were true, the lines below run.';
+  if ((m = /^reason\s+(.*)$/.exec(t))) return `if the checks above were not true, checks if ${clip(m[1])}.`;
+  if (t === 'end') { const o = stack.pop(); state.inItem = false; return o ? `closes the ${o.what} from line ${o.line}.` : 'an end with nothing to close (this is a mistake).'; }
+  if (t === 'stop') return 'leaves the loop right now.';
+  if (t === 'skip') return 'jumps to the next turn of the loop.';
+  if ((m = /^item\s+(\w+)/.exec(t))) { state.inItem = true; return `makes an item called ${m[1]}. The lines right under it, written name: value, are its properties. It needs no end.`; }
+  if ((m = /^(\w+)\s*:\s*(.*)$/.exec(t)) && state.inItem) return `gives the item a property ${m[1]} with the value ${clip(m[2])}.`;
+  state.inItem = false;
+  if ((m = /^when\s+(\w+)/.exec(t))) { stack.push({ what: 'when', line }); return `when ${m[1]} is clicked, the lines below run.`; }
+  if ((m = /^Wait\((.*)\)$/.exec(t))) return `pauses the script for ${clip(m[1])} seconds.`;
+  if ((m = /^canvas\((.*)\)$/.exec(t))) return `makes the drawing area (width, height) = ${m[1]}.`;
+  if ((m = /^Draw\.(\w+)\((.*)\)$/.exec(t))) {
+    const what = { clear: 'fills the whole canvas with a colour', rect: 'draws a rectangle (x, y, width, height, colour)', circle: 'draws a circle (x, y, radius, colour)', line: 'draws a line', text: 'writes text on the canvas', item: 'draws an item using its colours' }[m[1]];
+    return what ? `${what}.` : `calls Draw.${m[1]}.`;
+  }
+  if ((m = /^score\.(\w+)\(/.exec(t))) return `${{ add: 'adds to', set: 'sets', reset: 'resets' }[m[1]] || 'changes'} the score.`;
+  if (/^sound\./.test(t)) return 'plays a sound.';
+  if ((m = /^style\((.*)\)$/.exec(t))) return `changes how something looks: ${clip(m[1])}.`;
+  if ((m = /^(\w+)\[(.+)\]\s*=\s*(.*)$/.exec(t))) return `puts ${clip(m[3])} into spot ${m[2]} of the list ${m[1]}.`;
+  if ((m = /^(\w+)\.(\w+)\s*=\s*(.*)$/.exec(t))) return `changes ${m[2]} of ${m[1]} to ${clip(m[3])}.`;
+  if ((m = /^(\w+)\s*=\s*(.*)$/.exec(t))) {
+    const v = m[2].trim();
+    let what = `to ${clip(v)}`;
+    let verb = 'sets';
+    if (/^List;\(/.test(v)) what = `to a list ${clip(v)}`;
+    else if ((/^(page|heading|text|button|link|image)\(/.exec(v))) { const k = /^(\w+)/.exec(v)[1]; what = `to a new ${k === 'page' ? 'web page' : k} on the page`; }
+    else if (/^math\.random/.test(v)) what = `to a random number (${clip(v)})`;
+    return `${verb} the variable ${m[1]} ${what}. (If ${m[1]} already exists it is changed.)`;
+  }
+  if ((m = /^(\w+)\((.*)\)$/.exec(t))) return `calls the function ${m[1]}${m[2].trim() ? ' with ' + clip(m[2]) : ''}.`;
+  return null;
+}
+
+function explainCode(code) {
+  const lines = code.split('\n');
+  const stack = [];
+  const state = { inItem: false };
+  const out = [];
+  lines.forEach((raw, i) => {
+    const d = describeLine(raw, stack, i + 1, state);
+    if (d === null && raw.trim()) out.push(`Line ${i + 1}: \`${clip(raw.trim(), 60)}\` - I am not sure what this line does.`);
+    else if (d) out.push(`Line ${i + 1}: \`${clip(raw.trim(), 60)}\` - ${d}`);
+  });
+  return out.join('\n');
+}
+
+// ---------- topics ----------
+const lesson = (i) => `${LESSONS[i].text}\n\n${fence(LESSONS[i].code)}`;
+const TOPICS = [
+  { re: /\b(3\s?-?d|three d|realistic|graphics engine|photo ?realistic)\b/, intent: '3d', make: () => 'Orange cannot do 3D yet. Right now it draws flat 2D shapes, which is enough for real games (moving things, touching, score, sound). 3D needs a camera, lights and models, so it is better to add it later, after the basics feel easy.\n\nFor now try 2D: ask me for "a game idea".' },
+  { re: /(==|=\s*vs|equal sign|double equals|difference between)/, intent: 'equals', make: () => 'One = puts a value into a variable: points = 5.\nTwo == asks a question: is points equal to 5? It is true or false, so you use it in a claim.\n\n' + fence('points = 5\nclaim points == 5\n  Write("five!")\nend') },
+  { re: /\b(why|when|where|what)\b.*\bend\b|\bneed (an |the )?end\b|\bwhat is end\b|\bwhat does end\b|\bend\b.*\b(for|mean|do)\b/, intent: 'end', make: () => 'end closes a block of lines. These need one: function, repeat, each, claim, forever and when. A claim with reason and reason else needs only one end at the very bottom. An item does not need an end: it stops by itself.\n\n' + fence('repeat(2)\n  claim true\n    Write("hi")\n  end\nend') },
+  { re: /\b(colou?r|hex|rgb|paint|shade)/, intent: 'colors', make: () => lesson(8) },
+  { re: /\b(item|items|propert(y|ies)|object)\b/, intent: 'items', make: () => lesson(6) },
+  { re: /\b(page|website|web site|webpage|button|click|heading|link|image|html)\b/, intent: 'web', make: () => lesson(10) },
+  { re: /\b(game|move|moving|arrow|keyboard|key|draw|canvas|shape|circle|square|rectangle|animation|animate|frame|forever|touch|touching)/, intent: 'game', make: () => lesson(9) },
+  { re: /\b(random|chance|dice|die|roll|wait|pause|delay|sleep|seconds)\b/, intent: 'chance', make: () => lesson(7) },
+  { re: /\b(list|lists|array|each)\b/, intent: 'lists', make: () => lesson(4) },
+  { re: /\b(function|functions|return|parameter|input|inputs|command)\b/, intent: 'functions', make: () => lesson(5) },
+  { re: /\b(loop|loops|repeat|again|times|while|stop|skip)\b/, intent: 'loops', make: () => lesson(3) },
+  { re: /\b(if|else|decision|decide|condition|claim|reason|compare|and|or|not)\b/, intent: 'claims', make: () => lesson(2) },
+  { re: /\b(variable|variables|remember|store|keep a value|name)\b/, intent: 'variables', make: () => lesson(1) },
+  { re: /\b(show|print|display|output|say|message|write|warn)\b/, intent: 'write', make: () => lesson(0) },
+  { re: /\b(score|points)\b/, intent: 'score', make: () => 'score is a built-in counter: score.add(10), score.set(0), score.reset(), and score.value to read it.\n\n' + fence('score.add(10)\nscore.add(5)\nWrite("Score:", score.value)') },
+  { re: /\b(sound|music|beep|noise)\b/, intent: 'sound', make: () => 'sound.beep(pitch, seconds) makes a tone, and sound.play("coin") plays a ready-made sound: coin, jump, hit, win or lose.\n\n' + fence('sound.play("coin")\nsound.beep(440, 0.3)') },
+];
+
+// Words that count as a keyword lookup when someone asks "what does X do".
+const KW_SKIP = new Set(['in', 'and', 'or', 'not', 'else', 'true', 'false', 'colors']); // `colors` has its own lesson
+function keywordsIn(q) {
+  const found = [];
+  for (const w of Object.keys(KEYWORD_DOCS)) {
+    if (KW_SKIP.has(w)) continue;
+    if (new RegExp(`(^|[^A-Za-z0-9_])${w}(?![A-Za-z0-9_])`, 'i').test(q)) found.push(w);
+  }
+  return found;
+}
+function memberIn(q) {
+  const m = /\b(math|textservice|networkservice|userservice|Draw|key|mouse|sound|score)\.(\w+)/i.exec(q);
+  if (!m) return null;
+  const svc = Object.keys(MEMBER_DOCS).find((k) => k.toLowerCase() === m[1].toLowerCase());
+  const d = svc && MEMBER_DOCS[svc][m[2]];
+  return d ? { svc, name: m[2], d } : null;
+}
+function keywordAnswer(w) {
+  const d = KEYWORD_DOCS[w];
+  return `${w}: ${d.summary}\n\nExample:\n${fence(d.example)}`;
+}
+
+// A rough search through the docs when nothing else matched.
+function searchDocs(q) {
+  const STOP = new Set(['what', 'this', 'that', 'with', 'from', 'have', 'does', 'your', 'about', 'make', 'would', 'there', 'they', 'when', 'which', 'where', 'should', 'could', 'into', 'some', 'tell', 'like', 'know', 'then', 'than', 'also', 'much', 'many', 'the', 'capital']);
+  const words = [...new Set(q.toLowerCase().match(/[a-z]{4,}/g) || [])].filter((w) => !STOP.has(w));
+  if (!words.length) return [];
+  const scored = Object.entries(KEYWORD_DOCS).map(([w, d]) => {
+    const hay = (w + ' ' + d.summary).toLowerCase();
+    return { w, score: words.filter((x) => hay.includes(x)).length };
+  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+  return scored.slice(0, 2).map((x) => x.w);
+}
+
+const SUGGESTIONS = '- "Explain my code"\n- "Why is my code not working?"\n- "How do I make a list?"\n- "What does claim do?"\n- "Give me an idea"\n- "How do colors work?"';
+
+function answer(question, ctx = {}) {
+  const q = String(question || '').trim();
+  const low = q.toLowerCase();
+  const code = ctx.code || '';
+  const done = (text, intent) => ({ text, intent });
+
+  if (!q) return done('Type a question, or press one of the buttons.', 'empty');
+  if (/^(hi|hello|hey|yo|hola|sup)\b/.test(low) && q.length < 25) return done("Hi! I'm Orange. Ask me about your code, an error, a keyword, or for an idea to build.\n\nTry:\n" + SUGGESTIONS, 'greeting');
+  if (/^(thanks|thank you|thx|ty|cool|nice|great|awesome)\b/.test(low)) return done("You're welcome! Keep going. Change a number, run it, and see what happens. That is the best way to learn.", 'thanks');
+  if (/(what can you do|who are you|what are you|how do you work|are you (an )?ai|are you real)/.test(low) || /^help( me)?[.!?]*$/.test(low)) {
+    return done("I'm Orange, the helper built into this playground. I follow Orange's own rules, so I know the language really well, but I am not a general chatbot and I do not connect to any other AI.\n\nI can:\n- explain your code line by line\n- find what is wrong and show how to fix it\n- explain any keyword with an example\n- give you ideas and starter programs\n- teach colours, lists, functions, games and pages\n\nTry:\n" + SUGGESTIONS, 'about');
+  }
+
+  // explain the person's code
+  if (/(explain|walk me through|line by line|what does (my|this|the) (code|program|script)|understand (my|this) code|what is (my|this) code)/.test(low) && !/\b(error|message)\b/.test(low)) {
+    if (!code.trim()) return done('The editor is empty, so there is nothing to explain yet. Type some code, or open Help > Learn and press Try it on a lesson. Then ask me again.', 'explain');
+    const problem = diagnose(code);
+    let text = 'Here is what your code does, line by line:\n\n' + explainCode(code);
+    text += problem ? '\n\nBy the way, I ran it and found a problem' + (problem.line ? ' on line ' + problem.line : '') + ': ' + problem.title.replace(/`/g, '') + '. Ask me "why is it not working?" and I will help fix it.' : '\n\nI also ran it quietly and it works with no errors.';
+    return done(text, 'explain');
+  }
+
+  // errors and fixing
+  if (/(error|wrong|broken|\bbug\b|not working|doesn'?t work|does not work|\bfix\b|problem|crash|\bfail|mistake|doesn'?t run|won'?t run|nothing happens|stuck|help me with my code)/.test(low)) {
+    if (!code.trim()) return done('The editor is empty, so I have nothing to check. Type some code (or press Try it on a lesson), then ask me again.', 'fix');
+    const x = ctx.problem || diagnose(code);
+    if (x) return done(formatProblem(x, code), 'fix');
+    return done('I ran your code quietly and found no errors, so it runs. If it does something different from what you wanted, tell me what you expected. Common reasons:\n- = changes a variable, but == compares two values.\n- Lists start at spot 0, not 1.\n- A claim only runs its lines when the test is true.\n- Changes after a Wait or inside a forever happen later, one frame at a time.', 'fix');
+  }
+
+  // ideas
+  if (/(\bidea|what (can|should) i (make|build|do)|\bproject\b|something (fun|cool)|inspire|bored|another one|\bmore\b|next one|surprise me)/.test(low)) {
+    const n = ctx.ideas || 0;
+    const it = IDEAS[n % IDEAS.length];
+    return done(`Idea: ${it.name}.\n\n${it.tip}\n\n${fence(it.code)}\n\nPress Run it, then change numbers and colours to make it yours. Ask for "another idea" for more.`, 'idea');
+  }
+  const make = /\b(make|create|build|write|code|show me|give me)\b/.test(low);
+  if (make) {
+    const pick = (i) => { const it = IDEAS[i]; return done(`Here is ${it.name.toLowerCase()}.\n\n${it.tip}\n\n${fence(it.code)}`, 'template'); };
+    if (/\b(bounce|bouncing|ball)\b/.test(low)) return pick(4);
+    if (/\b(dice|die)\b/.test(low)) return pick(0);
+    if (/\b(counter|click counter)\b/.test(low)) return pick(1);
+    if (/\b(countdown|timer)\b/.test(low)) return pick(5);
+    if (/\b(table|times table)\b/.test(low)) return pick(6);
+    if (/\b(game|coin|catch)\b/.test(low)) return pick(3);
+    if (/\b(move|square|arrow)\b/.test(low)) return pick(2);
+    if (/\b(page|website|web ?site)\b/.test(low)) return pick(7);
+  }
+
+  // what does <keyword> do
+  const asksWhat = /(what (is|does|are)|explain|meaning|tell me about|\bmean)/.test(low);
+  const mem = memberIn(q);
+  if (mem) return done(`${mem.d.sig}\n${mem.d.summary}\n\nExample:\n${fence(KEYWORD_DOCS[mem.svc] ? KEYWORD_DOCS[mem.svc].example : mem.d.sig)}`, 'keyword');
+  const kws = keywordsIn(q);
+  const exact = kws.filter((w) => w === q.replace(/[?.!]/g, '').trim() || new RegExp(`\\b${w}\\b`).test(q));
+  if (exact.length && (asksWhat || exact.length === 1 && q.split(/\s+/).length <= 3)) {
+    const w = exact.sort((a, b) => b.length - a.length)[0];
+    return done(keywordAnswer(w), 'keyword');
+  }
+
+  // teaching topics
+  for (const t of TOPICS) {
+    if (t.re.test(low)) return done(t.make() + '\n\nOpen Help > Learn for all the lessons, or ask me anything else.', t.intent);
+  }
+  if (kws.length) return done(keywordAnswer(kws.sort((a, b) => b.length - a.length)[0]), 'keyword');
+
+  // a rough search
+  const near = searchDocs(low);
+  if (near.length) return done("I'm not sure I understood, but these might help:\n\n" + near.map(keywordAnswer).join('\n\n') + '\n\nYou can also ask in a different way.', 'search');
+
+  // a name that looks like a typo of a keyword
+  const typo = (low.match(/[a-z]{3,}/g) || []).map((w) => closestNames(w, '').find((n) => KEYWORD_DOCS[n])).find(Boolean);
+  if (typo) return done(`Did you mean ${typo}?\n\n${keywordAnswer(typo)}`, 'search');
+
+  return done("I'm not sure about that one. I am Orange's built-in helper, so I know Orange well but not everything. Try asking something like:\n" + SUGGESTIONS, 'unknown');
+}
+
+
+// Helpers for the playground editor. They contain no browser code, so they can be tested in Node.
+
+const KEYWORD_SET = new Set(Object.keys(KEYWORDS));
+const PIECE = /\/\/.*|"(?:[^"\\]|\\.)*"?|\d+(?:\.\d+)?|[A-Za-z_][A-Za-z0-9_]*|[\s\S]/g;
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function highlightLine(line) {
+  let html = '';
+  for (const [piece] of line.matchAll(PIECE)) {
+    const safe = escapeHtml(piece);
+    if (piece.startsWith('//')) html += `<span class="cmt">${safe}</span>`;
+    else if (piece[0] === '"') html += `<span class="str">${safe}</span>`;
+    else if (piece[0] >= '0' && piece[0] <= '9') html += `<span class="num">${safe}</span>`;
+    else if (KEYWORD_SET.has(piece)) html += `<span class="kw">${safe}</span>`;
+    else html += safe;
+  }
+  return html;
+}
+
+// One <span class="l"> per line, so a line can be marked as the one with the error.
+function highlight(code, errLine = 0) {
+  return code
+    .split('\n')
+    .map((line, i) => `<span class="l${i + 1 === errLine ? ' err' : ''}">${highlightLine(line) || '&#8203;'}</span>`)
+    .join('');
+}
+
+// The indent for the next line, given the text of the current line before the cursor.
+function nextIndent(lineBeforeCursor) {
+  const indent = /^ */.exec(lineBeforeCursor)[0];
+  return /^\s*(function|repeat|each|claim|reason|item|important|forever|when)\b/.test(lineBeforeCursor) ? indent + '  ' : indent;
+}
+
+// ----- autocomplete -----
+
+// Removes comments and the inside of text, so searching the code is not fooled by them.
+const blank = (code) => code.replace(/\/\/.*|"(?:[^"\\\n]|\\.)*"?/g, (m) => ' '.repeat(m.length));
+
+function insideTextOrComment(lineBefore) {
+  let inStr = false;
+  for (let i = 0; i < lineBefore.length; i++) {
+    const c = lineBefore[i];
+    if (inStr) {
+      if (c === '\\') i++;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === '/' && lineBefore[i + 1] === '/') return true;
+  }
+  return inStr;
+}
+
+function itemProps(code, name) {
+  const props = new Set(['colors', 'material', 'texture']);
+  const lines = blank(code).split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (new RegExp(`^\\s*item\\s+${name}\\b`).test(lines[i])) {
+      for (let j = i + 1; j < lines.length; j++) {
+        if (!lines[j].trim()) continue;
+        const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:/.exec(lines[j]);
+        if (!m) break; // the item ends at the first line that is not name: value
+        props.add(m[1]);
+      }
+    }
+  }
+  return [...props];
+}
+
+const callInsert = (sig, name) => (sig.includes('(') ? (/\(\)/.test(sig) ? `${name}()` : `${name}($0)`) : name);
+
+function memberItems(code, obj) {
+  const clean = blank(code);
+  const asg = (re) => new RegExp(`^\\s*${obj}\\s*=\\s*${re}`, 'm').test(clean);
+  if (Object.hasOwn(MEMBER_DOCS, obj)) {
+    return Object.entries(MEMBER_DOCS[obj]).map(([n, d]) => ({ label: n, detail: d.sig, info: d.summary, insert: callInsert(d.sig, n), kind: 'member' }));
+  }
+  if (asg('List;\\(')) {
+    return Object.entries(LIST_METHOD_DOCS).map(([n, d]) => ({ label: n, detail: d.sig, info: d.summary, insert: callInsert(d.sig, n), kind: 'member' }));
+  }
+  if (new RegExp(`^\\s*item\\s+${obj}\\b`, 'm').test(clean)) {
+    return itemProps(code, obj).map((n) => ({ label: n, detail: `${obj}.${n}`, info: 'An item property.', insert: n, kind: 'member' }));
+  }
+  if (asg('(page|heading|text|button|link|image)\\s*\\(')) {
+    return Object.entries(ELEMENT_PROP_DOCS).map(([n, d]) => ({ label: n, detail: d.sig, info: d.summary, insert: n, kind: 'member' }));
+  }
+  return [];
+}
+
+// What to suggest at the caret. Returns null when nothing should pop up, otherwise
+// { from, items: [{ label, detail, info, insert, kind }] } where `from` is where the typed word starts.
+function completions(code, caret) {
+  const lineStart = code.lastIndexOf('\n', caret - 1) + 1;
+  const before = code.slice(lineStart, caret);
+  if (insideTextOrComment(before)) return null;
+
+  const mem = /([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z0-9_]*)$/.exec(before);
+  if (mem) {
+    const prefix = mem[2].toLowerCase();
+    const items = memberItems(code, mem[1]).filter((i) => i.label.toLowerCase().startsWith(prefix) && i.label.toLowerCase() !== prefix);
+    return items.length ? { from: caret - mem[2].length, items } : null;
+  }
+
+  const word = /[A-Za-z_][A-Za-z0-9_]*$/.exec(before);
+  if (!word) return null;
+  const prefix = word[0];
+  if (/\d$/.test(before.slice(0, before.length - prefix.length))) return null; // the tail of a number like 5x
+  const low = prefix.toLowerCase();
+
+  if (/\bshow:\s*[A-Za-z]*$/.test(before)) {
+    return 'write'.startsWith(low) ? { from: caret - prefix.length, items: [{ label: 'Write', detail: 'show:Write.1', info: KEYWORD_DOCS.show.summary, insert: 'Write.', kind: 'keyword' }] } : null;
+  }
+
+  const items = [];
+  for (const [w, d] of Object.entries(KEYWORD_DOCS)) {
+    if (w.toLowerCase().startsWith(low) && w !== prefix) {
+      items.push({ label: w, detail: d.snippet.replace('$0', '').replace(/\n\s*/g, ' ').trim(), info: d.summary, insert: d.snippet, kind: 'keyword', exact: w.startsWith(prefix) });
+    }
+  }
+  items.sort((a, b) => Number(b.exact) - Number(a.exact) || a.label.length - b.label.length || a.label.localeCompare(b.label));
+
+  const names = new Set(blank(code.slice(0, lineStart) + code.slice(caret)).match(/[A-Za-z_][A-Za-z0-9_]*/g) || []);
+  for (const n of [...names].sort()) {
+    if (n.toLowerCase().startsWith(low) && n !== prefix && !Object.hasOwn(KEYWORDS, n)) {
+      items.push({ label: n, detail: 'your name', info: 'A name you already used in this script.', insert: n, kind: 'name' });
+    }
+  }
+  return items.length ? { from: caret - prefix.length, items: items.slice(0, 8) } : null;
+}
+
+// Turns a snippet into the text to insert (lines after the first keep the current indent) and where the cursor goes.
+function expandSnippet(snippet, indent = '') {
+  const at = snippet.indexOf('$0');
+  const text = snippet.replace('$0', '').replace(/\n/g, '\n' + indent);
+  const cursor = at === -1 ? text.length : snippet.slice(0, at).replace(/\n/g, '\n' + indent).length;
+  return { text, cursor };
+}
+
+
+const EXAMPLES = [{"id":"hello","label":"Hello and variables","code":"Write(\"Hello, world!\")\norange = 5\nWrite(orange)\nWrite(\"orange is \" + orange)\n"},{"id":"comments","label":"Comments","code":"// This line is a comment. Orange ignores it.\npoints = 10 // a comment can also sit at the end of a line\nWrite(points)\nWrite(\"http://orange.example\") // slashes inside text are just text\n"},{"id":"labels","label":"Write.1 and show","code":"Write.1(\"This is saved, not printed yet\")\nWrite.intro(\"Welcome to Orange\")\nWrite(\"This one prints right away\")\nshow:Write.intro\nshow:Write.1\nshow:Write.intro\n"},{"id":"warn","label":"Warnings","code":"Write(\"Starting\")\nwarn(\"The score is low\")\nWrite(\"Still running\")\n"},{"id":"functions","label":"Functions","code":"function add(a, b)\n  return a + b\nend\nWrite(add(2, 3))\n\nfunction factorial(n)\n  claim n \u003c= 1\n    return 1\n  reason else\n    return n * factorial(n - 1)\n  end\nend\nWrite(factorial(5))\n"},{"id":"repeat","label":"Repeat","code":"total = 0\nrepeat(4)\n  total = total + 10\nend\nWrite(total)\nrepeat(2)\n  Write(\"hi\")\nend\n"},{"id":"loops","label":"Loops with a test","code":"n = 0\nrepeat(n \u003c 3)\n  n = n + 1\nend\nWrite(n)\nrepeat(true)\n  n = n + 10\n  claim n > 30\n    stop\n  end\nend\nWrite(n)\n"},{"id":"lists","label":"Lists, each, stop, skip","code":"numbers = List;(4, 8, 15)\nnumbers.add(16)\nWrite(numbers)\nWrite(numbers[0], numbers.length())\ntotal = 0\neach n in numbers\n  claim n == 8\n    skip\n  end\n  claim n == 16\n    stop\n  end\n  total = total + n\nend\nWrite(total)\n"},{"id":"claim","label":"Claim and reason","code":"function grade(points)\n  claim points > 90\n    return \"A\"\n  reason points > 80\n    return \"B\"\n  reason else\n    return \"C\"\n  end\nend\nWrite(grade(95))\nWrite(grade(85))\nWrite(grade(50))\n"},{"id":"logic","label":"And, or, not","code":"age = 20\nhas_ticket = true\nclaim age >= 18 and has_ticket\n  Write(\"welcome\")\nreason not has_ticket\n  Write(\"buy a ticket\")\nreason else\n  Write(\"too young\")\nend\nWrite(not (age \u003c 18))\n"},{"id":"nil","label":"Nil","code":"function nothing_here()\nend\nx = nothing_here()\nWrite(x, x == nil)\nclaim userservice.get(\"name\") == nil\n  Write(\"no user yet\")\nend\n"},{"id":"scope","label":"Variables in functions","code":"count = 0\nfunction bump()\n  count = count + 1\nend\nbump()\nbump()\nWrite(count)\n"},{"id":"items","label":"Items","code":"item Crate\n  colors: \"brown\"\n  material: \"wood\"\n  texture: \"rough\"\n  health: 3\n\nWrite(Crate.colors, Crate.material)\nCrate.colors = \"red\"\nCrate.health = Crate.health - 1\nWrite(Crate)\n"},{"id":"services","label":"Services and math","code":"userservice.set(\"name\", \"Ann\")\nWrite(\"Hello, \" + userservice.get(\"name\"))\nnetworkservice.set(\"server\", \"example.org\")\nWrite(networkservice.has(\"server\"), networkservice.has(\"port\"))\nWrite(textservice.upper(\"orange\"), textservice.length(\"orange\"))\nparts = textservice.split(\"a,b,c\", \",\")\nWrite(parts)\nWrite(textservice.join(parts, \"-\"))\nchance = math.random()\nWrite(chance >= 0 and chance \u003c 1)\nWrite(math.round(2.6), math.max(3, 9), math.randomInt(5, 5))\n"},{"id":"important","label":"Important first","code":"important;(\n  greeting = \"Ready\"\n  Write(\"checking first\")\n)\nWrite(greeting)\n"},{"id":"wait","label":"Wait","code":"// Wait pauses the script for some seconds, so things can happen one after another.\nWrite(\"Starting...\")\nWait(1)\nWrite(\"One second later\")\nrepeat(3)\n  Wait(0.5)\n  Write(\"tick\")\nend\nWrite(\"Done!\")\n"},{"id":"game","label":"A small game","code":"// A tiny game: move the orange with the arrow keys and touch the coin.\ncanvas(400, 240)\n\nitem Player\n  x: 40\n  y: 100\n  width: 30\n  height: 30\n  colors: \"orange\"\n\nitem Coin\n  x: 300\n  y: 110\n  width: 16\n  height: 16\n  colors: \"gold\"\n\nforever\n  claim key.down(\"left\")\n    Player.x = Player.x - 4\n  end\n  claim key.down(\"right\")\n    Player.x = Player.x + 4\n  end\n  claim key.down(\"up\")\n    Player.y = Player.y - 4\n  end\n  claim key.down(\"down\")\n    Player.y = Player.y + 4\n  end\n\n  claim touching(Player, Coin)\n    score.add(1)\n    sound.play(\"coin\")\n    Coin.x = math.randomInt(20, 360)\n    Coin.y = math.randomInt(20, 200)\n  end\n\n  Draw.clear(\"midnightblue\")\n  Draw.item(Coin, Coin.x, Coin.y, Coin.width, Coin.height)\n  Draw.item(Player, Player.x, Player.y, Player.width, Player.height)\n  Draw.text(\"Score: \" + score.value, 10, 22, \"white\")\nend\n"},{"id":"page","label":"A web page","code":"// A small web page with a button that reacts when clicked.\nmine = page(\"My first Orange page\")\nstyle(mine, \"background\", \"#fff7ed\")\nheading(\"Hello from Orange\")\nnote = text(\"You have not clicked yet.\")\ngo = button(\"Click me\")\nstyle(go, \"color\", \"#c84a05\")\nlink(\"Orange on the web\", \"https://example.org\")\n\ncount = 0\nwhen go\n  count = count + 1\n  note.text = \"Clicked \" + count + \" times\"\nend\n"}];
+const MAX_LINES = 1000;
+const STORE = 'orange-playground-v2';
+
+const $ = (id) => document.getElementById(id);
+const ta = $('src'), hl = $('hl'), gutter = $('gutter'), outEl = $('out');
+const statusEl = $('status'), linesEl = $('lines'), pop = $('pop'), runBtn = $('run');
+let errLine = 0, lastExplain = null;
+
+$('shortcut').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ Enter' : 'Ctrl+Enter';
+
+// ---------- editor painting ----------
+function sync() {
+  hl.scrollTop = ta.scrollTop;
+  hl.scrollLeft = ta.scrollLeft;
+  gutter.scrollTop = ta.scrollTop;
+}
+function paint() {
+  hl.innerHTML = highlight(ta.value, errLine);
+  const n = ta.value.split('\n').length;
+  gutter.innerHTML = Array.from({ length: n }, (_, i) => `<div class="${i + 1 === errLine ? 'err' : ''}">${i + 1}</div>`).join('');
+  linesEl.textContent = n + (n === 1 ? ' line' : ' lines');
+  sync();
+}
+function save() { try { localStorage.setItem(STORE, ta.value); } catch (e) { /* storage may be unavailable */ } }
+function saved() { try { return localStorage.getItem(STORE); } catch (e) { return null; } }
+
+function div(cls, text) {
+  const d = document.createElement('div');
+  d.className = cls;
+  if (text !== undefined) d.textContent = text;
+  return d;
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+// Types text at the caret in a way that keeps the browser's undo working.
+function insert(text) {
+  ta.focus();
+  if (!document.execCommand('insertText', false, text)) {
+    ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end');
+    ta.dispatchEvent(new Event('input'));
+  }
+}
+function replaceAll(text) {
+  ta.focus();
+  ta.select();
+  if (text === '') {
+    if (!document.execCommand('delete')) { ta.value = ''; ta.dispatchEvent(new Event('input')); }
+  } else {
+    insert(text);
+  }
+}
+
+// ---------- autocomplete ----------
+let sugg = null, pick = 0;
+const charW = () => $('measure').getBoundingClientRect().width / 10 || 8.4;
+
+function closePop() { sugg = null; pop.hidden = true; ta.removeAttribute('aria-activedescendant'); }
+function showPop() {
+  const caret = ta.selectionStart;
+  const r = ta.selectionStart === ta.selectionEnd ? completions(ta.value, caret) : null;
+  if (!r) { closePop(); return; }
+  sugg = r;
+  pick = 0;
+  renderPop();
+  const before = ta.value.slice(0, r.from);
+  const line = before.split('\n').length - 1;
+  const col = r.from - (before.lastIndexOf('\n') + 1);
+  const lh = 22.4;
+  const box = $('codebox');
+  let left = 14 + col * charW() - ta.scrollLeft;
+  let top = 12 + (line + 1) * lh - ta.scrollTop + 2;
+  pop.hidden = false;
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  if (left + pw > box.clientWidth - 6) left = Math.max(6, box.clientWidth - pw - 6);
+  if (top + ph > box.clientHeight - 6) top = Math.max(6, top - lh - ph - 4);
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+}
+function renderPop() {
+  pop.textContent = '';
+  sugg.items.forEach((it, i) => {
+    const li = el('li', it.kind === 'name' ? 'name' : '');
+    li.id = 'opt' + i;
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', i === pick ? 'true' : 'false');
+    li.append(el('span', 'w', it.label), el('span', 'd', it.detail), el('span', 'i', it.info));
+    li.addEventListener('mousedown', (e) => { e.preventDefault(); pick = i; accept(); });
+    pop.append(li);
+  });
+  pop.append(el('div', 'foot', 'Tab or Enter to use · Esc to close'));
+  ta.setAttribute('aria-activedescendant', 'opt' + pick);
+}
+function movePick(d) {
+  pick = (pick + d + sugg.items.length) % sugg.items.length;
+  [...pop.querySelectorAll('li')].forEach((li, i) => li.setAttribute('aria-selected', i === pick ? 'true' : 'false'));
+  ta.setAttribute('aria-activedescendant', 'opt' + pick);
+}
+function accept() {
+  if (!sugg) return;
+  const it = sugg.items[pick];
+  const from = sugg.from, caret = ta.selectionStart;
+  const lineStart = ta.value.lastIndexOf('\n', from - 1) + 1;
+  const indent = /^ */.exec(ta.value.slice(lineStart))[0];
+  const { text, cursor } = expandSnippet(it.insert, indent);
+  closePop();
+  ta.focus();
+  ta.setSelectionRange(from, caret);
+  insert(text);
+  ta.setSelectionRange(from + cursor, from + cursor);
+  showPopSoon();
+}
+let popTimer = 0;
+function showPopSoon() { clearTimeout(popTimer); popTimer = setTimeout(showPop, 0); }
+
+// ---------- editing events ----------
+ta.addEventListener('input', (e) => {
+  errLine = 0;
+  paint();
+  save();
+  if (e.inputType && e.inputType.startsWith('delete')) closePop();
+  else showPop();
+});
+ta.addEventListener('scroll', () => { sync(); closePop(); });
+ta.addEventListener('blur', () => setTimeout(closePop, 120));
+ta.addEventListener('click', closePop);
+ta.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); closePop(); toggleRun(true); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === ' ') { e.preventDefault(); showPop(); return; }
+  if (sugg) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); movePick(1); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); movePick(-1); return; }
+    if (e.key === 'Tab' || e.key === 'Enter') { e.preventDefault(); accept(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); closePop(); return; }
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) closePop();
+  }
+  if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); insert('  '); return; }
+  if (e.key === 'Enter' && !e.shiftKey && ta.selectionStart === ta.selectionEnd) {
+    const pos = ta.selectionStart;
+    const start = pos === 0 ? 0 : ta.value.lastIndexOf('\n', pos - 1) + 1;
+    e.preventDefault();
+    insert('\n' + nextIndent(ta.value.slice(start, pos)));
+  }
+});
+
+// ---------- the screen: canvas, sound, keys, mouse ----------
+const screen = $('screen'), stage = $('stage');
+const g = screen.getContext('2d');
+const keysDown = new Set(), keysPressed = new Set();
+const mouse = { x: 0, y: 0, down: false, clicked: false };
+let clickedPending = false;
+let audio = null;
+
+const KEY_NAMES = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'space', Enter: 'enter', Escape: 'escape', Shift: 'shift', Tab: 'tab', Backspace: 'backspace' };
+const keyOf = (e) => KEY_NAMES[e.key] || (e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase());
+window.addEventListener('keydown', (e) => {
+  if (!running || e.target === ta || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = keyOf(e);
+  if (['left', 'right', 'up', 'down', 'space'].includes(k) && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)) e.preventDefault();
+  if (!keysDown.has(k)) keysPressed.add(k);
+  keysDown.add(k);
+});
+window.addEventListener('keyup', (e) => { keysDown.delete(keyOf(e)); });
+// Esc also stops a running program
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && running && !sugg && helpEl.hidden) { e.preventDefault(); stopProgram('stopped'); } });
+window.addEventListener('blur', () => keysDown.clear());
+
+function canvasPoint(e) {
+  const r = screen.getBoundingClientRect();
+  mouse.x = Math.round((e.clientX - r.left) * (screen.width / r.width));
+  mouse.y = Math.round((e.clientY - r.top) * (screen.height / r.height));
+}
+// pointer events work for a mouse, a finger and a pen
+screen.addEventListener('pointermove', canvasPoint);
+screen.addEventListener('pointerdown', (e) => { canvasPoint(e); mouse.down = true; clickedPending = true; });
+window.addEventListener('pointerup', () => { mouse.down = false; });
+screen.addEventListener('pointercancel', () => { mouse.down = false; });
+
+function tone(freq, at, dur, type = 'square', endFreq = freq, vol = 0.07) {
+  const o = audio.createOscillator(), gain = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, audio.currentTime + at);
+  if (endFreq !== freq) o.frequency.exponentialRampToValueAtTime(endFreq, audio.currentTime + at + dur);
+  gain.gain.setValueAtTime(vol, audio.currentTime + at);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + at + dur);
+  o.connect(gain).connect(audio.destination);
+  o.start(audio.currentTime + at);
+  o.stop(audio.currentTime + at + dur + 0.02);
+}
+function playSound(cmd) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    if (cmd.op === 'beep') { tone(cmd.freq, 0, Math.max(0.02, cmd.seconds)); return; }
+    switch (cmd.name) {
+      case 'coin': tone(988, 0, 0.08); tone(1319, 0.08, 0.22); break;
+      case 'jump': tone(300, 0, 0.18, 'square', 700); break;
+      case 'hit': tone(220, 0, 0.18, 'sawtooth', 70, 0.1); break;
+      case 'win': [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.18)); break;
+      case 'lose': [440, 370, 311, 262].forEach((f, i) => tone(f, i * 0.16, 0.22, 'triangle', f, 0.1)); break;
+    }
+  } catch (e) { /* sound is optional */ }
+}
+function stopSound() { if (audio) { try { audio.close(); } catch (e) { /* ignore */ } audio = null; } }
+
+function drawCmd(c) {
+  switch (c.op) {
+    case 'clear': g.fillStyle = c.color; g.fillRect(0, 0, screen.width, screen.height); break;
+    case 'rect': g.fillStyle = c.color; g.fillRect(c.x, c.y, c.w, c.h); break;
+    case 'circle': g.fillStyle = c.color; g.beginPath(); g.arc(c.x, c.y, c.r, 0, Math.PI * 2); g.fill(); break;
+    case 'line': g.strokeStyle = c.color; g.lineWidth = 2; g.beginPath(); g.moveTo(c.x1, c.y1); g.lineTo(c.x2, c.y2); g.stroke(); break;
+    case 'text': g.fillStyle = c.color; g.font = '16px "DM Mono", ui-monospace, monospace'; g.textBaseline = 'alphabetic'; g.fillText(c.text, c.x, c.y); break;
+    case 'item': {
+      const cols = c.colors.length ? c.colors : ['gray'];
+      const band = c.h / cols.length;
+      cols.forEach((col, i) => { g.fillStyle = col; g.fillRect(c.x, c.y + i * band, c.w, Math.ceil(band)); });
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1; g.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1);
+      break;
+    }
+  }
+}
+
+// ---------- the page: safe DOM building ----------
+const previewEl = $('preview'), pagebox = $('pagebox'), nodes = new Map();
+let runner = null;
+
+function buildNode(e) {
+  let n;
+  if (e.tag === 'heading') n = el('h' + Math.min(3, Math.max(1, e.level || 1)));
+  else if (e.tag === 'text') n = el('p');
+  else if (e.tag === 'button') n = el('button');
+  else if (e.tag === 'link') { n = el('a'); n.rel = 'noopener noreferrer'; n.target = '_blank'; n.href = e.href; }
+  else if (e.tag === 'image') { n = el('img'); n.src = e.src; n.alt = e.alt || ''; }
+  else n = el('div');
+  if (e.tag !== 'image') n.textContent = e.text ?? '';
+  n.dataset.oid = e.id;
+  return n;
+}
+pagebox.addEventListener('click', (ev) => {
+  const n = ev.target.closest('[data-oid]');
+  if (!n) return;
+  if (n.tagName === 'A' && n.getAttribute('href') === '#') ev.preventDefault();
+  if (runner && runner.hasHandlers()) {
+    try { runner.fire(Number(n.dataset.oid)); } catch (err) { showError(err); }
+  }
+});
+
+const host = {
+  canvas(w, h) { screen.width = w; screen.height = h; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); stage.hidden = false; },
+  draw: drawCmd,
+  keys: { down: (k) => keysDown.has(k), pressed: (k) => keysPressed.has(k) },
+  mouse: () => ({ x: mouse.x, y: mouse.y, down: mouse.down, clicked: mouse.clicked }),
+  sound: playSound,
+  page: {
+    title(t) { previewEl.hidden = false; $('tab').textContent = t; },
+    add(e) {
+      previewEl.hidden = false;
+      const n = buildNode(e);
+      nodes.set(e.id, n);
+      pagebox.append(n);
+    },
+    update(id, prop, value) {
+      const n = nodes.get(id);
+      if (!n) return;
+      if (prop === 'text') n.textContent = value;
+      else if (prop === 'href') n.href = value;
+      else if (prop === 'src') n.src = value;
+      else if (prop === 'alt') n.alt = value;
+    },
+    style(id, prop, value) {
+      const n = id === 'page' ? previewEl : nodes.get(id);
+      if (n) n.style.setProperty(prop, value);
+    },
+  },
+};
+
+// ---------- errors ----------
+// Shows `pieces in backticks` as code.
+function richText(parent, str) {
+  str.split(/(`[^`]+`)/).forEach((p) => parent.append(p.length > 2 && p.startsWith('`') && p.endsWith('`') ? el('code', '', p.slice(1, -1)) : document.createTextNode(p)));
+}
+function showError(err) {
+  const box = $('errbox');
+  box.textContent = '';
+  const known = err instanceof OrangeSyntaxError || err instanceof OrangeRuntimeError;
+  const card = div('explain');
+  if (!known) {
+    card.append(el('div', 'kind', 'Orange had a problem'), el('h3', '', 'Something went wrong inside Orange'), el('p', 'msg', String((err && err.message) || err)));
+    box.append(card);
+    return;
+  }
+  const x = explain(err, ta.value);
+  errLine = x.line;
+  lastExplain = x;
+  card.append(el('div', 'kind', x.kind === 'syntax' ? 'Syntax error' + (x.line ? ' · line ' + x.line : '') : 'Problem while running' + (x.line ? ' · line ' + x.line : '')));
+  const h3 = el('h3');
+  richText(h3, x.title);
+  card.append(h3);
+  const msg = el('p', 'msg');
+  msg.append('Orange says: ', el('code', '', x.message));
+  card.append(msg);
+  if (x.excerpts.length) {
+    const ex = div('ex');
+    for (const e of x.excerpts) {
+      ex.append(el('span', 'n', String(e.line)));
+      const t = el('span', 't', e.text === '' ? ' ' : e.text);
+      ex.append(t);
+      if (e.caret) {
+        ex.append(el('span', 'n', ''), el('span', 't caret', ' '.repeat(Math.max(0, e.caret - 1)) + '^ here'));
+      }
+      if (e.note) ex.append(el('span', 'n', ''), el('span', 'note', e.note));
+    }
+    card.append(ex);
+  }
+  card.append(el('h4', '', 'How to fix it'));
+  const ul = el('ul');
+  for (const f of x.fixes) {
+    const li = el('li');
+    richText(li, f);
+    ul.append(li);
+  }
+  card.append(ul);
+  if (x.example) card.append(el('h4', '', 'An example that works'), el('pre', '', x.example));
+  if (x.line) {
+    const go = el('button', 'go', 'Go to line ' + x.line);
+    go.type = 'button';
+    go.addEventListener('click', () => gotoLine(x.line));
+    card.append(go);
+  }
+  box.append(card);
+  paint();
+}
+function gotoLine(n) {
+  const lines = ta.value.split('\n');
+  let start = 0;
+  for (let i = 0; i < n - 1; i++) start += lines[i].length + 1;
+  ta.focus();
+  ta.setSelectionRange(start, start + (lines[n - 1] || '').length);
+  ta.scrollTop = Math.max(0, (n - 4) * 22.4);
+  sync();
+}
+
+// ---------- running ----------
+let running = false, token = 0, timer = 0, raf = 0, lineCount = 0, extraLines = 0;
+
+function resetOutput() {
+  outEl.textContent = '';
+  $('errbox').textContent = '';
+  pagebox.textContent = '';
+  nodes.clear();
+  previewEl.hidden = true;
+  previewEl.removeAttribute('style');
+  $('tab').textContent = '';
+  stage.hidden = true;
+  g.clearRect(0, 0, screen.width, screen.height);
+  keysDown.clear(); keysPressed.clear();
+  mouse.down = false; mouse.clicked = false; clickedPending = false;
+  lineCount = 0; extraLines = 0;
+}
+
+function setRunning(on) {
+  running = on;
+  $('runLabel').textContent = on ? 'Stop' : 'Run';
+  runBtn.classList.toggle('stop', on);
+}
+
+function stopProgram(message) {
+  token++;
+  runner = null; // clicks on page buttons no longer run `when` code
+  clearTimeout(timer);
+  cancelAnimationFrame(raf);
+  stopSound();
+  setRunning(false);
+  if (message) statusEl.textContent = message;
+}
+
+function print(text, level) {
+  if (lineCount >= MAX_LINES) {
+    if (!extraLines) outEl.append(div('note', `Output stopped after ${MAX_LINES} lines; the rest is hidden.`));
+    extraLines++;
+    return;
+  }
+  lineCount++;
+  outEl.append(div(level === 'warn' ? 'line warn' : 'line', text === '' ? ' ' : text));
+  const wrap = $('outwrap');
+  if (wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 80) wrap.scrollTop = wrap.scrollHeight;
+}
+
+function toggleRun(forceRun) {
+  if (running && !forceRun) { stopProgram('stopped'); return; }
+  runProgram();
+}
+
+function runProgram() {
+  stopProgram();
+  resetOutput();
+  lastExplain = null;
+  errLine = 0;
+  paint();
+  const t0 = performance.now();
+  const my = ++token;
+  try {
+    runner = start(ta.value, { out: print, host, maxDepth: 400, maxSteps: 2000000, random: Math.random });
+  } catch (e) {
+    runner = null;
+    showError(e);
+    statusEl.textContent = 'stopped';
+    return;
+  }
+  setRunning(true);
+  statusEl.textContent = 'running…';
+  // a game that reads the keyboard needs the keys, so let go of the editor (click it to keep typing).
+  // The Run/Stop button lets go too, so pressing Space in a game can't press Stop by accident.
+  if (/\bkey\./.test(ta.value) && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  if (document.activeElement === runBtn) runBtn.blur();
+
+  const finish = () => {
+    const waiting = runner.hasHandlers();
+    if (waiting) {
+      statusEl.textContent = 'waiting for clicks';
+      running = true; // keys still work; Stop stays available
+    } else {
+      setRunning(false);
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+      statusEl.textContent = 'finished in ' + ms + ' ms';
+      if (!lineCount && stage.hidden && previewEl.hidden) outEl.append(div('hint', 'Your program ran but showed nothing. Use Write("...") to show something here.'));
+    }
+  };
+
+  const step = () => {
+    if (my !== token) return;
+    let r;
+    try {
+      mouse.clicked = clickedPending; clickedPending = false;
+      r = runner.next();
+    } catch (e) {
+      stopProgram('stopped');
+      showError(e);
+      return;
+    } finally {
+      keysPressed.clear();
+      mouse.clicked = false;
+    }
+    if (r.done) { finish(); return; }
+    if (r.value.type === 'wait') timer = setTimeout(step, r.value.seconds * 1000);
+    else raf = requestAnimationFrame(step);
+  };
+  step();
+}
+runBtn.addEventListener('click', () => toggleRun(false));
+
+// ---------- help drawer ----------
+const GROUPS = [
+  ['Showing things', ['Write', 'show', 'warn']],
+  ['Variables and data', ['List', 'item', 'colors', 'material', 'texture', 'nil']],
+  ['Making decisions', ['claim', 'reason', 'else', 'and', 'or', 'not', 'true', 'false']],
+  ['Repeating and functions', ['function', 'return', 'repeat', 'each', 'in', 'stop', 'skip', 'end']],
+  ['Set-up and services', ['important', 'math', 'textservice', 'networkservice', 'userservice']],
+  ['Games', ['canvas', 'Draw', 'forever', 'Wait', 'key', 'mouse', 'touching', 'sound', 'score']],
+  ['Websites', ['page', 'heading', 'text', 'button', 'link', 'image', 'style', 'when']],
+];
+const helpEl = $('help'), helpBody = $('helpbody');
+let currentTab = null;
+
+function entry(code, summary, actions, example) {
+  const d = div('entry');
+  const row = div('row');
+  row.append(el('code', '', code));
+  const acts = div('acts');
+  for (const [label, fn] of actions) {
+    const b = el('button', '', label);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    acts.append(b);
+  }
+  row.append(acts);
+  d.append(row, el('p', 's', summary));
+  if (example) {
+    const pre = el('pre', '', example);
+    pre.hidden = true;
+    d.append(pre);
+    const b = el('button', '', 'Example');
+    b.type = 'button';
+    b.addEventListener('click', () => { pre.hidden = !pre.hidden; });
+    acts.prepend(b);
+  }
+  return d;
+}
+function addSnippet(snippet) {
+  ta.focus();
+  const lineStart = ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1;
+  const indent = /^ */.exec(ta.value.slice(lineStart))[0];
+  const { text, cursor } = expandSnippet(snippet, indent);
+  const at = ta.selectionStart;
+  insert(text);
+  ta.setSelectionRange(at + cursor, at + cursor);
+}
+function renderKeywords() {
+  helpBody.textContent = '';
+  const seen = new Set();
+  for (const [title, words] of GROUPS) {
+    helpBody.append(el('h3', '', title));
+    for (const w of words) {
+      seen.add(w);
+      helpBody.append(entry(w, KEYWORD_DOCS[w].summary, [['Add', () => addSnippet(KEYWORD_DOCS[w].snippet)]], KEYWORD_DOCS[w].example));
+    }
+  }
+  const rest = Object.keys(KEYWORD_DOCS).filter((w) => !seen.has(w));
+  if (rest.length) {
+    helpBody.append(el('h3', '', 'More'));
+    for (const w of rest) helpBody.append(entry(w, KEYWORD_DOCS[w].summary, [['Add', () => addSnippet(KEYWORD_DOCS[w].snippet)]], KEYWORD_DOCS[w].example));
+  }
+  helpBody.append(el('h3', '', 'Things you can use after a dot'));
+  for (const [svc, members] of Object.entries(MEMBER_DOCS)) {
+    for (const [, d] of Object.entries(members)) helpBody.append(entry(d.sig, d.summary, []));
+  }
+  for (const d of Object.values(LIST_METHOD_DOCS)) helpBody.append(entry('list' + d.sig, d.summary, []));
+}
+function renderExamples() {
+  helpBody.textContent = '';
+  helpBody.append(el('p', 's', 'Loading an example replaces what is in the editor. You can undo with Ctrl+Z.'));
+  const list = div('exlist');
+  for (const ex of EXAMPLES) {
+    const b = el('button', '', ex.label);
+    b.type = 'button';
+    b.append(el('small', '', ex.code.split('\n')[0].slice(0, 70)));
+    b.addEventListener('click', () => { replaceAll(ex.code); closeHelp(); ta.setSelectionRange(0, 0); ta.scrollTop = 0; paint(); });
+    list.append(b);
+  }
+  helpBody.append(list);
+}
+function selectTab(which) {
+  currentTab = which;
+  for (const [id, name] of [['tabAsk', 'ask'], ['tabLearn', 'learn'], ['tabColors', 'colors'], ['tabWords', 'words'], ['tabExamples', 'examples']]) $(id).setAttribute('aria-selected', String(which === name));
+  helpBody.classList.toggle('chatmode', which === 'ask');
+  if (which === 'ask') renderAsk();
+  else if (which === 'learn') renderLearn();
+  else if (which === 'colors') renderColors();
+  else if (which === 'words') renderKeywords();
+  else renderExamples();
+  helpBody.scrollTop = 0;
+}
+function openHelp(which) { helpEl.hidden = false; $('helpBtn').setAttribute('aria-expanded', 'true'); selectTab(which || currentTab || 'learn'); }
+function closeHelp() { helpEl.hidden = true; $('helpBtn').setAttribute('aria-expanded', 'false'); }
+$('helpBtn').addEventListener('click', () => {
+  if (helpEl.hidden) openHelp(currentTab === 'ask' ? 'learn' : currentTab);
+  else if (currentTab === 'ask') selectTab('learn');
+  else closeHelp();
+});
+$('askBtn').addEventListener('click', () => (helpEl.hidden || currentTab !== 'ask' ? openHelp('ask') : closeHelp()));
+$('tabAsk').addEventListener('click', () => selectTab('ask'));
+$('tabLearn').addEventListener('click', () => selectTab('learn'));
+$('tabColors').addEventListener('click', () => selectTab('colors'));
+$('helpClose').addEventListener('click', closeHelp);
+$('tabWords').addEventListener('click', () => selectTab('words'));
+$('tabExamples').addEventListener('click', () => selectTab('examples'));
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !helpEl.hidden && !sugg) closeHelp(); });
+
+// ---------- colors ----------
+function putText(text) {
+  ta.focus();
+  insert(text);
+}
+function renderColors() {
+  helpBody.textContent = '';
+  const intro = el('p', 's');
+  intro.append('A colour is text in quotes. There are three ways to write one:');
+  const ul = el('ul', 's');
+  for (const t of ['A name: "orange" (about 140 names work).', 'A hex code: "#ff8800". It is # and six characters. The first two are red, the next two green, the last two blue, each from 00 (none) to ff (full). So #ff8800 is full red + some green + no blue = orange, and #16222f is a very dark blue.', 'rgb: "rgb(255, 136, 0)" is the same orange written as three numbers from 0 to 255.']) ul.append(el('li', '', t));
+  helpBody.append(intro, ul);
+  helpBody.append(el('h3', '', 'Click a colour to type its name'));
+  const grid = div('swatches');
+  for (const name of COMMON_COLORS) {
+    const b = el('button', 'sw');
+    b.type = 'button';
+    b.title = name;
+    b.setAttribute('aria-label', name);
+    const chip = el('span', 'chip');
+    chip.style.background = name;
+    b.append(chip, el('span', '', name));
+    b.addEventListener('click', () => { putText('"' + name + '"'); });
+    grid.append(b);
+  }
+  helpBody.append(grid);
+  helpBody.append(el('h3', '', 'Pick any colour'));
+  const row = div('pickrow');
+  const input = el('input');
+  input.type = 'color';
+  input.value = '#ff8800';
+  input.setAttribute('aria-label', 'Pick a colour');
+  const code = el('code', '', '"#ff8800"');
+  input.addEventListener('input', () => { code.textContent = '"' + input.value + '"'; });
+  const use = el('button', 'ghost', 'Type it in my code');
+  use.type = 'button';
+  use.addEventListener('click', () => putText(code.textContent));
+  row.append(input, code, use);
+  helpBody.append(row);
+  helpBody.append(el('p', 's', 'Not sure what to do with a colour? Try Draw.rect(10, 10, 50, 50, "orange") after canvas(200, 100).'));
+}
+
+// ---------- learn ----------
+function renderLearn() {
+  helpBody.textContent = '';
+  helpBody.append(el('p', 's', 'Ten short lessons. Press Try it to put the code in the editor and run it, then change it and run it again.'));
+  for (const l of LESSONS) {
+    const d = div('lesson');
+    d.append(el('h4', '', l.title), el('p', '', l.text), el('pre', '', l.code));
+    const acts = div('acts');
+    const tryIt = el('button', '', 'Try it');
+    tryIt.type = 'button';
+    tryIt.addEventListener('click', () => { replaceAll(l.code); ta.setSelectionRange(0, 0); ta.scrollTop = 0; paint(); closeHelp(); runProgram(); });
+    acts.append(tryIt);
+    const ex = el('button', '', 'Explain it to me');
+    ex.type = 'button';
+    ex.addEventListener('click', () => { replaceAll(l.code); ta.setSelectionRange(0, 0); ta.scrollTop = 0; paint(); selectTab('ask'); ask('Explain my code'); });
+    acts.append(ex);
+    d.append(acts);
+    helpBody.append(d);
+  }
+}
+
+// ---------- Ask Orange (the built-in helper: it follows Orange's own rules, no outside AI) ----------
+const chat = [];
+// Shows an answer: normal paragraphs, `code` pieces, and fenced code blocks with buttons.
+function renderAnswer(box, text, final) {
+  box.textContent = '';
+  const parts = text.replace(/\*\*/g, '').split('```');
+  parts.forEach((part, i) => {
+    if (i % 2 === 0) {
+      for (const para of part.split(/\n{2,}/)) {
+        if (!para.trim()) continue;
+        const p = el('p');
+        richText(p, para.trim());
+        box.append(p);
+      }
+    } else {
+      const code = part.replace(/^[A-Za-z]*\n/, '').replace(/\n$/, '');
+      box.append(el('pre', '', code));
+      if (final && code.trim()) {
+        const acts = div('codeacts');
+        for (const [label, fn] of [['Put in editor', () => { replaceAll(code); paint(); }], ['Add at cursor', () => { insert(code + '\n'); }], ['Run it', () => { replaceAll(code); paint(); runProgram(); }]]) {
+          const b = el('button', '', label);
+          b.type = 'button';
+          b.addEventListener('click', fn);
+          acts.append(b);
+        }
+        box.append(acts);
+      }
+    }
+  });
+}
+function renderMsgs(msgsEl) {
+  msgsEl = msgsEl || helpBody.querySelector('.msgs');
+  if (!msgsEl) return;
+  msgsEl.textContent = '';
+  const hi = div('msg bot');
+  hi.append(el('div', 'who', 'Orange'), el('p', '', "Hi, I'm Orange! I'm built into this playground and I know Orange really well. I can explain your code line by line, find out why something is not working and show how to fix it, explain any keyword, and give you ideas to build. I'm not a general chatbot, so ask me about Orange."));
+  msgsEl.append(hi);
+  chat.forEach((m, i) => {
+    if (m.role === 'user') { msgsEl.append(el('div', 'msg me', m.content.length > 400 ? m.content.slice(0, 400) + '…' : m.content)); return; }
+    const b = div('msg bot');
+    b.append(el('div', 'who', 'Orange'));
+    const body = div('');
+    renderAnswer(body, m.content || 'Thinking…', !m.streaming);
+    b.append(body);
+    msgsEl.append(b);
+  });
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+function ask(question) {
+  question = question.trim();
+  if (!question) return;
+  chat.push({ role: 'user', content: question });
+  const ideas = chat.filter((m) => m.role === 'assistant' && m.intent === 'idea').length;
+  const last = [...chat].reverse().find((m) => m.role === 'assistant');
+  const r = answer(question, { code: ta.value, problem: lastExplain, ideas, lastIntent: last && last.intent });
+  chat.push({ role: 'assistant', content: r.text, intent: r.intent });
+  renderMsgs();
+}
+function setAskBusy() {}
+function renderAsk() {
+  helpBody.textContent = '';
+  const msgs = div('msgs');
+  const chips = div('chips');
+  for (const [label, q] of [
+    ['Explain my code', 'Explain my code'],
+    ['Why is it not working?', 'Why is my code not working?'],
+    ['Give me an idea', 'Give me an idea'],
+    ['How do colors work?', 'How do colors work?'],
+  ]) {
+    const b = el('button', '', label);
+    b.type = 'button';
+    b.addEventListener('click', () => ask(q));
+    chips.append(b);
+  }
+  const form = div('askform');
+  const t = el('textarea');
+  t.id = 'askText';
+  t.rows = 2;
+  t.placeholder = 'Ask about your code, a keyword, an error…';
+  t.setAttribute('aria-label', 'Ask Orange');
+  const send = el('button', 'btn', 'Send');
+  send.id = 'askSend';
+  send.type = 'button';
+  const go = () => {
+    const q = t.value;
+    t.value = '';
+    ask(q);
+  };
+  send.addEventListener('click', go);
+  t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
+  form.append(t, send);
+  helpBody.append(msgs, chips, form);
+  renderMsgs(msgs);
+  t.focus();
+}
+// ---------- layout: drag the divider between code and output ----------
+(() => {
+  const split = $('splitter'), main = split.parentElement;
+  const KEY = 'orange-playground-split';
+  const set = (pct) => { pct = Math.min(80, Math.max(20, pct)); main.style.setProperty('--left', pct + '%'); return pct; };
+  try { const v = Number(localStorage.getItem(KEY)); if (v) set(v); } catch (e) { /* no storage */ }
+  let pct = 50;
+  const save = () => { try { localStorage.setItem(KEY, String(pct)); } catch (e) { /* no storage */ } };
+  split.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    split.setPointerCapture(e.pointerId);
+    split.classList.add('drag');
+    const r = main.getBoundingClientRect();
+    const move = (ev) => { pct = set(((ev.clientX - r.left) / r.width) * 100); };
+    const up = () => { split.classList.remove('drag'); split.removeEventListener('pointermove', move); split.removeEventListener('pointerup', up); save(); };
+    split.addEventListener('pointermove', move);
+    split.addEventListener('pointerup', up);
+  });
+  split.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const cur = parseFloat(main.style.getPropertyValue('--left')) || 50;
+    pct = set(cur + (e.key === 'ArrowLeft' ? -5 : 5));
+    save();
+  });
+  split.addEventListener('dblclick', () => { pct = set(50); save(); });
+  // inside Orange Studio the studio shows the name, so the playground header gets slimmer
+  if (window.name === 'orange-studio') document.body.classList.add('embedded');
+})();
+
+// ---------- start ----------
+function intro() {
+  const h = div('hint');
+  h.append('Write code on the left, then press Run (', el('kbd', '', $('shortcut').textContent), '). Start typing a word and suggestions pop up; press ', el('kbd', '', 'Tab'), ' to use one. Open Help for lessons, every keyword and ready-made examples, or Ask Orange when you are stuck.');
+  outEl.append(h);
+}
+const boot = (data) => {
+  ta.value = (data && typeof data.code === 'string') ? data.code : (saved() || '');
+  paint();
+  intro();
+  ta.focus();
+};
+window.claude?.hot?.snapshot?.(() => ({ code: ta.value }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>

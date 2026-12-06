@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orange Browser</title>
+<meta name="description" content="Orange Browser: tabs, search, bookmarks and history, with the Orange coding studio built in.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='13' fill='%23f26a1b'/%3E%3Cpath d='M16 4c2-3 6-3 7-2-1 3-4 4-7 2z' fill='%2316a34a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=DM+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="browser">
+  <!-- tabs -->
+  <div class="tabstrip" role="tablist" aria-label="Open tabs">
+    <div class="tabs" id="tabs"></div>
+    <button class="newtab" id="newTab" type="button" title="New tab (Ctrl+T)" aria-label="New tab">+</button>
+  </div>
+
+  <!-- navigation and address bar -->
+  <div class="toolbar">
+    <button class="tool" id="back" type="button" title="Back (Alt+Left)" aria-label="Back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="tool" id="forward" type="button" title="Forward (Alt+Right)" aria-label="Forward">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="tool" id="reload" type="button" title="Reload (F5)" aria-label="Reload">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    <button class="tool" id="home" type="button" title="Home" aria-label="Home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+    <form class="address" id="addressForm" role="search">
+      <span class="lock" id="siteIcon" aria-hidden="true"></span>
+      <input id="address" type="text" autocomplete="off" spellcheck="false" aria-label="Search or type a web address" placeholder="Search Orange or type a web address">
+      <button class="star" id="star" type="button" title="Bookmark this page (Ctrl+D)" aria-label="Bookmark this page" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4l-5.6 2.9 1.1-6.2L3 9.7l6.2-.9z"/></svg></button>
+      <ul class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
+    </form>
+    <button class="tool" id="bookmarksBtn" type="button" title="Bookmarks" aria-label="Bookmarks">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+    <button class="tool" id="historyBtn" type="button" title="History (Ctrl+H)" aria-label="History">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"/></svg></button>
+  </div>
+
+  <!-- bookmarks bar -->
+  <nav class="bookmarkbar" id="bookmarkBar" aria-label="Bookmarks bar"></nav>
+
+  <!-- page area: one view per tab -->
+  <main class="views" id="views"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="script.js"></script>
+</body>
+</html>

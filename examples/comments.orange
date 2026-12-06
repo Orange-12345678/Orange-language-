@@ -1,0 +1,4 @@
+// This line is a comment. Orange ignores it.
+points = 10 // a comment can also sit at the end of a line
+Write(points)
+Write("http://orange.example") // slashes inside text are just text

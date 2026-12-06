@@ -1,0 +1,7 @@
+function nothing_here()
+end
+x = nothing_here()
+Write(x, x == nil)
+claim userservice.get("name") == nil
+  Write("no user yet")
+end

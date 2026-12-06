@@ -1,0 +1,12 @@
+n = 0
+repeat(n < 3)
+  n = n + 1
+end
+Write(n)
+repeat(true)
+  n = n + 10
+  claim n > 30
+    stop
+  end
+end
+Write(n)

@@ -1,0 +1,3 @@
+Write("Starting")
+warn("The score is low")
+Write("Still running")

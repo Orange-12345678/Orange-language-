@@ -1,0 +1,13 @@
+function add(a, b)
+  return a + b
+end
+Write(add(2, 3))
+
+function factorial(n)
+  claim n <= 1
+    return 1
+  reason else
+    return n * factorial(n - 1)
+  end
+end
+Write(factorial(5))

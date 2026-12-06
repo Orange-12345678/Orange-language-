@@ -1,0 +1,6 @@
+Write.1("This is saved, not printed yet")
+Write.intro("Welcome to Orange")
+Write("This one prints right away")
+show:Write.intro
+show:Write.1
+show:Write.intro

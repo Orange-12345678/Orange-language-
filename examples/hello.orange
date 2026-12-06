@@ -1,0 +1,4 @@
+Write("Hello, world!")
+orange = 5
+Write(orange)
+Write("orange is " + orange)
