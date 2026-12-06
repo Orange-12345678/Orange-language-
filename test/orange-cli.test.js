@@ -11,6 +11,7 @@ const CLI = fileURLToPath(new URL('../src/orange-cli.js', import.meta.url));
 const PLUS = fileURLToPath(new URL('../src/orangeplus-cli.js', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'orange-cli-'));
 const run = (args, cli = CLI) => spawnSync(process.execPath, [cli, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, ORANGE_NO_BROWSER: '1', NO_COLOR: '1' } });
+const hasStudio = existsSync(fileURLToPath(new URL('../app/dist/index.html', import.meta.url))) || 'run npm run build first';
 const hasPython = ['python3', 'python'].some((p) => !spawnSync(p, ['--version']).error);
 
 test('orange --version', () => {
@@ -49,7 +50,7 @@ test('deep recursion works (programs get a big stack)', () => {
   assert.equal(r.stdout.trim(), '0');
 });
 
-test('games open in a window with the program and its folder built in', () => {
+test('games open in a window with the program and its folder built in', { skip: hasStudio !== true && hasStudio }, () => {
   writeFileSync(join(dir, 'game.orange'), 'Write("starting")\ncanvas(200, 100)\nDraw.rect(1, 1, 5, 5, "red")\n');
   const r = run(['game.orange']);
   assert.equal(r.status, 0, r.stderr);
@@ -62,7 +63,7 @@ test('games open in a window with the program and its folder built in', () => {
   assert.equal(run(['game.orange', '--terminal']).status, 1);
 });
 
-test('Orange+ runs with Python, and games open in a window', { skip: !hasPython && 'no Python here' }, () => {
+test('Orange+ runs with Python, and games open in a window', { skip: (!hasPython && 'no Python here') || (hasStudio !== true && hasStudio) }, () => {
   writeFileSync(join(dir, 'hi.orangeplus'), 'name = Ada\nWrite("Hi " + name)\nfor i in range(2):\n    print(i)\n');
   const r = run(['hi.orangeplus']);
   assert.equal(r.status, 0, r.stderr);
