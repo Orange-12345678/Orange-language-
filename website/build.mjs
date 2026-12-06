@@ -6,7 +6,9 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, copyFileSy
 const root = new URL('../', import.meta.url);
 const version = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).version;
 const docs = new URL('docs/', root);
-const SITE = 'https://orange-12345678.github.io/Orange-language-/'; // where GitHub Pages publishes docs/
+// The website's own address, used in the install commands it shows. Leave ORANGE_SITE unset and the
+// page fills in whatever address it is opened from, so the same folder works on any host or domain.
+const SITE = process.env.ORANGE_SITE ? process.env.ORANGE_SITE.replace(/\/?$/, '/') : '__SITE__';
 rmSync(docs, { recursive: true, force: true });
 mkdirSync(new URL('studio/', docs), { recursive: true });
 writeFileSync(new URL('index.html', docs), readFileSync(new URL('website/index.html', root), 'utf8').replaceAll('__VERSION__', version).replaceAll('__SITE__', SITE));

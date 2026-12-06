@@ -1,8 +1,8 @@
 #!/bin/sh
 # Installs Orange: the `orange` command (Orange and Orange+), for macOS and Linux.
-#   curl -fsSL https://orange-12345678.github.io/Orange-language-/install.sh | sh
+#   curl -fsSL https://<the Orange website>/install.sh | sh
 # Also install Orange Studio (the optional app):
-#   curl -fsSL https://orange-12345678.github.io/Orange-language-/install.sh | sh -s -- --studio
+#   curl -fsSL https://<the Orange website>/install.sh | sh -s -- --studio
 # Only Orange Studio:  ... | sh -s -- --studio-only
 #
 # Files downloaded with curl aren't marked as "from the internet", so macOS opens them without
@@ -38,7 +38,7 @@ case "$os" in
       aarch64 | arm64) program=orange-linux-arm64 ;;
       *) fail "Orange doesn't have a version for $arch computers yet" ;;
     esac ;;
-  *) fail "on Windows, open PowerShell and run:  irm https://orange-12345678.github.io/Orange-language-/install.ps1 | iex" ;;
+  *) fail "on Windows, download Orange-Setup.exe from the Orange website, or use install.ps1 from it in PowerShell" ;;
 esac
 
 tmp=$(mktemp -d)

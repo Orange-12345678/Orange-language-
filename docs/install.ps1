@@ -1,7 +1,7 @@
 # Installs Orange: the `orange` command (Orange and Orange+), for Windows.
-#   irm https://orange-12345678.github.io/Orange-language-/install.ps1 | iex
+#   irm https://<the Orange website>/install.ps1 | iex
 # Also install Orange Studio (the optional app):
-#   $env:ORANGE_STUDIO=1; irm https://orange-12345678.github.io/Orange-language-/install.ps1 | iex
+#   $env:ORANGE_STUDIO=1; irm https://<the Orange website>/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # makes downloads much faster
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12

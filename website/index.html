@@ -218,11 +218,14 @@ x = 40
 
 <script>
 (() => {
+  // the install commands use this website's own address, wherever it is hosted
+  const SITE = new URL('./', location.href).href;
+  if (/^https?:/.test(SITE)) for (const c of document.querySelectorAll('code')) if (c.textContent.includes('__SITE__')) c.textContent = c.textContent.split('__SITE__').join(SITE);
   const RELEASES = 'https://github.com/Orange-12345678/Orange-language-/releases/latest/download/';
   const OS = {
-    mac: ['macOS', 'Orange-Studio.dmg', 'Open <b>Terminal</b> and paste this:', 'curl -fsSL __SITE__install.sh | sh', 'Orange.pkg'],
-    win: ['Windows', 'Orange-Studio-Setup.exe', 'Open <b>PowerShell</b> (search for it in the Start menu) and paste this:', 'irm __SITE__install.ps1 | iex', 'Orange-Setup.exe'],
-    linux: ['Linux', 'Orange-Studio.AppImage', 'Open a <b>terminal</b> and paste this:', 'curl -fsSL __SITE__install.sh | sh', 'orange-linux-x64.deb'],
+    mac: ['macOS', 'Orange-Studio.dmg', 'Open <b>Terminal</b> and paste this:', `curl -fsSL ${SITE}install.sh | sh`, 'Orange.pkg'],
+    win: ['Windows', 'Orange-Studio-Setup.exe', 'Open <b>PowerShell</b> (search for it in the Start menu) and paste this:', `irm ${SITE}install.ps1 | iex`, 'Orange-Setup.exe'],
+    linux: ['Linux', 'Orange-Studio.AppImage', 'Open a <b>terminal</b> and paste this:', `curl -fsSL ${SITE}install.sh | sh`, 'orange-linux-x64.deb'],
   };
   for (const a of document.querySelectorAll('a[data-file]')) a.href = RELEASES + a.dataset.file;
   const pickOS = (os) => {
