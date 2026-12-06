@@ -6,6 +6,10 @@ const VERSION = '__VERSION__';
 const PYODIDE_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 const STORE = 'orange-studio-app-v1';
 const $ = (id) => document.getElementById(id);
+// tools (Team coding, Sprite editor ...) plug in here: see app/src/tools.js
+const hooks = { edit: [], switch: [], runStart: [], runEnd: [], print: [], files: [] };
+const emit = (name, ...args) => { for (const fn of hooks[name]) { try { fn(...args); } catch (e) { console.error(e); } } };
+let beforeRun = null; // a tool can delay or block a run (Team coding: one runner at a time)
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 // ---------------------------------------------------------------- languages
@@ -189,7 +193,7 @@ function accept() {
 
 ta.addEventListener('input', (e) => {
   const f = activeFile();
-  if (f && !isImage(f)) { f.content = ta.value; save(); }
+  if (f && !isImage(f)) { f.content = ta.value; save(); emit('edit', state.lang, f); }
   errLine = 0; paint(); caretPos(); checkSoon();
   if (e.inputType && e.inputType.startsWith('delete')) closePop(); else showPop();
 });
@@ -283,6 +287,7 @@ function showActive({ rebuild = true } = {}) {
   if (rebuild || !document.querySelector('#fileList .file')) renderFiles();
   else document.querySelectorAll('#fileList .file').forEach((row) => row.classList.toggle('active', row.dataset.name === proj().active));
   renderTabs(); paint(); caretPos(); checkProblems();
+  emit('switch', state.lang, f);
 }
 function renderTabs() {
   const box = $('tabs'), p = proj();
@@ -311,7 +316,7 @@ function renderFiles() {
       if (!confirm(`Delete ${f.name}? This can't be undone.`)) return;
       p.files = p.files.filter((x) => x !== f); p.open = p.open.filter((n) => n !== f.name);
       if (p.active === f.name) p.active = p.open[0] || null;
-      showActive(); save();
+      showActive(); save(); emit('files', state.lang, { removed: [f.name] });
     });
     row.append(b, d); box.append(row);
   }
@@ -327,7 +332,7 @@ function startRename(row, f) {
     if (ok && !name) toast('That name is not allowed');
     else if (name && name !== f.name) {
       if (fileByName(name)) toast('A file with that name already exists');
-      else { const p = proj(); p.open = p.open.map((n) => (n === f.name ? name : n)); if (p.active === f.name) p.active = name; f.name = name; save(); }
+      else { const p = proj(); const old = f.name; p.open = p.open.map((n) => (n === f.name ? name : n)); if (p.active === f.name) p.active = name; f.name = name; save(); emit('files', state.lang, { removed: [old], changed: [f] }); }
     }
     showActive();
   };
@@ -342,7 +347,7 @@ function newFile(name, content = '') {
   p.files.push({ name: n, content });
   if (!p.open.includes(n)) p.open.push(n);
   p.active = n;
-  showActive(); save();
+  showActive(); save(); emit('files', state.lang, { changed: [fileByName(n)] });
   return n;
 }
 $('newFile').addEventListener('click', () => {
@@ -364,11 +369,11 @@ $('importInput').addEventListener('change', async (e) => {
       p.files = p.files.filter((f) => f.name !== name);
       p.files.push({ name, kind: 'image', data });
       toast(`Added picture ${name}`);
-      renderFiles(); save();
+      renderFiles(); save(); emit('files', state.lang, { changed: [fileByName(name)] });
     } else {
       const text = await file.text();
       const existing = fileByName(name);
-      if (existing) { existing.content = text; openFile(name); } else newFile(name, text);
+      if (existing) { existing.content = text; openFile(name); showActive(); emit('files', state.lang, { changed: [existing] }); } else newFile(name, text);
     }
   }
   e.target.value = '';
@@ -447,6 +452,7 @@ function term(text, cls) { const d = el('div', cls || '', text); termEl.append(d
 function print(text, level) {
   if (outLines >= MAX_LINES) { if (outLines++ === MAX_LINES) outEl.append(el('div', 'line muted', `Output stopped after ${MAX_LINES} lines.`)); return; }
   outLines++;
+  emit('print', text, level);
   outEl.append(el('div', 'line' + (level === 'warn' ? ' warn' : level === 'error' ? ' err' : level === 'muted' ? ' muted' : ''), text === '' ? '\u00a0' : text));
   const v = $('viewOutput');
   if (v.scrollHeight - v.scrollTop - v.clientHeight < 80) v.scrollTop = v.scrollHeight;
@@ -458,6 +464,7 @@ function richText(parent, str) {
 let lastProblem = null;
 function showCard(x) {
   lastProblem = x;
+  emit('print', `Problem${x.line ? ' on line ' + x.line : ''}: ${String(x.title).replace(/`/g, '')}: ${x.message}`, 'error');
   const card = el('div', 'card');
   card.append(el('div', 'k', (x.kind === 'syntax' ? 'Syntax error' : 'Problem') + (x.line ? ' · line ' + x.line : '')));
   const h = el('h3'); richText(h, x.title); card.append(h);
@@ -577,18 +584,22 @@ const orangeHost = {
 // ---------------------------------------------------------------- running
 let running = false, token = 0, timer = 0, raf = 0, orangeRunner = null, startedAt = 0;
 function setRunning(on) {
+  const was = running;
   running = on;
+  if (was && !on) emit('runEnd');
   $('runLabel').textContent = on ? 'Running…' : 'Run';
   $('stop').disabled = !on;
 }
-function runProgram() {
+async function runProgram() {
   const f = activeFile();
   if (!f || isImage(f)) { toast('Open a code file to run it'); return; }
   stopProgram(true);
+  if (beforeRun && !(await beforeRun())) return;
   outEl.textContent = ''; outLines = 0; lastProblem = null; errLine = 0; paint();
   resetGame(); stopSound();
   term(`> Running ${f.name}…`, 'muted');
   startedAt = performance.now();
+  emit('runStart', state.lang, f);
   if (state.lang === 'orange') runOrange(f); else runPlus(f);
 }
 function finished(msg) {
@@ -909,5 +920,42 @@ function showLearn(which) {
 $('runKey').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ Enter' : 'Ctrl+Enter';
 applyLook(); showActive(); resetGame(); renderChips(); renderChat(); showView('Game');
 term(`Orange Studio ${VERSION}. Press Run (${$('runKey').textContent}) to start.`, 'muted');
+// ---------------------------------------------------------------- the API the tools use
+function filesOf(lang) { return state.projects[lang].files; }
+// put a file's content in (from a teammate, the version history, an import ...); no 'edit' echo
+function setFile(lang, name, fields) {
+  const p = state.projects[lang];
+  let f = p.files.find((x) => x.name === name);
+  if (!f) { f = { name }; p.files.push(f); }
+  delete f.kind; delete f.data; delete f.content;
+  Object.assign(f, fields);
+  if (lang === state.lang && p.active === name && !isImage(f) && ta.value !== f.content) {
+    const a = ta.selectionStart, b = ta.selectionEnd;
+    ta.value = f.content;
+    ta.setSelectionRange(Math.min(a, ta.value.length), Math.min(b, ta.value.length));
+    paint(); checkSoon();
+  }
+  if (lang === state.lang) { renderFiles(); renderTabs(); if (p.active === name && isImage(f)) paint(); }
+  save();
+  return f;
+}
+function removeFile(lang, name) {
+  const p = state.projects[lang];
+  if (!p.files.some((x) => x.name === name)) return;
+  p.files = p.files.filter((x) => x.name !== name);
+  p.open = p.open.filter((n) => n !== name);
+  if (p.active === name) p.active = p.open[0] || null;
+  if (lang === state.lang) showActive();
+  save();
+}
+window.orangeStudioApi = {
+  hooks, state, LANGS, $, el, toast, term, print, save,
+  setBeforeRun: (fn) => { beforeRun = fn; },
+  isRunning: () => running,
+  lang: () => state.lang, setLang, proj, activeFile, filesOf, setFile, removeFile, isImage,
+  newFile: (name, content, lang) => { if (lang && lang !== state.lang) setLang(lang); return newFile(name, content); },
+  openFile, insert, replaceAll, editor: ta, area: $('area'), gotoLine, lineH, showView: (v) => { learnOpen = null; showView(v); },
+  screen, runProgram, stopProgram, refresh: () => showActive(),
+};
 window.orangeStudio = { version: VERSION, state, runProgram, stopProgram, setLang, ask }; // handy for testing
 })();

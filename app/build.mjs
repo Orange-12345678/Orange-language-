@@ -15,7 +15,7 @@ const engine = [
   `const PYGAME_SHIM = ${safe(read('./python/pygame_shim.py'))};`,
   `const ORANGE_PRELUDE = ${safe(read('./python/orange_prelude.py'))};`,
 ].join('\n');
-const app = read('./src/app.js').replace('__VERSION__', version);
+const app = read('./src/app.js').replace('__VERSION__', version) + '\n' + read('./src/tools.js');
 if (/<\/script/i.test(engine + app)) throw new Error('a script contains </script');
 
 const html = read('./src/app.html')
