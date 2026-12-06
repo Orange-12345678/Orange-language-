@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>Orange __VERSION__</title>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <conclusion file="conclusion.html" mime-type="text/html"/>
+  <options customize="never" require-scripts="false" hostArchitectures="x86_64,arm64"/>
+  <domains enable_localSystem="true"/>
+  <choices-outline><line choice="orange"/></choices-outline>
+  <choice id="orange" title="Orange"><pkg-ref id="io.github.orange12345678.orange"/></choice>
+  <pkg-ref id="io.github.orange12345678.orange" version="__VERSION__">orange-component.pkg</pkg-ref>
+</installer-gui-script>

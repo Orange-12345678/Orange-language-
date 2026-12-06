@@ -1,6 +1,6 @@
 {
   "name": "orange",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Orange and Orange+: friendly programming languages, with Orange Studio to write and run them.",
   "type": "module",
   "bin": {

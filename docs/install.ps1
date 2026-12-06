@@ -13,7 +13,7 @@ $bin = Join-Path $env:LOCALAPPDATA 'Orange\bin'
 function Get-OrangeFile($name, $to) {
   Write-Host "Downloading $name ..."
   try { Invoke-WebRequest -UseBasicParsing -Uri "$base/$name" -OutFile $to }
-  catch { throw "Could not download $name (check your internet, or see https://github.com/$repo/releases)" }
+  catch { throw "Could not download $name. Check your internet. If that is fine, the newest Orange release does not have this file yet: see https://github.com/$repo/releases" }
 }
 
 if (-not $env:ORANGE_STUDIO_ONLY) {

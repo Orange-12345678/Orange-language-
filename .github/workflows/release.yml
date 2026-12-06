@@ -5,13 +5,14 @@
 # Publish a release with a tag like v0.6.0 on the Releases page (or push the tag) to build it.
 # "Run workflow" on the Actions tab builds everything without publishing (files are on the run's page).
 #
-# Signing the Mac files with Apple (optional; without it the Mac app is "ad-hoc" signed, see the website):
+# Signing the Mac files with Apple (optional; without it Macs ask people to allow them once, see the website):
 # add these repository secrets (Settings > Secrets and variables > Actions) from a paid Apple Developer account:
 #   MAC_CERTIFICATE           your "Developer ID Application" certificate as a .p12 file, base64-encoded
 #   MAC_CERTIFICATE_PASSWORD  the .p12 file's password
 #   APPLE_ID                  your Apple Account email
 #   APPLE_APP_PASSWORD        an app-specific password from account.apple.com
 #   APPLE_TEAM_ID             your 10-character team ID
+#   MAC_INSTALLER_CERTIFICATE (optional) a "Developer ID Installer" .p12, base64, same password, for Orange.pkg
 name: Build Orange downloads
 
 on:
@@ -83,6 +84,24 @@ jobs:
           chmod +x orange-linux-*
       - name: Check the Linux program
         run: sh scripts/smoke-cli.sh "$PWD/cli-dist/orange-linux-x64"
+      - name: Make the installers you double-click (Windows setup, Linux .deb)
+        run: |
+          set -eux
+          VER=$(node -p "require('./package.json').version")
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+          cp cli-dist/orange-windows-x64.exe installers/windows/orange.exe
+          makensis -V2 -DVERSION="$VER" installers/windows/orange.nsi
+          mv installers/windows/Orange-Setup.exe cli-dist/Orange-Setup.exe
+          for a in x64:amd64 arm64:arm64; do
+            deb=$(sh installers/make-deb.sh "cli-dist/orange-linux-${a%%:*}" "${a##*:}" "$VER" debs)
+            mv "$deb" "cli-dist/orange-linux-${a%%:*}.deb"
+          done
+      - name: Check the Linux package installs
+        run: |
+          sudo dpkg -i cli-dist/orange-linux-x64.deb
+          orange --version && orangeplus --version
+          sudo dpkg -r orange-lang
+          ! command -v orange
       - uses: actions/upload-artifact@v4
         with:
           name: orange-linux-windows
@@ -90,6 +109,9 @@ jobs:
             cli-dist/orange-linux-x64
             cli-dist/orange-linux-arm64
             cli-dist/orange-windows-x64.exe
+            cli-dist/Orange-Setup.exe
+            cli-dist/orange-linux-x64.deb
+            cli-dist/orange-linux-arm64.deb
           if-no-files-found: error
 
   language-mac:
@@ -146,8 +168,42 @@ jobs:
           codesign --verify --verbose orange-macos
       - name: Check the Mac program
         run: sh scripts/smoke-cli.sh "$PWD/cli-dist/orange-macos"
+      - name: Make Orange.pkg (the Mac installer you double-click)
+        env:
+          MAC_INSTALLER_CERTIFICATE: ${{ secrets.MAC_INSTALLER_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -eu
+          VER=$(node -p "require('./package.json').version")
+          if [ -n "$MAC_INSTALLER_CERTIFICATE" ]; then
+            KC="$RUNNER_TEMP/installer.keychain-db"; KP=$(uuidgen)
+            echo "$MAC_INSTALLER_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/installer.p12"
+            security create-keychain -p "$KP" "$KC"
+            security unlock-keychain -p "$KP" "$KC"
+            security import "$RUNNER_TEMP/installer.p12" -P "$MAC_CERTIFICATE_PASSWORD" -A -f pkcs12 -k "$KC"
+            security list-keychain -d user -s "$KC" $(security list-keychain -d user | tr -d '"')
+            export MAC_INSTALLER_IDENTITY=$(security find-identity -v "$KC" | grep "Developer ID Installer" | head -1 | sed 's/.*"\(.*\)"/\1/')
+          fi
+          sh installers/mac/make-pkg.sh cli-dist/orange-macos "$VER" cli-dist
+          if [ -n "$MAC_INSTALLER_CERTIFICATE" ]; then
+            xcrun notarytool submit cli-dist/Orange.pkg --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+            xcrun stapler staple cli-dist/Orange.pkg
+          fi
+      - name: Check Orange.pkg installs
+        run: |
+          sudo installer -pkg cli-dist/Orange.pkg -target /
+          /usr/local/bin/orange --version
+          /usr/local/bin/orangeplus new check && test -f check.orangeplus
       - uses: actions/upload-artifact@v4
-        with: { name: orange-macos, path: cli-dist/orange-macos, if-no-files-found: error }
+        with:
+          name: orange-macos
+          path: |
+            cli-dist/orange-macos
+            cli-dist/Orange.pkg
+          if-no-files-found: error
 
   language-windows-check:
     needs: language
@@ -164,6 +220,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'orange.exe did not start' }
           & sh scripts/smoke-cli.sh ($bin -replace '\\','/')
           if ($LASTEXITCODE -ne 0) { throw 'orange.exe failed its checks' }
+          # the setup wizard, run silently: installs, adds to PATH, and uninstalls cleanly
+          $setup = Start-Process built\Orange-Setup.exe -ArgumentList '/S' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Orange-Setup.exe failed ($($setup.ExitCode))" }
+          $dir = Join-Path $env:LOCALAPPDATA 'Orange'
+          & "$dir\bin\orange.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw 'Orange-Setup.exe did not install orange.exe' }
+          if (-not (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -contains "$dir\bin")) { throw 'Orange-Setup.exe did not add Orange to the PATH' }
+          $un = Start-Process "$dir\Uninstall Orange.exe" -ArgumentList '/S', "_?=$dir" -Wait -PassThru
+          if (Test-Path "$dir\bin\orange.exe") { throw 'the uninstaller left orange.exe behind' }
+          if ((([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -contains "$dir\bin")) { throw 'the uninstaller left Orange on the PATH' }
+          Write-Host 'Orange-Setup.exe installs and uninstalls correctly'
           # try install.ps1 (in Windows PowerShell, like most people use) with the program just built
           New-Item -ItemType Directory -Force rel | Out-Null
           Copy-Item $bin rel\orange-windows-x64.exe
@@ -260,9 +327,6 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --clobber
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "Orange $GITHUB_REF_NAME" --notes "Install Orange (the orange command for Orange and Orange+) with one line:
+          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "Orange $GITHUB_REF_NAME" --notes "**Orange (the language):** Orange.pkg (Mac), Orange-Setup.exe (Windows), orange-linux-x64.deb (Linux). Or one line: curl -fsSL https://orange-12345678.github.io/Orange-language-/install.sh | sh (Mac/Linux), irm https://orange-12345678.github.io/Orange-language-/install.ps1 | iex (Windows PowerShell).
 
-          - Mac and Linux: curl -fsSL https://orange-12345678.github.io/Orange-language-/install.sh | sh
-          - Windows (PowerShell): irm https://orange-12345678.github.io/Orange-language-/install.ps1 | iex
-
-          Orange Studio is the optional app made for Orange. Add --studio to the Mac/Linux command to install it too (no security warning that way). Downloaded from a web browser, a Mac asks you to allow it once: open it, then System Settings > Privacy & Security > Open Anyway."
+          **Orange Studio (optional app):** install it from your browser at https://orange-12345678.github.io/Orange-language-/studio/?install (no security warning), or download Orange-Studio.dmg / Orange-Studio-Setup.exe / Orange-Studio.AppImage. Downloaded apps aren't signed by Apple or Microsoft yet, so your computer asks you to allow them once."

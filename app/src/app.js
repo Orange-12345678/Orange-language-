@@ -983,6 +983,17 @@ function openFromComputer(prog) {
   term(`Opened ${prog.name} from your computer${name !== prog.name ? ` as ${name} (you already had a different ${prog.name} here)` : ''}. Use Save as… to save your changes back to a file.`, 'muted');
 }
 if (window.orangeDesktop && typeof window.orangeDesktop.onOpenFile === 'function') window.orangeDesktop.onOpenFile(openFromComputer);
+// Installed web app: .orange and .orangeplus files opened with Orange Studio (double-click, "Open with")
+if ('launchQueue' in window && window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
+  window.launchQueue.setConsumer(async (params) => {
+    for (const handle of (params && params.files) || []) {
+      try {
+        const file = await handle.getFile();
+        if (file.size <= 2 * 1024 * 1024) openFromComputer({ name: file.name, content: await file.text() });
+      } catch (e) { /* a file we can't read is skipped */ }
+    }
+  });
+}
 if (LAUNCH) {
   $('stSaved').textContent = 'Not saved here: edit the file in your editor';
   term(`Running ${LAUNCH.main} for the orange command. Edit the file in your own editor and run it again, or change it here to try things out.`, 'muted');

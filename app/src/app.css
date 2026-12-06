@@ -273,3 +273,5 @@ body.dark .teamstatus.bad { background: #3d1714; color: #ffc4bd; }
 .spframe span { position: absolute; right: 3px; bottom: 2px; font: 10px var(--mono); color: #14202e; }
 .spbtns { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
 .spbtns .btn2 { padding: 7px 11px; font-size: 13px; }
+.installbtn .i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.installsteps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5; }

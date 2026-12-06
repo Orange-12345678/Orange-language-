@@ -43,7 +43,7 @@ esac
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT INT TERM
-get() { say "Downloading $1 ..."; curl -fL --progress-bar -o "$2" "$BASE/$1" || fail "could not download $1 (check your internet, or see https://github.com/$REPO/releases)"; }
+get() { say "Downloading $1 ..."; curl -fL --progress-bar -o "$2" "$BASE/$1" || fail "could not download $1. Check your internet. If that is fine, the newest Orange release does not have this file yet: see https://github.com/$REPO/releases"; }
 
 if [ "$language" = yes ]; then
   mkdir -p "$BIN"
