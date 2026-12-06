@@ -198,6 +198,16 @@ jobs:
           sudo installer -pkg cli-dist/Orange.pkg -target /
           /usr/local/bin/orange --version
           /usr/local/bin/orangeplus new check && test -f check.orangeplus
+      - name: Check the Mac install command (install.sh), like a person would run it
+        run: |
+          mkdir rel && cp cli-dist/orange-macos rel/
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory rel >/dev/null 2>&1 &
+          sleep 2
+          export HOME="$RUNNER_TEMP/home" && mkdir -p "$HOME"
+          ORANGE_DOWNLOAD=http://127.0.0.1:8765 sh website/install.sh
+          grep -q ".orange/bin" "$HOME/.zshrc"
+          zsh -i -c 'cd "$RUNNER_TEMP" && orange new hi && orange hi.orange' | grep -q "Hello from Orange!"
+          echo "install.sh works on a Mac"
       - uses: actions/upload-artifact@v4
         with:
           name: orange-macos

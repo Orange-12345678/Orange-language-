@@ -35,6 +35,10 @@ h1{margin:0 0 18px;font-size:clamp(40px,6vw,60px);line-height:1.02;font-weight:8
 .seg{display:inline-flex;padding:4px;border-radius:12px;background:#1b2836;margin-bottom:16px;flex-wrap:wrap}
 .seg button{border:0;border-radius:9px;padding:9px 16px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:transparent;color:#b9c6d3}
 .seg button[aria-pressed=true]{background:#f26a1b;color:#fff}
+.macsteps{margin:4px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:14px;font-size:17px;line-height:1.55;color:#d7e0e9;max-width:640px}
+.macsteps b{color:#fff}
+kbd{font:600 13px 'DM Mono',monospace;background:#22344a;border:1px solid #2f4560;border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#fff}
+.light kbd{background:#eef1f5;border-color:#d5dce5;color:#14202e}
 .big{display:inline-flex;align-items:center;gap:12px;background:#f26a1b;color:#fff!important;text-decoration:none;font-weight:800;font-size:18px;padding:16px 26px;border-radius:14px}
 .big:hover{background:#e05d10}
 .small{margin:14px 0 0;font:13px 'DM Mono',monospace;color:#8a9bad}
@@ -101,15 +105,26 @@ footer .wrap{padding-top:32px;padding-bottom:32px;display:flex;flex-wrap:wrap;ga
 <div class="seg" role="group" aria-label="Choose your computer">
 <button type="button" data-os="mac" aria-pressed="true">macOS</button><button type="button" data-os="win" aria-pressed="false">Windows</button><button type="button" data-os="linux" aria-pressed="false">Linux</button>
 </div>
-<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
-<a class="big" id="bigDownload" href="#download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Download Orange for <span id="osName2">macOS</span></span></a>
+<div id="macSteps">
+<ol class="macsteps">
+<li>Open <b>Terminal</b>: press <kbd>⌘</kbd> + <kbd>Space</kbd>, type <b>Terminal</b>, and press <kbd>Return</kbd>.</li>
+<li>Copy this line, paste it into Terminal (<kbd>⌘</kbd> + <kbd>V</kbd>) and press <kbd>Return</kbd>:
+<div class="cmd" style="margin-top:10px"><code id="macCmd">curl -fsSL __SITE__install.sh | sh</code><button type="button" class="copybtn" data-copy="macCmd">Copy</button></div></li>
+<li>Close Terminal, open it again, and start coding: <code class="inline" style="background:#1b2836;color:#e6edf4">orange new hello</code> then <code class="inline" style="background:#1b2836;color:#e6edf4">orange hello.orange</code></li>
+</ol>
+<p class="small">Installs Orange and Orange+ in a few seconds, with no security warning · Version <span class="version">0.7.0</span> · <a href="#download">Other ways to download</a></p>
 </div>
-<p class="small"><span id="langFile">Orange.pkg</span> · Version <span class="version">0.7.0</span> · Orange and Orange+ · No Node.js needed</p>
-<p class="howto" style="margin-top:22px">Open the file and follow the steps. Then write code in any text editor (Notepad, TextEdit, VS Code) and run it with <code class="inline" style="background:#1b2836;color:#e6edf4">orange hello.orange</code>. Games open in a window.</p>
+<div id="otherSteps">
+<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+<a class="big" id="bigDownload" href="#download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Download Orange for <span id="osName2">Windows</span></span></a>
+</div>
+<p class="small"><span id="langFile">Orange-Setup.exe</span> · Version <span class="version">0.7.0</span> · Orange and Orange+ · No Node.js needed</p>
+<p class="howto" style="margin-top:22px">Open the file and follow the steps. Then write code in any text editor (Notepad, VS Code) and run it with <code class="inline" style="background:#1b2836;color:#e6edf4">orange hello.orange</code>. Games open in a window.</p>
 <details class="howto" style="margin-top:14px"><summary style="cursor:pointer;color:#ff9a55;font-weight:700">Or install with one command</summary>
-<p class="howto" id="howto">Open <b>Terminal</b> and paste this:</p>
-<div class="cmd" style="margin-top:10px"><code id="installCmd">curl -fsSL __SITE__install.sh | sh</code><button type="button" id="copyCmd">Copy</button></div>
+<p class="howto" id="howto">Open <b>PowerShell</b> and paste this:</p>
+<div class="cmd" style="margin-top:10px"><code id="installCmd">irm __SITE__install.ps1 | iex</code><button type="button" class="copybtn" data-copy="installCmd">Copy</button></div>
 </details>
+</div>
 </div>
 <div class="codecard" style="flex:1 1 420px;min-width:0">
 <div class="bar"><span style="width:10px;height:10px;border-radius:50%;background:#f26a1b"></span>game.orange</div>
@@ -179,7 +194,7 @@ x = 40
 <table>
 <thead><tr><th scope="col">Download</th><th scope="col">Computer</th><th scope="col">File</th><th scope="col"><span class="sr">Link</span></th></tr></thead>
 <tbody>
-<tr data-os="mac"><td>Orange</td><td>macOS (Apple silicon and Intel)</td><td class="mono" style="font-size:13px">Orange.pkg</td><td style="text-align:right"><a data-file="Orange.pkg" href="#">Download</a></td></tr>
+<tr data-os="mac"><td>Orange <small>(installer; your Mac asks you to allow it, see below)</small></td><td>macOS (Apple silicon and Intel)</td><td class="mono" style="font-size:13px">Orange.pkg</td><td style="text-align:right"><a data-file="Orange.pkg" href="#">Download</a></td></tr>
 <tr data-os="win"><td>Orange</td><td>Windows 10 and 11</td><td class="mono" style="font-size:13px">Orange-Setup.exe</td><td style="text-align:right"><a data-file="Orange-Setup.exe" href="#">Download</a></td></tr>
 <tr data-os="linux"><td>Orange</td><td>Linux: Ubuntu, Debian, Mint… (x64, ARM)</td><td class="mono" style="font-size:13px">orange-linux-x64.deb</td><td style="text-align:right"><a data-file="orange-linux-x64.deb" href="#">x64</a> · <a data-file="orange-linux-arm64.deb" href="#">ARM</a></td></tr>
 <tr><td>Just the orange program</td><td>For other Linux computers, or to put it somewhere yourself</td><td class="mono" style="font-size:13px">orange-macos · orange-windows-x64.exe · orange-linux-x64</td><td style="text-align:right"><a data-file="orange-macos" href="#">Mac</a> · <a data-file="orange-windows-x64.exe" href="#">Win</a> · <a data-file="orange-linux-x64" href="#">Linux</a></td></tr>
@@ -187,8 +202,8 @@ x = 40
 </tbody>
 </table>
 </div>
-<div class="note" id="macnote"><b>Mac says a file “can't be opened” or “Apple could not verify” it?</b> Orange isn't notarized by Apple yet (that needs a paid Apple developer account), so the first time, a Mac blocks files downloaded in a web browser. To allow it: click <b>Done</b>, open <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>, then enter your password. You only do this once.
-<br>No warning at all: install with Terminal instead: <code class="inline">curl -fsSL __SITE__install.sh | sh</code></div>
+<div class="note" id="macnote"><b>The easy way on a Mac: use the Terminal steps at the <a href="#top">top of this page</a>.</b> They install Orange with no warning.
+<br><br><b>Using Orange.pkg instead?</b> Orange isn't certified by Apple yet (that costs money every year), so the first time, your Mac says it “can't verify” Orange. Click <b>Done</b> (not Move to Trash). Then open <b>System Settings → Privacy &amp; Security</b>, scroll down to “Orange.pkg was blocked”, click <b>Open Anyway</b>, and enter your Mac password. Then the installer opens. You only do this once.</div>
 <p class="note"><b>Windows</b> may say “Windows protected your PC”: click <b>More info</b>, then <b>Run anyway</b>. Installing with PowerShell instead has no warning: <code class="inline">irm __SITE__install.ps1 | iex</code>. <b>Linux:</b> double-click the .deb to open it in your software installer, or run <code class="inline">sudo apt install ./orange-linux-x64.deb</code>.<br>All versions are on the <a href="https://github.com/Orange-12345678/Orange-language-/releases">releases page</a>.</p>
 </section>
 
@@ -229,16 +244,17 @@ x = 40
     document.getElementById('bigDownload').href = RELEASES + lang;
     document.getElementById('howto').innerHTML = how;
     document.getElementById('installCmd').textContent = cmd;
+    document.getElementById('macSteps').hidden = os !== 'mac';
+    document.getElementById('otherSteps').hidden = os === 'mac';
     document.getElementById('macnote').hidden = os !== 'mac';
     for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', String(b.dataset.os === os));
     for (const tr of document.querySelectorAll('tr[data-os]')) tr.classList.toggle('mine', tr.dataset.os === os);
   };
   for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => pickOS(b.dataset.os));
-  const copy = document.getElementById('copyCmd');
-  copy.addEventListener('click', async () => {
-    const text = document.getElementById('installCmd').textContent;
-    try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied!'; }
-    catch (e) { const r = document.createRange(); r.selectNodeContents(document.getElementById('installCmd')); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Press Ctrl+C'; }
+  for (const copy of document.querySelectorAll('.copybtn')) copy.addEventListener('click', async () => {
+    const code = document.getElementById(copy.dataset.copy);
+    try { await navigator.clipboard.writeText(code.textContent); copy.textContent = 'Copied!'; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(code); getSelection().removeAllRanges(); getSelection().addRange(r); copy.textContent = 'Press ⌘C'; }
     setTimeout(() => { copy.textContent = 'Copy'; }, 1800);
   });
   // start with the visitor's own computer
