@@ -2,9 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { orangeToPython } from '../src/pyorange.js';
-import '../studio/extract-shim.mjs';
 
-const studio = new URL('../studio', import.meta.url).pathname;
+const studio = new URL('../app/python', import.meta.url).pathname;
 const harness = new URL('./py_harness.py', import.meta.url).pathname;
 
 // Translate, then run with real Python the way the studio does (wait() -> await orangeWait()).
@@ -193,4 +192,21 @@ test('class bodies keep normal Python rules', () => {
   const r = py('class A:\n    x = 5\n    y = x\n    for k in range(2):\n        pass\nprint(A.y)\nprint([i * 2 for i in range(3)])');
   assert.equal(r.err, undefined, r.code);
   assert.deepEqual(r.out, ['5', '[0, 2, 4]']);
+});
+
+test('the orangeplus command runs a program and its imports with Python', async () => {
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(tmpdir() + '/op-');
+  writeFileSync(dir + '/main.orangeplus', 'from helper import twice\nname = input("Name? ")\neach i in range(2)\n    Write("Hi", name, twice(i))\nend\n');
+  writeFileSync(dir + '/helper.orangeplus', 'function twice(n)\n    return n * 2\nend\n');
+  const r = spawnSync('node', [new URL('../src/cli-plus.js', import.meta.url).pathname, 'run', dir + '/main.orangeplus'], { input: 'Ada\n', encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, 'Name? Hi Ada 0\nHi Ada 2\n');
+  const bad = spawnSync('node', [new URL('../src/cli-plus.js', import.meta.url).pathname, 'run', dir + '/helper.orangeplus'], { encoding: 'utf8' });
+  assert.equal(bad.status, 0);
+  writeFileSync(dir + '/broken.orangeplus', 'repeat(2)\n    Write(1)\n');
+  const broken = spawnSync('node', [new URL('../src/cli-plus.js', import.meta.url).pathname, 'run', dir + '/broken.orangeplus'], { encoding: 'utf8' });
+  assert.equal(broken.status, 2);
+  assert.match(broken.stderr, /line 1: This repeat has no end/);
 });

@@ -4,13 +4,13 @@ Welcome! You can build on Orange without installing anything except Node.js (ver
 
 ## 1. Just try it
 
-Open `orange-playground.html` (or `playground/index.html`) in any browser. Left is your code, right is the output. No internet or install needed (it uses fallback fonts offline).
+Run `npm run build` and open `docs/studio/index.html` in any browser (or use the website). Left is your code, right is the output. Orange works offline; Orange+ downloads Python the first time you press Run.
 
 ## 2. Change the language
 
 ```
 npm test           # runs every test; they should all pass
-npm run build      # rebuilds the playground and studio/Orange_Studio.html
+npm run build      # rebuilds Orange Studio (app/dist) and the website (docs/)
 npm run dev        # rebuilds automatically every time you save a file
 npm run run -- examples/hello.orange   # runs a program in the terminal
 ```
@@ -19,22 +19,23 @@ Edit files in `src/`, run `npm run build`, then refresh the browser. Everything 
 
 Read `README.md` first: it has a map of what each file does. The most common job is adding a keyword, and README has a 4-step recipe for it. Because `docs.js` is checked by the tests, you cannot forget to document a new keyword.
 
-## The studio file
+## Orange Studio (the app)
 
-`studio/Orange_Studio.html` is built from `studio/studio-base.html`. To change the studio itself
-(Team, sprite editor, pygame layer...), edit `studio-base.html`; for Orange keywords on the Python side,
-edit `src/pyorange.js` (the translator) and `studio/prelude.py` (the Python helpers). If you edit the built
-file directly, copy your change into `studio-base.html` too, or the next build will undo it.
+The app's source is in `app/src/`: `app.html` (layout), `app.css` (look), `app.js` (what it does).
+The Python side of Orange+ is in `app/python/` (`orange_prelude.py` = the Orange keywords in Python,
+`pygame_shim.py` = pygame-style games). The translator from Orange keywords to Python is `src/pyorange.js`.
+`npm run build` bundles it all into one page; the desktop app in `desktop/` shows that page.
 
 ## Putting it online
 
-The website is published from this repository by GitHub Pages, from the `docs/` folder
+The website is published by GitHub Pages from the `docs/` folder
 (Settings > Pages > Deploy from a branch > `main` / `/docs`).
 
-1. Change the source: `src/` (the language), `playground/` (the Orange side), `studio/` (the studio and
-   the Python side).
-2. Run `npm test`, then `npm run build`. The build writes the website (Orange Studio) into `docs/index.html`.
+1. Change the source: `src/` (the languages), `app/` (Orange Studio), `website/` (the download page).
+2. Run `npm test`, then `npm run build`. The build writes the website into `docs/`.
 3. Commit and push, including `docs/`. The live site updates a minute or two later.
+
+The downloadable apps are built by GitHub when a version tag is pushed: see "Making a new release" in README.md.
 
 ## 3. Good habits
 

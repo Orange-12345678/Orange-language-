@@ -1,10 +1,12 @@
 # Orange
 
-**Try it online:** https://orange-12345678.github.io/Orange-language-/ (Orange Studio: Orange and Python in one page)
+**Website:** https://orange-12345678.github.io/Orange-language-/ (download Orange Studio, or try it in your browser)
 
+Two friendly programming languages and an app to write them in:
 
-Orange is a small programming language made in JavaScript. It is meant to be simple to read:
-`end` closes every block (except items, which stop by themselves), `claim` / `reason` is if / else, and `Write(...)` shows a message.
+- **Orange**: the simple language. `end` closes every block (except items), `claim` / `reason` is if / else, and `Write(...)` shows a message. Files end in `.orange`.
+- **Orange+**: every Orange keyword plus all of Python. Files end in `.orangeplus`.
+- **Orange Studio**: the app (Mac, Windows, Linux, and a web version) where both run.
 
 ```orange
 function double(n)
@@ -15,13 +17,32 @@ Write(double(4))
 
 ## Try it
 
-- **Playground:** open `playground/index.html` in a browser (left = code, right = output).
-  It has Learn lessons, keyword suggestions, plain-English error help and an "Ask Orange" AI helper.
-- **Command line (needs Node 20+):** `npm run run -- examples/hello.orange`
+- **In the browser:** the website's "Try it in your browser", or open `docs/studio/index.html` after building.
+- **Command line (Node 20+):** `npm run run -- examples/hello.orange`
+- **Orange+ on the command line (Node 20+ and Python 3):** `npm run run-plus -- my-program.orangeplus`
 - **Tests:** `npm test`
-- **Rebuild the playground after changing anything in `src/`:** `npm run build` (or `npm run dev` to rebuild on every save)
-- **Orange Studio (Orange + Python in one page):** `npm run build`, then open `studio/Orange_Studio.html`.
+- **Build everything (app page and website):** `npm run build`
 - **Working with a friend?** Read `CONTRIBUTING.md`.
+
+## The parts
+
+| Folder | What it is |
+| --- | --- |
+| `src/` | The Orange language itself, the Orange+ translator, help, lessons and Ask Orange (details below). |
+| `app/` | **Orange Studio**. `src/` has its layout (`app.html`), look (`app.css`) and logic (`app.js`); `python/` has the Python side of Orange+ (keywords, the pygame-style game layer, and the terminal runner). `node app/build.mjs` makes one page: `app/dist/index.html`. |
+| `desktop/` | The desktop app: a window that shows Orange Studio, with Python included so it works offline (Electron). |
+| `website/` | The download page. `node website/build.mjs` writes the website into `docs/`. |
+| `docs/` | The published website (built, don't edit by hand). GitHub Pages serves it. |
+| `.github/workflows/release.yml` | Builds the Mac, Windows and Linux apps and the language zips on GitHub, and publishes them as a release. |
+| `playground/` | The original one-page Orange playground (its editor helpers are reused by the app). |
+| `examples/`, `test/` | Example programs and the tests. |
+
+## Making a new release (the downloads)
+
+1. Change the version in `package.json` and `desktop/package.json` (for example `0.6.0`).
+2. Run `npm test` and `npm run build`, then commit and push.
+3. Push a tag: `git tag v0.6.0` then `git push origin v0.6.0`.
+4. GitHub builds the apps (about 15 minutes; watch the **Actions** tab) and publishes them on the **Releases** page. The website's download buttons always point to the newest release.
 
 ## How a program runs
 
@@ -45,9 +66,8 @@ your code ──► lexer ──► parser ──► interpreter ──► outpu
 | `src/lessons.js` | The 10 Learn lessons (each is tested to really run). |
 | `src/index.js` | Public API: `run`, `start`, `runAsync`. |
 | `src/cli.js` | The command line runner. |
-| `src/pyorange.js` | Orange Python: turns Orange keywords into Python for the studio's Python side, keeping line numbers the same. |
-| `studio/` | Orange Studio. `studio-base.html` is the team's studio page; `build-studio.mjs` adds the latest playground, the translator (`src/pyorange.js`), the Python helpers (`studio/prelude.py`) and the layout, and writes `Orange_Studio.html`. |
-| `playground/` | The browser app. `build.js` bundles everything into one `index.html`. |
+| `src/pyorange.js` | Orange+: turns Orange keywords into Python, keeping line numbers the same. |
+| `src/cli-plus.js` | The Orange+ command line runner (uses `app/python/cli_runner.py`). |
 | `examples/` | Example programs. A `.out` file next to one is the exact output it must print. |
 
 The interpreter never touches the screen itself. It talks to a **host** (`opts.host`): the playground

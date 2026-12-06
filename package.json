@@ -1,17 +1,17 @@
 {
   "name": "orange",
   "version": "0.5.0",
-  "description": "Orange: a small, friendly programming language made in JavaScript, with a browser playground.",
+  "description": "Orange and Orange+: friendly programming languages, with Orange Studio to write and run them.",
   "type": "module",
   "bin": {
-    "orange": "src/cli.js"
+    "orange": "src/cli.js",
+    "orangeplus": "src/cli-plus.js"
   },
   "scripts": {
     "test": "node --test",
-    "build": "node playground/build.js && node studio/extract-shim.mjs && node studio/build-studio.mjs && node studio/build-site.mjs",
-    "dev": "node --watch-path=src --watch-path=playground/template.html --watch-path=playground/pure.js --watch-path=playground/build.js playground/build.js",
+    "build": "node playground/build.js && node app/build.mjs && node website/build.mjs",
     "run": "node src/cli.js run",
-    "build:studio": "node studio/extract-shim.mjs && node studio/build-studio.mjs"
+    "run-plus": "node src/cli-plus.js run"
   },
   "engines": {
     "node": ">=20"

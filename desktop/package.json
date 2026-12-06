@@ -1,0 +1,28 @@
+{
+  "name": "orange-studio",
+  "productName": "Orange Studio",
+  "version": "0.5.0",
+  "description": "Write and run Orange and Orange+ code.",
+  "author": "The Orange team",
+  "license": "MIT",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.orange12345678.orangestudio",
+    "productName": "Orange Studio",
+    "files": ["main.js", "preload.js", "app/**/*", "package.json"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "category": "public.app-category.developer-tools", "artifactName": "Orange-Studio.${ext}", "identity": null },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "Orange-Studio-Setup.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true },
+    "linux": { "target": [{ "target": "AppImage", "arch": ["x64"] }], "category": "Development", "artifactName": "Orange-Studio.${ext}" }
+  }
+}

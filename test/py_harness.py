@@ -36,8 +36,8 @@ js.orangeSound = rec("sound")
 js.orangeWarn = lambda t: print("WARN:" + t)
 sys.modules["js"] = js
 g = {"__name__": "__main__"}
-shim = open(sys.argv[1] + "/.shim-extract.py").read()
-prelude = open(sys.argv[1] + "/prelude.py").read()
+shim = open(sys.argv[1] + "/pygame_shim.py").read()
+prelude = open(sys.argv[1] + "/orange_prelude.py").read()
 async def orangeWait(s): calls.append(["wait", s])
 async def orangeInput(p=""): calls.append(["input", p]); return "Ada"
 class FakeWindow:

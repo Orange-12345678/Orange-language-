@@ -1,0 +1,94 @@
+# Builds the Orange downloads on GitHub's computers:
+#   Orange Studio for macOS (.dmg), Windows (.exe) and Linux (.AppImage), plus orange.zip and orange-plus.zip.
+# Push a tag like v0.5.0 to publish them as a GitHub Release (the website links to the latest one).
+# "Run workflow" on the Actions tab builds them without publishing (download them from the run's page).
+name: Build Orange downloads
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYODIDE_VERSION: '0.27.7'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm test
+      - run: npm run build
+      - name: Make the language-only downloads
+        run: node scripts/pack-languages.mjs out
+      - uses: actions/upload-artifact@v4
+        with: { name: languages, path: out/* }
+
+  desktop:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: --mac
+          - os: windows-latest
+            target: --win
+          - os: ubuntu-latest
+            target: --linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build the Orange Studio page
+        run: node playground/build.js && node app/build.mjs
+      - name: Put the page and Python (Pyodide) into the app
+        shell: bash
+        run: |
+          mkdir -p desktop/app
+          cp app/dist/index.html desktop/app/index.html
+          curl -fsSL -o pyodide.tar.bz2 "https://github.com/pyodide/pyodide/releases/download/${PYODIDE_VERSION}/pyodide-core-${PYODIDE_VERSION}.tar.bz2"
+          tar -xjf pyodide.tar.bz2 -C desktop/app
+          test -f desktop/app/pyodide/pyodide.js
+      - name: Build the installer
+        working-directory: desktop
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder ${{ matrix.target }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-${{ matrix.os }}
+          path: |
+            desktop/dist/Orange-Studio.dmg
+            desktop/dist/Orange-Studio-Setup.exe
+            desktop/dist/Orange-Studio.AppImage
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la files
+          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "Orange $GITHUB_REF_NAME" --notes "Orange Studio for macOS, Windows and Linux, with Orange and Orange+ built in.
+
+          First time opening it: the app isn't signed yet. On a Mac, right-click Orange Studio and choose Open. On Windows, click More info, then Run anyway. On Linux, run chmod +x Orange-Studio.AppImage, then open it.
+
+          orange.zip and orange-plus.zip are the languages on their own, for the terminal (they need Node.js 20+, and Orange+ also needs Python 3)."
