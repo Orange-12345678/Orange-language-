@@ -785,6 +785,7 @@ class Parser {
     return `\`${tok.value}\``;
   }
   expectSym(v, why) {
+    if (!this.isSym(v) && v === ')' && this.isSym('=')) this.fail('to check if two things are the same, use == (two equals signs), like `repeat(x == 3)`. One = puts a value into a variable.');
     if (!this.isSym(v)) this.fail(`expected \`${v}\` ${why}, but found ${this.describe(this.cur)}`);
     return this.next();
   }
@@ -793,6 +794,7 @@ class Parser {
     if (this.cur.type === 'NEWLINE') { this.next(); return; }
     if (this.cur.type === 'EOF') return;
     if (this.inImportant > 0 && this.isSym(')')) return;
+    if (this.isSym('=')) this.fail('to check if two things are the same, use == (two equals signs), like `claim points == 100`. One = puts a value into a variable.');
     this.fail(`expected the end of the line, but found ${this.describe(this.cur)} (put each command on its own line)`);
   }
   name(what) {
@@ -882,6 +884,10 @@ class Parser {
           this.endOfLine();
           return { type: 'Assign', name: tok.value, value, line: tok.line };
         }
+    }
+    // `score = 100`: the name is one of Orange's own words
+    if (tok.type !== 'IDENT' && /^[A-Za-z_]\w*$/.test(String(tok.value)) && this.peekAt(1).type === 'SYMBOL' && this.peekAt(1).value === '=') {
+      this.fail(`\`${tok.value}\` is already an Orange word, so it can't be a variable name. Pick another name, like \`my_${String(tok.value).toLowerCase()}\` or \`points\``, tok);
     }
     const expr = this.expression();
     if (this.isSym('=')) {

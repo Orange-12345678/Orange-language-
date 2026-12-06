@@ -71,3 +71,12 @@ test('Orange+ runs with Python, and games open in a window', { skip: (!hasPython
   writeFileSync(join(dir, 'pg.orangeplus'), 'import pygame\nscreen = pygame.display.set_mode((100, 100))\n');
   assert.match(run(['pg.orangeplus']).stdout, /window: .*pg\.orangeplus\.html/);
 });
+
+test('friendly messages for common beginner mistakes', () => {
+  const msg = (code) => { writeFileSync(join(dir, 'oops.orange'), code); return run(['oops.orange']).stderr; };
+  assert.match(msg('score = 100\n'), /`score` is already an Orange word, so it can't be a variable name/);
+  assert.match(msg('points = 1\nclaim points = 100\n  Write("yes")\nend\n'), /use == \(two equals signs\)/);
+  assert.match(msg('x = 1\nrepeat(x = 3)\n  Write(x)\nend\n'), /use == \(two equals signs\)/);
+  assert.match(msg('write("hi")\n'), /did you mean the keyword `Write`/);
+  assert.match(msg('points = 1\nclaim points == 1\n  Write("yes")\n'), /missing `end` for the claim/);
+});
