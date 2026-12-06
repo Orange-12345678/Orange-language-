@@ -1,6 +1,6 @@
 # Orange
 
-**Website:** https://orange-12345678.github.io/Orange-language-/
+**Website:** https://orange-12345678.github.io/Orange-language-/ (downloads and free lessons)
 
 **Install** (puts the `orange` command on your computer; no Node.js needed):
 
@@ -13,7 +13,7 @@ Two friendly programming languages and an app to write them in:
 
 - **Orange**: the simple language. `end` closes every block (except items), `claim` / `reason` is if / else, and `Write(...)` shows a message. Files end in `.orange`.
 - **Orange+**: every Orange keyword plus all of Python. Files end in `.orangeplus`.
-- **Orange Studio** (optional): an app made for both languages (Mac, Windows, Linux, and a web version), with lessons, help as you type, team coding and more. Double-clicking a `.orange` file opens it there.
+- **Orange Studio** is set aside for now (its code is still in `app/` and `desktop/`). It will come back later for making games.
 
 ```orange
 function double(n)

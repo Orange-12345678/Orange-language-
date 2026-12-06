@@ -1,9 +1,6 @@
 #!/bin/sh
 # Installs Orange: the `orange` command (Orange and Orange+), for macOS and Linux.
 #   curl -fsSL https://<the Orange website>/install.sh | sh
-# Also install Orange Studio (the optional app):
-#   curl -fsSL https://<the Orange website>/install.sh | sh -s -- --studio
-# Only Orange Studio:  ... | sh -s -- --studio-only
 #
 # Files downloaded with curl aren't marked as "from the internet", so macOS opens them without
 # the "can't be opened" warning that a web-browser download gets.
@@ -14,14 +11,8 @@ BASE="${ORANGE_DOWNLOAD:-https://github.com/$REPO/releases/latest/download}"
 HOME_DIR="${ORANGE_HOME:-$HOME/.orange}"
 BIN="$HOME_DIR/bin"
 
-language=yes
-studio=no
 for arg in "$@"; do
-  case "$arg" in
-    --studio) studio=yes ;;
-    --studio-only) studio=yes; language=no ;;
-    *) echo "Unknown option: $arg (use --studio or --studio-only)"; exit 64 ;;
-  esac
+  echo "Unknown option: $arg"; exit 64
 done
 
 say() { printf '%s\n' "$*"; }
@@ -45,8 +36,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT INT TERM
 get() { say "Downloading $1 ..."; curl -fL --progress-bar -o "$2" "$BASE/$1" || fail "could not download $1. Check your internet. If that is fine, the newest Orange release does not have this file yet: see https://github.com/$REPO/releases"; }
 
-if [ "$language" = yes ]; then
-  mkdir -p "$BIN"
+mkdir -p "$BIN"
+if true; then
   get "$program" "$tmp/orange"
   chmod +x "$tmp/orange"
   "$tmp/orange" --version >/dev/null 2>&1 || fail "the downloaded orange program didn't start"
@@ -76,38 +67,7 @@ if [ "$language" = yes ]; then
   say "$("$BIN/orange" --version) is installed in $BIN"
 fi
 
-if [ "$studio" = yes ]; then
-  if [ "$os" = Darwin ]; then
-    get Orange-Studio.dmg "$tmp/Orange-Studio.dmg"
-    mkdir "$tmp/mnt"
-    hdiutil attach -nobrowse -quiet -mountpoint "$tmp/mnt" "$tmp/Orange-Studio.dmg" || fail "could not open Orange-Studio.dmg"
-    apps=/Applications
-    [ -w "$apps" ] || { apps="$HOME/Applications"; mkdir -p "$apps"; }
-    rm -rf "$apps/Orange Studio.app"
-    cp -R "$tmp/mnt/Orange Studio.app" "$apps/" || { hdiutil detach -quiet "$tmp/mnt"; fail "could not copy Orange Studio into $apps"; }
-    hdiutil detach -quiet "$tmp/mnt" || true
-    xattr -dr com.apple.quarantine "$apps/Orange Studio.app" 2>/dev/null || true
-    say "Orange Studio is installed in $apps. Open it from Launchpad or Spotlight."
-  else
-    mkdir -p "$BIN"
-    get Orange-Studio.AppImage "$tmp/orange-studio"
-    chmod +x "$tmp/orange-studio"
-    mv -f "$tmp/orange-studio" "$BIN/orange-studio"
-    mkdir -p "$HOME/.local/share/applications"
-    cat > "$HOME/.local/share/applications/orange-studio.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=Orange Studio
-Comment=Write and run Orange and Orange+ code
-Exec="$BIN/orange-studio" %f
-Terminal=false
-Categories=Development;
-DESKTOP
-    say "Orange Studio is installed. Open it from your apps menu, or run orange-studio."
-  fi
-fi
-
-if [ "$language" = yes ]; then
+if true; then
   say ""
   say "Try it (in a NEW terminal window):"
   say "  orange new hello"
