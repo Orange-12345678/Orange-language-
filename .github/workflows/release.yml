@@ -85,6 +85,11 @@ jobs:
           chmod +x orange-linux-*
       - name: Check the Linux program
         run: sh scripts/smoke-cli.sh "$PWD/cli-dist/orange-linux-x64"
+      - name: Build the VS Code extension (orange.vsix)
+        run: |
+          node scripts/build-vscode.mjs
+          python3 -m zipfile -t vscode-dist/orange.vsix
+          cp vscode-dist/orange.vsix cli-dist/orange.vsix
       - name: Make the installers you double-click (Windows setup, Linux .deb)
         run: |
           set -eux
@@ -113,6 +118,7 @@ jobs:
             cli-dist/Orange-Setup.exe
             cli-dist/orange-linux-x64.deb
             cli-dist/orange-linux-arm64.deb
+            cli-dist/orange.vsix
           if-no-files-found: error
 
   language-mac:

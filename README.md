@@ -38,6 +38,7 @@ Write(double(4))
 | `src/` | The Orange language itself, the Orange+ translator, help, lessons and Ask Orange (details below). `orange-cli.js` is the `orange` command. |
 | `app/` | **Orange Studio**. `src/` has its layout (`app.html`), look (`app.css`) and logic (`app.js`); `python/` has the Python side of Orange+ (keywords, the pygame-style game layer, and the terminal runner). `node app/build.mjs` makes one page: `app/dist/index.html`. |
 | `desktop/` | The desktop app: a window that shows Orange Studio, with Python included so it works offline (Electron). |
+| `vscode/` | The Orange extension for VS Code (colours, hover help, suggestions, Run button). `node scripts/build-vscode.mjs` makes `vscode-dist/orange.vsix`. |
 | `website/` | The download page and the install scripts (`install.sh`, `install.ps1`). `node website/build.mjs` writes the website into `docs/`. |
 | `docs/` | The published website (built, don't edit by hand). GitHub Pages serves it. |
 | `.github/workflows/release.yml` | Builds the `orange` program and Orange Studio for Mac, Windows and Linux on GitHub, tests them, signs the Mac files, and publishes them as a release. |

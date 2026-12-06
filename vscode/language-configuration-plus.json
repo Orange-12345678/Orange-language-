@@ -1,0 +1,19 @@
+{
+  "comments": { "lineComment": "#" },
+  "brackets": [["(", ")"], ["[", "]"], ["{", "}"]],
+  "autoClosingPairs": [
+    { "open": "(", "close": ")" },
+    { "open": "[", "close": "]" },
+    { "open": "{", "close": "}" },
+    { "open": "\"", "close": "\"", "notIn": ["string", "comment"] },
+    { "open": "'", "close": "'", "notIn": ["string", "comment"] }
+  ],
+  "surroundingPairs": [["(", ")"], ["[", "]"], ["{", "}"], ["\"", "\""], ["'", "'"]],
+  "onEnterRules": [
+    { "beforeText": "^\\s*(?:def|class|for|if|elif|else|while|try|with|finally|except|async)\\b.*:\\s*$", "action": { "indent": "indent" } }
+  ],
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*((function|repeat|each|claim|reason|forever|when|item)\\b(?!.*:\\s*$)|.*:\\s*$)",
+    "decreaseIndentPattern": "^\\s*(end\\b|reason\\b|elif\\b|else\\b|except\\b|finally\\b)"
+  }
+}

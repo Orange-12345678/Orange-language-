@@ -1,0 +1,50 @@
+{
+  "name": "orange",
+  "displayName": "Orange",
+  "description": "Orange and Orange+ for VS Code: colours, help when you hover, suggestions, and a Run button.",
+  "version": "__VERSION__",
+  "publisher": "orange-lang",
+  "license": "MIT",
+  "icon": "icon.png",
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Programming Languages", "Snippets"],
+  "keywords": ["orange", "orangeplus", "beginner", "education"],
+  "repository": { "type": "git", "url": "https://github.com/Orange-12345678/Orange-language-" },
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      { "id": "orange", "aliases": ["Orange"], "extensions": [".orange"], "configuration": "./language-configuration.json", "icon": { "light": "./icon.png", "dark": "./icon.png" } },
+      { "id": "orangeplus", "aliases": ["Orange+", "orangeplus"], "extensions": [".orangeplus"], "configuration": "./language-configuration-plus.json", "icon": { "light": "./icon.png", "dark": "./icon.png" } }
+    ],
+    "grammars": [
+      { "language": "orange", "scopeName": "source.orange", "path": "./syntaxes/orange.tmLanguage.json" },
+      { "language": "orangeplus", "scopeName": "source.orangeplus", "path": "./syntaxes/orangeplus.tmLanguage.json", "embeddedLanguages": { "source.python": "python" } }
+    ],
+    "snippets": [
+      { "language": "orange", "path": "./snippets/orange.json" }
+    ],
+    "commands": [
+      { "command": "orange.run", "title": "Run Orange Program", "category": "Orange", "icon": "$(play)" }
+    ],
+    "menus": {
+      "editor/title/run": [
+        { "command": "orange.run", "when": "resourceExtname == .orange || resourceExtname == .orangeplus", "group": "navigation" }
+      ],
+      "editor/context": [
+        { "command": "orange.run", "when": "resourceExtname == .orange || resourceExtname == .orangeplus", "group": "navigation" }
+      ],
+      "commandPalette": [
+        { "command": "orange.run", "when": "editorLangId == orange || editorLangId == orangeplus" }
+      ]
+    },
+    "keybindings": [
+      { "command": "orange.run", "key": "ctrl+enter", "mac": "cmd+enter", "when": "editorTextFocus && (editorLangId == orange || editorLangId == orangeplus)" },
+      { "command": "orange.run", "key": "f5", "when": "editorTextFocus && (editorLangId == orange || editorLangId == orangeplus)" }
+    ],
+    "configurationDefaults": {
+      "[orange]": { "editor.tabSize": 2, "editor.insertSpaces": true },
+      "[orangeplus]": { "editor.tabSize": 4, "editor.insertSpaces": true }
+    }
+  }
+}
