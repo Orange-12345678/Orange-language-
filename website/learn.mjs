@@ -136,7 +136,7 @@ footer a{color:#ff9a55}
 <main>
 <h1>Learn Orange</h1>
 <p class="intro">Eleven short lessons. For each one, copy the code into a file (like <code>lesson1.orange</code>) in any text editor, then run it with <code>orange lesson1.orange</code>. Change things and run it again: that's how you learn.</p>
-<p class="intro" style="font-size:16px">Using <b>VS Code</b>? Get the <a href="https://github.com/Orange-12345678/Orange-language-/releases/latest/download/orange.vsix">Orange extension</a> (in VS Code: Extensions → <b>⋯</b> → Install from VSIX…) for colours, help and a ▶ Run button.</p>
+<p class="intro" style="font-size:16px">Using <b>VS Code</b>? Get the <a href="orange.vsix" download>Orange extension</a> (in VS Code: Extensions → <b>⋯</b> → Install from VSIX…) for colours, help and a ▶ Run button.</p>
 <p class="intro" style="font-size:16px">Haven't installed Orange yet? <a href="./#top">Download it here</a>, it's free. (Orange ${esc(version)})</p>
 ${lessons.join('\n')}
 <section class="section" id="plus">

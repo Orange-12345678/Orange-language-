@@ -16,6 +16,9 @@ mkdirSync(docs, { recursive: true });
 writeFileSync(new URL('index.html', docs), readFileSync(new URL('website/index.html', root), 'utf8').replaceAll('__VERSION__', version).replaceAll('__SITE__', SITE));
 // the install scripts: curl -fsSL <site>/install.sh | sh   and   irm <site>/install.ps1 | iex
 for (const f of ['install.sh', 'install.ps1']) writeFileSync(new URL(f, docs), readFileSync(new URL('website/' + f, root), 'utf8'));
+// The VS Code extension, downloadable straight from the website (made by scripts/build-vscode.mjs)
+await import('../scripts/build-vscode.mjs');
+writeFileSync(new URL('orange.vsix', docs), readFileSync(new URL('vscode-dist/orange.vsix', root)));
 // Learn Orange: the lessons, with their real output
 writeFileSync(new URL('learn.html', docs), await learnPage(version));
 // (Orange Studio is set aside for now; its code is still in app/ and desktop/, and website/studio/ has its web-app files.)
