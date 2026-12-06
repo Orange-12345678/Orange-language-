@@ -18,7 +18,7 @@ function Get-OrangeFile($name, $to) {
 
 if (-not $env:ORANGE_STUDIO_ONLY) {
   New-Item -ItemType Directory -Force -Path $bin | Out-Null
-  $tmp = Join-Path $bin 'orange.download'
+  $tmp = Join-Path $bin 'orange-new.exe'   # must end in .exe for Windows to run it
   Get-OrangeFile 'orange-windows-x64.exe' $tmp
   $version = & $tmp --version
   if ($LASTEXITCODE -ne 0) { throw 'The downloaded orange program did not start.' }
