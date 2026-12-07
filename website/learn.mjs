@@ -106,6 +106,12 @@ h1{font-size:48px;line-height:1.05;margin:0 0 12px;letter-spacing:-.02em}
 .kw{color:#ff9a55}.str{color:#8bd49c}.cmt{color:#8a9bad}
 .out{margin-top:12px;border:1px solid #e2e7ee;border-radius:12px;padding:10px 16px;background:#f7f8fa}
 .outlabel{display:block;font:600 12px 'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#6a7a8b;margin-bottom:4px}
+.editors{display:flex;flex-direction:column;gap:10px}
+.editor{background:#fff;border:1px solid #e2e7ee;border-radius:14px;padding:14px 20px}
+.editor summary{cursor:pointer;font-size:18px}
+.editor ol{margin:12px 0 4px;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:16px}
+.tip{font-size:15px;color:#4a5a6b;margin:10px 0 0}
+kbd{font:600 13px 'DM Mono',monospace;background:#eef1f5;border:1px solid #d5dce5;border-bottom-width:2px;border-radius:6px;padding:1px 6px}
 .outnote{margin:12px 0 0;font-size:15px;color:#3c4b5c}
 .section{margin-top:56px;scroll-margin-top:90px}
 .section>h2{font-size:34px;margin:0 0 8px}
@@ -131,13 +137,56 @@ footer a{color:#ff9a55}
 <h2>Lessons</h2>
 <ol>${toc}</ol>
 <h2>More</h2>
-<ul><li><a href="#plus">Orange+ (Python)</a></li><li><a href="#words">Every Orange word</a></li></ul>
+<ul><li><a href="#editors">Where to write code</a></li><li><a href="#plus">Orange+ (Python)</a></li><li><a href="#words">Every Orange word</a></li></ul>
 </aside>
 <main>
 <h1>Learn Orange</h1>
-<p class="intro">Eleven short lessons. For each one, copy the code into a file (like <code>lesson1.orange</code>) in any text editor, then run it with <code>orange lesson1.orange</code>. Change things and run it again: that's how you learn.</p>
-<p class="intro" style="font-size:16px">Using <b>VS Code</b>? Get the <a href="orange.vsix" download>Orange extension</a> (in VS Code: Extensions → <b>⋯</b> → Install from VSIX…) for colours, help and a ▶ Run button.</p>
+<p class="intro">Eleven short lessons. For each one, copy the code into a file (like <code>lesson1.orange</code>) in a text editor (<a href="#editors">how</a>), then run it with <code>orange lesson1.orange</code>. Change things and run it again: that's how you learn.</p>
 <p class="intro" style="font-size:16px">Haven't installed Orange yet? <a href="./#top">Download it here</a>, it's free. (Orange ${esc(version)})</p>
+<section class="section" id="editors" style="margin-top:28px">
+<h2>Where to write your code</h2>
+<p class="intro">An Orange program is a plain text file whose name ends in <code>.orange</code> (or <code>.orangeplus</code>). You can write it in the text editor your computer already has. Pick yours:</p>
+<div class="editors">
+<details class="editor" open><summary><b>Mac: TextEdit</b></summary>
+<p class="tip">TextEdit changes things as you type, so set it up once first.</p>
+<ol>
+<li>Open <b>TextEdit</b> (press <kbd>⌘</kbd> + <kbd>Space</kbd>, type TextEdit, press Return). A window for choosing files opens first: click <b>New Document</b> in its bottom-left corner.</li>
+<li>Find the <b>menu bar</b> across the very top of your screen (next to the  Apple logo; move the mouse to the top edge if it's hidden). Click <b>TextEdit → Settings…</b> (or press <kbd>⌘</kbd> + <kbd>,</kbd>).</li>
+<li>On the <b>New Document</b> tab: choose <b>Plain text</b>, and turn <b>off</b> Smart quotes, Smart dashes, Correct spelling automatically and Capitalize words automatically.</li>
+<li>On the <b>Open and Save</b> tab: turn <b>off</b> “Add .txt extension to plain text files”. Close Settings.</li>
+<li>Make a new page (<kbd>⌘</kbd> + <kbd>N</kbd>), type your code, then <b>File → Save</b> as <code>hello.orange</code> in a folder like <b>Documents/Orange-Code</b>. If it asks, click <b>Use .orange</b>.</li>
+<li>Open <b>Terminal</b> and type <code>cd Documents/Orange-Code</code>, then <code>orange hello.orange</code>.</li>
+</ol>
+<p class="tip">Page looks like a word processor (fonts, a ruler)? Press <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> to make it plain text.</p>
+</details>
+<details class="editor"><summary><b>Windows: Notepad</b></summary>
+<ol>
+<li>Open <b>Notepad</b> (press the <kbd>Windows</kbd> key, type Notepad, press Enter) and type your code.</li>
+<li>Choose <b>File → Save as</b>. Make a folder in <b>Documents</b> called <b>Orange-Code</b> and open it.</li>
+<li>Set <b>Save as type</b> to <b>All files (*.*)</b>, type the name <code>hello.orange</code>, and click <b>Save</b>. (With “Text documents”, Notepad would call it hello.orange.txt.)</li>
+<li>In File Explorer, open the Orange-Code folder, click the address bar at the top, type <code>cmd</code> and press Enter. A Command Prompt opens right in that folder.</li>
+<li>Type <code>orange hello.orange</code> and press Enter.</li>
+</ol>
+<p class="tip">To see file endings like .orange in File Explorer: <b>View → Show → File name extensions</b>.</p>
+</details>
+<details class="editor"><summary><b>Linux: Text Editor</b></summary>
+<ol>
+<li>Open your <b>Text Editor</b> (also called gedit or Kate) and type your code.</li>
+<li>Save it as <code>hello.orange</code> in a folder like <b>Documents/Orange-Code</b>.</li>
+<li>Open a terminal and type <code>cd ~/Documents/Orange-Code</code>, then <code>orange hello.orange</code>.</li>
+</ol>
+</details>
+<details class="editor"><summary><b>Any computer: VS Code</b> (free, made for coding)</summary>
+<ol>
+<li>Get VS Code free from <a href="https://code.visualstudio.com">code.visualstudio.com</a>.</li>
+<li>Download the <a href="orange.vsix" download>Orange extension</a>. In VS Code, click the <b>Extensions</b> icon (four squares) on the left, then <b>⋯ → Install from VSIX…</b> and pick <code>orange.vsix</code>.</li>
+<li><b>File → Open Folder</b> and choose your Orange-Code folder. Make a new file called <code>hello.orange</code>.</li>
+<li>Press the <b>▶</b> button at the top right (or <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd>) to run it. Orange words get colours, and hovering over one explains it.</li>
+</ol>
+</details>
+</div>
+<p class="tip" style="margin-top:14px">Every time you change your program: save it, then run <code>orange hello.orange</code> again. In the terminal, the <kbd>↑</kbd> key brings back your last command.</p>
+</section>
 ${lessons.join('\n')}
 <section class="section" id="plus">
 <h2>Orange+: Orange with Python</h2>

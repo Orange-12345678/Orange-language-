@@ -80,3 +80,11 @@ test('friendly messages for common beginner mistakes', () => {
   assert.match(msg('write("hi")\n'), /did you mean the keyword `Write`/);
   assert.match(msg('points = 1\nclaim points == 1\n  Write("yes")\n'), /missing `end` for the claim/);
 });
+
+test('files from Notepad and TextEdit: Windows line endings, BOM, curly quotes', () => {
+  const out = (name, bytes) => { writeFileSync(join(dir, name), bytes); const r = run([name]); assert.equal(r.status, 0, r.stderr); return r.stdout; };
+  assert.equal(out('crlf.orange', 'x = 2\r\nclaim x == 2\r\n  Write("yes")\r\nend\r\n'), 'yes\n');
+  assert.equal(out('bom.orange', '﻿Write("bom")\n'), 'bom\n');
+  assert.equal(out('curly.orange', 'Write(“hello”)\n'), 'hello\n');
+  assert.equal(out('inside.orange', 'Write("say “hi”")\n'), 'say “hi”\n');
+});

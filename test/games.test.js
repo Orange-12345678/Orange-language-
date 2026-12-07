@@ -433,10 +433,9 @@ test('numbers are shown the way people expect', () => {
   assert.deepEqual(output('Write(0.1 + 0.2, 1 / 3, 0 * -1, 10 / 4, 1000000 * 1000000)'), ['0.3 0.333333333333 0 2.5 1000000000000']);
 });
 
-test('pasting from a phone or web page: invisible spaces are fine, curly quotes are explained', () => {
+test('pasting from a phone or web page: invisible spaces and curly quotes are fine', () => {
   assert.deepEqual(output('﻿Write(1) \nWrite​(2)'), ['1', '2']);
-  const x = explainRun('Write(“hi”)');
-  assert.match(x.title, /Curly quotes/);
+  assert.deepEqual(output('Write(“hi”)'), ['hi']); // curly quotes just work now
   const y = explainRun('REPEAT(2)\n  Write(1)\nend');
   assert.match(y.title, /wrong capital letters/);
   assert.match(y.fixes[0], /Line 1 starts with `REPEAT`.*`repeat`/);

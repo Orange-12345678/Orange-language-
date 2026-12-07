@@ -51,7 +51,9 @@ export function lex(src) {
       continue;
     }
 
-    if (ch === '"') {
+    // text in quotes; curly quotes (“like this”, which TextEdit and phones type) work too
+    if (ch === '"' || ch === '\u201c' || ch === '\u201d') {
+      const curly = ch !== '"';
       next();
       let s = '';
       for (;;) {
@@ -59,7 +61,7 @@ export function lex(src) {
           throw new OrangeSyntaxError('this text is missing its closing "', l, c);
         }
         const d = next();
-        if (d === '"') break;
+        if (d === '"' || (curly && (d === '\u201c' || d === '\u201d'))) break;
         if (d === '\\') {
           const e = next();
           if (!Object.hasOwn(ESCAPES, e ?? '')) {
