@@ -1,7 +1,7 @@
 {
   "name": "orange-studio",
   "productName": "Orange Studio",
-  "version": "1.0.0-alpha",
+  "version": "1.0.0-alpha.2",
   "description": "Write and run Orange and Orange+ code.",
   "author": "The Orange team",
   "license": "MIT",
