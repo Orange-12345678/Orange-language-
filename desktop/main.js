@@ -110,15 +110,10 @@ const handlers = {
     return dir;
   },
   async reveal(project) { await shell.openPath(projectDir(project)); },
-  // ---- updates: asks GitHub for the newest release and compares it with this app's version
-  async checkUpdate() {
-    const current = app.getVersion();
-    const res = await net.fetch('https://api.github.com/repos/Orange-12345678/Orange-language-/releases/latest', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Orange-Studio' } });
-    if (!res.ok) throw new Error('Could not reach GitHub (' + res.status + ')');
-    const r = await res.json();
-    const latest = String(r.tag_name || '').replace(/^v/, '');
-    return { current, latest, newer: newerVersion(latest, current), name: String(r.name || '') };
-  },
+  async revealFile(project, rel) { shell.showItemInFolder(fileIn(project, rel)); },
+  // ---- updates
+  checkUpdate: () => checkUpdate(),
+  installUpdate: (when) => installUpdate(when === 'quit' ? 'quit' : 'now'),
   // opens the download part of the Orange website in the web browser (always this one address)
   async openDownload() { await shell.openExternal('https://orange-12345678.github.io/Orange-language-/#studio'); },
 };
@@ -191,6 +186,7 @@ function buildMenu() {
       { type: 'separator' },
       item('Import Files…', 'import', 'CmdOrCtrl+I'),
       item('Save', 'save', 'CmdOrCtrl+S'),
+      item('Save Shapes as Model…', 'saveModel'),
       item('Export as ZIP…', 'export', 'CmdOrCtrl+E'),
       item('Show Project Folder', 'reveal'),
       { type: 'separator' },
@@ -268,4 +264,117 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+// ------------------------------------------------------------------ updates (free: no Apple or Microsoft account needed)
+// Each release has orange-studio-update.json with the size and SHA-256 fingerprint of every app file.
+// The app downloads the file for this computer itself, checks the fingerprint, swaps in the new app and restarts.
+// Files an app downloads itself are not marked "from the internet", so the Mac does not ask for Open Anyway again.
+const REPO = 'Orange-12345678/Orange-language-';
+const RELEASES = `https://github.com/${REPO}/releases/download/`;
+const crypto = require('node:crypto');
+const os = require('node:os');
+const { spawn } = require('node:child_process');
+let update = null; // { latest, file: {name, sha256, size}, ready: path }
+const platformFile = () => ({ darwin: 'mac', win32: 'win', linux: 'linux' })[process.platform];
+function installedHow() {
+  if (process.platform === 'darwin') {
+    const bundle = path.resolve(process.execPath, '../../..');
+    if (!bundle.endsWith('.app')) return { ok: false, why: 'Orange Studio is not running as an app.' };
+    if (bundle.includes('/AppTranslocation/') || bundle.startsWith('/Volumes/')) return { ok: false, why: 'Move Orange Studio into your Applications folder first, then open it from there.' };
+    try { fs.accessSync(path.dirname(bundle), fs.constants.W_OK); fs.accessSync(bundle, fs.constants.W_OK); } catch (e) { return { ok: false, why: 'This Mac account is not allowed to change apps in that folder.' }; }
+    return { ok: true, bundle };
+  }
+  if (process.platform === 'win32') return app.isPackaged ? { ok: true } : { ok: false, why: 'Not running the installed app.' };
+  if (process.platform === 'linux') {
+    const img = process.env.APPIMAGE;
+    if (!img) return { ok: false, why: 'Updates install by themselves only for the AppImage.' };
+    try { fs.accessSync(path.dirname(img), fs.constants.W_OK); } catch (e) { return { ok: false, why: 'Cannot write next to the AppImage.' }; }
+    return { ok: true, img };
+  }
+  return { ok: false, why: 'This computer is not supported yet.' };
+}
+async function getJSON(url) {
+  const res = await net.fetch(url, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Orange-Studio' } });
+  if (!res.ok) throw new Error('Could not reach GitHub (' + res.status + ')');
+  return res.json();
+}
+async function checkUpdate() {
+  const current = app.getVersion();
+  const r = await getJSON(`https://api.github.com/repos/${REPO}/releases/latest`);
+  const tag = String(r.tag_name || ''), latest = tag.replace(/^v/, '');
+  const out = { current, latest, newer: newerVersion(latest, current), notes: String(r.body || '').slice(0, 4000), canInstall: false, why: '', size: 0, ready: false };
+  if (!out.newer) return out;
+  const how = installedHow();
+  const list = (r.assets || []).find((a) => a.name === 'orange-studio-update.json');
+  if (!list) { out.why = 'This release has no update file yet. Download it from the website.'; return out; }
+  if (!how.ok) { out.why = how.why; return out; }
+  const info = await getJSON(RELEASES + encodeURIComponent(tag) + '/orange-studio-update.json');
+  const file = info && info.files && info.files[platformFile()];
+  if (!file || !/^[A-Za-z0-9._-]+$/.test(file.name) || !/^[0-9a-f]{64}$/.test(file.sha256)) { out.why = 'No update for this kind of computer in this release.'; return out; }
+  update = { latest, tag, file, ready: update && update.latest === latest ? update.ready : null };
+  return { ...out, canInstall: true, size: file.size, ready: !!update.ready };
+}
+const progress = (pct, text) => { if (mainWindow) mainWindow.webContents.send('update-progress', { pct, text }); };
+async function downloadUpdate() {
+  if (update.ready && fs.existsSync(update.ready)) return update.ready;
+  const { file, tag } = update;
+  const res = await net.fetch(RELEASES + encodeURIComponent(tag) + '/' + file.name, { headers: { 'User-Agent': 'Orange-Studio' } });
+  if (!res.ok || !res.body) throw new Error('The download did not start (' + res.status + ')');
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'orange-update-'));
+  const dest = path.join(dir, file.name), out = fs.createWriteStream(dest), hash = crypto.createHash('sha256');
+  let got = 0, last = 0;
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    hash.update(value); got += value.length;
+    if (!out.write(Buffer.from(value))) await new Promise((r) => out.once('drain', r));
+    const pct = file.size ? Math.min(99, Math.floor((got / file.size) * 100)) : 0;
+    if (pct !== last) { last = pct; progress(pct, 'Downloading'); }
+  }
+  await new Promise((r, j) => out.end((e) => (e ? j(e) : r())));
+  if ((file.size && got !== file.size) || hash.digest('hex') !== file.sha256) { await fsp.rm(dir, { recursive: true, force: true }); throw new Error('The download was damaged, so it was not installed. Try again.'); }
+  progress(100, 'Downloaded');
+  update.ready = dest;
+  return dest;
+}
+let installOnQuit = false;
+async function installUpdate(when) {
+  if (!update) throw new Error('Check for updates first');
+  const how = installedHow();
+  if (!how.ok) throw new Error(how.why);
+  const file = await downloadUpdate();
+  if (when === 'quit') { installOnQuit = true; return { waiting: true }; }
+  await swapIn(file, true);
+  setTimeout(() => app.quit(), 300);
+  return { restarting: true };
+}
+async function swapIn(file, relaunch) {
+  const how = installedHow();
+  if (process.platform === 'darwin') {
+    progress(100, 'Unpacking');
+    const dir = path.join(path.dirname(file), 'unpacked');
+    await new Promise((res, rej) => spawn('/usr/bin/ditto', ['-x', '-k', file, dir]).on('exit', (c) => (c === 0 ? res() : rej(new Error('Could not unpack the update')))));
+    const appDir = (await fsp.readdir(dir)).find((n) => n.endsWith('.app'));
+    if (!appDir) throw new Error('The update has no app inside');
+    // a tiny helper waits for Orange Studio to close, swaps the apps (putting the old one back if anything fails) and opens the new one
+    const script = 'while kill -0 "$OS_PID" 2>/dev/null; do sleep 0.3; done; rm -rf "$OS_OLD.old"; ' +
+      'if mv "$OS_OLD" "$OS_OLD.old" && mv "$OS_NEW" "$OS_OLD"; then rm -rf "$OS_OLD.old"; else [ -d "$OS_OLD.old" ] && [ ! -d "$OS_OLD" ] && mv "$OS_OLD.old" "$OS_OLD"; fi; ' +
+      'xattr -dr com.apple.quarantine "$OS_OLD" 2>/dev/null; [ "$OS_RELAUNCH" = 1 ] && open "$OS_OLD"';
+    spawn('/bin/sh', ['-c', script], { detached: true, stdio: 'ignore', env: { ...process.env, OS_PID: String(process.pid), OS_OLD: how.bundle, OS_NEW: path.join(dir, appDir), OS_RELAUNCH: relaunch ? '1' : '0' } }).unref();
+  } else if (process.platform === 'win32') {
+    // the installer runs quietly (/S), keeps the same folder, and opens the app again when relaunching
+    spawn(file, relaunch ? ['/S', '--force-run'] : ['/S'], { detached: true, stdio: 'ignore' }).unref();
+  } else if (process.platform === 'linux') {
+    const next = how.img + '.new';
+    await fsp.copyFile(file, next); await fsp.chmod(next, 0o755); await fsp.rename(next, how.img);
+    if (relaunch) spawn(how.img, [], { detached: true, stdio: 'ignore' }).unref();
+  }
+}
+app.on('will-quit', (e) => {
+  if (!installOnQuit || !update || !update.ready) return;
+  installOnQuit = false;
+  e.preventDefault();
+  swapIn(update.ready, false).catch(() => {}).finally(() => app.quit());
+});
+
 module.exports = { handlers, projectDir, fileIn, newerVersion }; // for tests

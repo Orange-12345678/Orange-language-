@@ -130,7 +130,7 @@ body.nolines .gutter{display:none}
 .area .hl,.area textarea{position:absolute;inset:0;margin:0;padding:14px 18px 40px;border:0;font:var(--code-size,14px)/1.75 var(--mono);white-space:pre;overflow:auto;tab-size:2;letter-spacing:0}
 .area .hl{pointer-events:none;color:var(--ink)}
 .area textarea{background:transparent;color:transparent;caret-color:var(--ink);resize:none;outline:0}
-.area textarea::selection{background:#3b5577;color:transparent}body.light .area textarea::selection{background:#c7dcff}
+.area textarea::selection{background:rgba(96,150,230,.34);color:transparent}body.light .area textarea::selection{background:rgba(70,130,240,.24)}
 .hl .kw{color:var(--code-kw)}.hl .str{color:var(--code-str)}.hl .nm{color:var(--code-num)}.hl .cmt{color:var(--code-cmt);font-style:italic}.hl .fn{color:var(--code-fn)}.hl .pk{color:var(--code-plus)}
 .hl .errline{background:#ff6b5e22;box-shadow:inset 3px 0 0 #ff6b5e}
 .pop{position:absolute;z-index:20;margin:0;padding:4px;list-style:none;min-width:240px;max-height:240px;overflow:auto;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;box-shadow:0 12px 30px #0008}
@@ -287,3 +287,25 @@ body.glass .wleft,body.glass .inspector,body.glass .toolbar,body.glass .tabs{pos
 .updatebar{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(720px,calc(100vw - 28px));padding:12px 14px 12px 18px;border-radius:16px;border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line2));background:var(--panel);box-shadow:0 18px 48px rgba(0,0,0,.4);color:var(--ink);font-size:13.5px;line-height:1.45}
 .updatebar small{color:var(--muted);font-size:12.5px}
 body.glass .updatebar{background:var(--panelglass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%)}
+/* project panel: folders, drag and drop, the ⋯ menu */
+.ghead .gadd{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 2px;opacity:.7;display:grid}.ghead .gadd:hover{opacity:1;color:var(--ink)}.ghead .gadd svg{width:14px;height:14px}
+.ghead.drop,.frow2.drop{background:var(--acc-soft);outline:1px dashed var(--acc);outline-offset:-1px;border-radius:7px}
+.frow2.folder{font-family:var(--display);font-size:13px;color:var(--ink2)}.frow2.folder i{color:var(--muted)}
+.frow2.dragging{opacity:.45}.frow2.off .n{opacity:.5;text-decoration:line-through}
+.fempty{padding:2px 0 4px}
+.mpanel.ctx{position:fixed;z-index:80;min-width:210px;display:flex;flex-direction:column;padding:6px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);box-shadow:0 18px 48px rgba(0,0,0,.45)}
+.mpanel.ctx button{display:flex;align-items:center;gap:9px;padding:7px 10px;border:0;border-radius:7px;background:none;color:var(--ink);font-size:13.5px;text-align:left;cursor:pointer}
+.mpanel.ctx button:hover,.mpanel.ctx button:focus{background:var(--acc-soft);outline:0}
+.mpanel.ctx button.danger{color:#ff8a7e}body.light .mpanel.ctx button.danger{color:#c0392b}
+.mpanel.ctx button.sub::after{content:'›';margin-left:auto;color:var(--muted)}
+.mpanel.ctx kbd{margin-left:auto;font:11px var(--mono);color:var(--muted)}
+.mpanel.ctx hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.mpanel.ctx svg{width:15px;height:15px;color:var(--muted)}
+body.glass .mpanel.ctx{background:var(--panelglass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%)}
+.btn.danger{background:#d9483b;border-color:#d9483b;color:#fff}body.glass .btn.danger{background:linear-gradient(180deg,#f06b5f,#d9483b 55%,#b9372b);border-color:#f08a80;color:#fff}
+.smlist{max-height:240px;overflow:auto;gap:4px;padding:6px;border:1px solid var(--line);border-radius:10px}
+.smlist .check{display:flex;align-items:center;gap:8px;font-size:13.5px}.smlist small{font-size:11.5px}
+.swatch{width:12px;height:12px;border-radius:4px;border:1px solid rgba(255,255,255,.25);flex:none}
+.updatebar .col0{display:flex;flex-direction:column;gap:2px;min-width:0}
+.updatebar .btn{white-space:nowrap}
+.uprog{height:6px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:6px;width:100%;min-width:220px}.uprog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}

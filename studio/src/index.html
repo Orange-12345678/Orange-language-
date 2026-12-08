@@ -73,6 +73,7 @@
           <button type="button" role="menuitem" data-act="import">Import files…<kbd>Ctrl I</kbd></button>
           <hr>
           <button type="button" role="menuitem" data-act="save">Save<kbd>Ctrl S</kbd></button>
+          <button type="button" role="menuitem" data-act="saveModel">Save shapes as model…</button>
           <button type="button" role="menuitem" data-act="export">Export as ZIP</button>
           <button type="button" role="menuitem" data-act="reveal">Show project folder</button>
           <hr>
@@ -302,7 +303,8 @@
       <div class="field">Accent colour<div class="swatches" role="radiogroup" aria-label="Accent colour" id="setAccent"></div></div>
       <label class="field">Code text size <span class="mono" id="fontVal">14</span><input type="range" id="setFont" min="11" max="24" step="1"></label>
       <label class="field">Interface size <span class="mono" id="zoomVal">100%</span><input type="range" id="setZoom" min="80" max="130" step="5"></label>
-      <label class="check"><input type="checkbox" id="setUpdates"> Tell me when a new version is out (desktop app)</label>
+      <label class="field"><span>Updates (in the app)</span><select id="setUpdateMode"><option value="ask">Ask me first (show a message)</option><option value="auto">Get them for me (installs when I close the app)</option><option value="off">Never check</option></select></label>
+      <label class="check"><input type="checkbox" id="setShadows"> Shadows in 3D (turn off if 3D is slow on your computer)</label>
       <label class="check"><input type="checkbox" id="setGlass"> Glass buttons (see-through, with a soft shine)</label>
       <label class="check"><input type="checkbox" id="setLines"> Show line numbers</label>
       <label class="check"><input type="checkbox" id="setGrid"> Show the 3D grid</label>
@@ -371,6 +373,26 @@
     <div class="dbody col"><label class="field"><span id="askLabel">Name</span><input id="askInput" autocomplete="off" maxlength="60"></label><p class="tiny muted" id="askNote"></p></div>
     <div class="dfoot"><span class="grow"></span><button type="button" class="btn" value="cancel" id="askCancel">Cancel</button><button class="btn accent" value="ok" id="askOk">OK</button></div>
   </form>
+</dialog>
+
+<dialog id="saveModelDlg" class="dlg small" aria-labelledby="smTitle">
+  <form id="saveModelForm">
+    <div class="dhead"><h2 id="smTitle">Save as model</h2><button type="button" class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="dbody col">
+      <p class="tiny muted">The shapes you tick become one model file in <b>models/</b>. You can add it to the scene again and again, move it into folders, or open it in Blender.</p>
+      <label class="field"><span>Model name</span><input id="smName" autocomplete="off" maxlength="40"></label>
+      <div class="row"><span class="label grow">SHAPES</span><button type="button" class="btn small" id="smAll">Tick all</button></div>
+      <div class="col smlist" id="smList"></div>
+      <label class="check"><input type="checkbox" id="smReplace"> Swap the shapes in the scene for the new model</label>
+    </div>
+    <div class="dfoot"><span class="grow"></span><button class="btn accent" id="smGo">Save model</button></div>
+  </form>
+</dialog>
+
+<dialog id="sureDlg" class="dlg small" aria-labelledby="sureTitle">
+  <div class="dhead"><h2 id="sureTitle">Are you sure?</h2></div>
+  <div class="dbody"><p id="sureText"></p></div>
+  <div class="dfoot"><span class="grow"></span><button type="button" class="btn" id="sureNo">Cancel</button><button type="button" class="btn danger" id="sureYes">Delete</button></div>
 </dialog>
 
 <dialog id="infoDlg" class="dlg" aria-labelledby="infoTitle">

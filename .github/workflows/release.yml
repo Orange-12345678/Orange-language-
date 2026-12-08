@@ -323,6 +323,7 @@ jobs:
           name: studio-${{ matrix.os }}
           path: |
             desktop/dist/Orange-Studio.dmg
+            desktop/dist/Orange-Studio.zip
             desktop/dist/Orange-Studio-Setup.exe
             desktop/dist/Orange-Studio.AppImage
           if-no-files-found: error
@@ -339,6 +340,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -la files
+          # the update file: which app file each computer needs, with its size and SHA-256 fingerprint
+          python3 - <<'PY'
+          import hashlib, json, os
+          files = {}
+          for key, name in [('mac', 'Orange-Studio.zip'), ('win', 'Orange-Studio-Setup.exe'), ('linux', 'Orange-Studio.AppImage')]:
+              p = os.path.join('files', name)
+              if os.path.exists(p):
+                  files[key] = {'name': name, 'size': os.path.getsize(p), 'sha256': hashlib.sha256(open(p, 'rb').read()).hexdigest()}
+          json.dump({'version': os.environ['GITHUB_REF_NAME'].lstrip('v'), 'files': files}, open('files/orange-studio-update.json', 'w'), indent=2)
+          print(open('files/orange-studio-update.json').read())
+          PY
           # a release made on the GitHub website first just gets the files added
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --clobber

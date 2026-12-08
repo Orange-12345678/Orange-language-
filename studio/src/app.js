@@ -9,6 +9,7 @@ import { Team, colorOf, formatCode, cleanCode } from './team.js';
 import { ICONS } from './icons.js';
 import { TOOLBOX, SCRIPT_KINDS, starter } from './toolbox.js';
 import { SETTINGS as OBJ_SETTINGS, defaultSettings } from './scene.js';
+import { shapesToGLTF } from './modelsave.js';
 
 const RAW_VERSION = '__VERSION__';
 // 1.0.0-alpha is shown as v1.0 alpha
@@ -26,7 +27,7 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = fals
 
 // ------------------------------------------------------------------ settings and appearance
 const ACCENTS = { orange: '#c84a05', blue: '#2563eb', green: '#15803d', purple: '#7c3aed', pink: '#be185d' };
-let settings = { theme: 'dark', accent: 'orange', font: 14, zoom: 100, lines: true, grid: true, autosave: true, glass: true, updates: true, name: '', firebase: '', parent: null, toolbox: [] };
+let settings = { theme: 'dark', accent: 'orange', font: 14, zoom: 100, lines: true, grid: true, autosave: true, glass: true, shadows: true, updateMode: 'ask', skipVersion: '', name: '', firebase: '', parent: null, toolbox: [] };
 async function loadSettings() { try { settings = { ...settings, ...(await store.getSettings()) }; } catch (e) { /* defaults */ } applySettings(); }
 function saveSettings() { store.setSettings(settings).catch(() => {}); applySettings(); }
 function applySettings() {
@@ -37,7 +38,7 @@ function applySettings() {
   b.classList.toggle('glass', settings.glass !== false);
   document.documentElement.style.setProperty('--code-size', settings.font + 'px');
   document.documentElement.style.zoom = settings.zoom === 100 ? '' : settings.zoom + '%';
-  if (engine) engine.showGrid = settings.grid;
+  if (engine) { engine.showGrid = settings.grid; engine.look = settings.theme === 'light' ? 'light' : 'dark'; engine.shadows = settings.shadows !== false; }
 }
 function openSettings() {
   const d = $('settingsDlg');
@@ -51,7 +52,7 @@ function openSettings() {
   }
   $('setFont').value = settings.font; $('fontVal').textContent = settings.font;
   $('setZoom').value = settings.zoom; $('zoomVal').textContent = settings.zoom + '%';
-  $('setLines').checked = settings.lines; $('setGrid').checked = settings.grid; $('setAutosave').checked = settings.autosave; $('setGlass').checked = settings.glass !== false; if ($('setUpdates')) $('setUpdates').checked = settings.updates !== false;
+  $('setLines').checked = settings.lines; $('setGrid').checked = settings.grid; $('setAutosave').checked = settings.autosave; $('setGlass').checked = settings.glass !== false; $('setShadows').checked = settings.shadows !== false; if ($('setUpdateMode')) $('setUpdateMode').value = updateMode();
   $('setName').value = settings.name; $('setFirebase').value = settings.firebase;
   $('aboutText').textContent = `Orange Studio ${VERSION} (${RAW_VERSION}). Projects are saved in ${store.where}. Orange and Orange+ are free for everyone.`;
   if (!d.open) d.showModal();
@@ -61,28 +62,64 @@ $('setZoom').onchange = (e) => { settings.zoom = +e.target.value; $('zoomVal').t
 $('setZoom').oninput = (e) => { $('zoomVal').textContent = e.target.value + '%'; };
 $('setLines').onchange = (e) => { settings.lines = e.target.checked; saveSettings(); };
 $('setGlass').onchange = (e) => { settings.glass = e.target.checked; saveSettings(); };
-if ($('setUpdates')) $('setUpdates').onchange = (e) => { settings.updates = e.target.checked; saveSettings(); };
+$('setShadows').onchange = (e) => { settings.shadows = e.target.checked; saveSettings(); };
+if ($('setUpdateMode')) $('setUpdateMode').onchange = (e) => { settings.updateMode = e.target.value; delete settings.updates; saveSettings(); };
 
-// ---- updates (desktop app): a banner when a newer Orange Studio is on GitHub
-function showUpdate(u) {
+// ---- updates (desktop app). Modes: 'ask' shows a banner, 'auto' downloads by itself and installs when you close, 'off' never checks
+function updateMode() { return settings.updateMode || (settings.updates === false ? 'off' : 'ask'); }
+const prettyV = (v) => v.replace(/^(\d+)\.(\d+)\.0(?=$|-)/, '$1.$2').replace(/-([a-z]+)\.?/, ' $1 ').trim();
+let upd = null;
+function updateBar() {
   let bar = $('updateBar');
-  if (!bar) {
-    bar = el('div', 'updatebar'); bar.id = 'updateBar'; bar.setAttribute('role', 'status');
-    document.body.append(bar);
-  }
-  bar.textContent = '';
-  const pretty = (v) => v.replace(/^(\d+)\.(\d+)\.0(?=$|-)/, '$1.$2').replace(/-([a-z]+)\.?/, ' $1 ').trim();
-  const t = el('span', 'grow'); t.append(el('b', '', `Orange Studio v${pretty(u.latest)} is out!`), el('small', '', ` You have v${pretty(u.current)}. Download it, then replace the old app. Your projects stay safe in Documents/Orange Projects.`));
-  const go = el('button', 'btn small accent', 'Download'); go.type = 'button'; go.onclick = () => window.orangeFiles.openDownload();
-  const later = el('button', 'x'); later.type = 'button'; later.setAttribute('aria-label', 'Later'); later.append(icon('x')); later.onclick = () => bar.remove();
-  bar.append(t, go, later); fillIcons(bar);
+  if (!bar) { bar = el('div', 'updatebar'); bar.id = 'updateBar'; bar.setAttribute('role', 'status'); document.body.append(bar); }
+  bar.textContent = ''; return bar;
 }
+function btn(label, cls, fn) { const b = el('button', 'btn small ' + cls, label); b.type = 'button'; b.onclick = fn; return b; }
+function showUpdate(u, state = 'new') {
+  upd = u;
+  const bar = updateBar();
+  const t = el('span', 'grow col0');
+  const later = el('button', 'x'); later.type = 'button'; later.setAttribute('aria-label', 'Later'); later.title = 'Later'; later.append(icon('x')); later.onclick = () => bar.remove();
+  if (state === 'downloading') {
+    t.append(el('b', '', `Getting Orange Studio v${prettyV(u.latest)}…`), el('small', '', ' You can keep working.'));
+    const pr = el('div', 'uprog'); pr.append(el('i')); pr.id = 'updProg'; t.append(pr);
+    bar.append(t);
+  } else if (state === 'ready') {
+    t.append(el('b', '', `v${prettyV(u.latest)} is ready.`), el('small', '', ' It installs when you close Orange Studio, or restart now.'));
+    bar.append(t, btn('What\'s new', '', () => whatsNew(u)), btn('Restart now', 'accent', () => installNow()), later);
+  } else {
+    t.append(el('b', '', `Orange Studio v${prettyV(u.latest)} is out!`), el('small', '', u.canInstall ? ` You have v${prettyV(u.current)}. It takes one click, and your projects stay safe.` : ` You have v${prettyV(u.current)}. ${u.why || ''}`));
+    bar.append(t, btn('What\'s new', '', () => whatsNew(u)));
+    if (u.canInstall) bar.append(btn('Skip this version', '', () => { settings.skipVersion = u.latest; saveSettings(); bar.remove(); toast('Skipped. Check for Updates in the Help menu any time.'); }), btn(`Update${u.size ? ' (' + Math.max(1, Math.round(u.size / 1048576)) + ' MB)' : ''}`, 'accent', () => installNow()));
+    else bar.append(btn('Download', 'accent', () => window.orangeFiles.openDownload()));
+    bar.append(later);
+  }
+  fillIcons(bar);
+}
+function whatsNew(u) {
+  const lines = String(u.notes || 'No notes for this version.').split(/\r?\n/).map((l) => esc(l.replace(/^#+\s*/, ''))).map((l) => (/^[-*]\s/.test(l) ? '• ' + l.slice(2) : l));
+  info(`What's new in v${prettyV(u.latest)}`, `<p>${lines.join('<br>')}</p><p class="tiny">You have v${esc(prettyV(u.current))}. Updating keeps all your projects and settings.</p>`);
+}
+async function installNow() {
+  if (!upd) return;
+  if (P) await saveAll(true);
+  showUpdate(upd, 'downloading');
+  try { await window.orangeFiles.installUpdate('now'); updateBar().append(el('b', '', 'Restarting with the new version…')); }
+  catch (err) { const bar = updateBar(); bar.append(el('span', 'grow', 'The update did not install: ' + (err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')), btn('Download instead', 'accent', () => window.orangeFiles.openDownload())); }
+}
+if (window.orangeFiles && window.orangeFiles.onUpdateProgress) window.orangeFiles.onUpdateProgress((p) => { const b = document.querySelector('#updProg i'); if (b) b.style.width = p.pct + '%'; });
 async function checkUpdates(byHand = false) {
   if (!window.orangeFiles || !window.orangeFiles.checkUpdate) { if (byHand) info('Updates', '<p>In your web browser you always get the newest Orange Studio. The app checks for updates by itself.</p>'); return; }
   try {
     const u = await window.orangeFiles.checkUpdate();
-    if (u.newer) showUpdate(u);
-    else if (byHand) toast(`You have the newest Orange Studio (${VERSION})`);
+    if (!u.newer) { if (byHand) toast(`You have the newest Orange Studio (${VERSION})`); return; }
+    if (!byHand && settings.skipVersion === u.latest) return;
+    if (!byHand && updateMode() === 'auto' && u.canInstall) {
+      showUpdate(u, 'downloading');
+      try { await window.orangeFiles.installUpdate('quit'); showUpdate(u, 'ready'); } catch (err) { showUpdate(u); }
+      return;
+    }
+    showUpdate(u);
   } catch (err) { if (byHand) toast('Could not check for updates. Are you online?'); }
 }
 $('setGrid').onchange = (e) => { settings.grid = e.target.checked; saveSettings(); };
@@ -246,6 +283,41 @@ $('pbOn').onchange = (e) => setScriptInfo(active, { enabled: e.target.checked })
 
 // ---- the project's files
 const GROUPS = [['script', 'SCRIPTS', 'code'], ['model', 'MODELS', 'cube'], ['animation', 'ANIMATIONS', 'film'], ['image', '2D', 'image'], ['sound', 'SOUNDS', 'sound'], ['other', 'OTHER', 'folder']];
+// folders in a project: each kind of file has its home folder (scripts/, models/...) and can have folders inside it
+const homeOf = (kind) => FOLDERS[kind] || 'other';
+const dirOf = (f) => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '');
+function foldersFor(kind) {
+  const set = new Set([homeOf(kind)]);
+  for (const f of P.files) if (kindOf(f) === kind && dirOf(f)) set.add(dirOf(f));
+  for (const d of (P.meta.folders || [])) if (d === homeOf(kind) || d.startsWith(homeOf(kind) + '/')) set.add(d);
+  return [...set].sort((a, b) => (a === homeOf(kind) ? -1 : b === homeOf(kind) ? 1 : a.localeCompare(b)));
+}
+let dragFile = null;
+function dropTarget(node, folder, kind) {
+  node.addEventListener('dragover', (e) => { if (dragFile && kindOf(dragFile) === kind && dirOf(dragFile) !== folder) { e.preventDefault(); node.classList.add('drop'); } });
+  node.addEventListener('dragleave', () => node.classList.remove('drop'));
+  node.addEventListener('drop', (e) => { e.preventDefault(); node.classList.remove('drop'); const f = dragFile; dragFile = null; if (f) moveFile(f, folder + '/' + base(f)); });
+}
+function fileRow(f, kind, ic, depth) {
+  const row = el('div', 'frow2 k-' + (kind === 'script' && langOf(f) === 'plus' ? 'plus' : kind) + (f === active ? ' on' : ''));
+  row.setAttribute('role', 'button'); row.tabIndex = 0; row.title = f; row.draggable = true;
+  if (depth) row.style.paddingLeft = (8 + depth * 14) + 'px';
+  const sinfo = kind === 'script' ? scriptInfo(f) : null;
+  row.append(icon(sinfo ? SCRIPT_KINDS[sinfo.type].icon : ic), el('span', 'n', base(f)));
+  if (sinfo && sinfo.type !== 'script') { const badge = el('span', 'badge b-' + sinfo.type, sinfo.type === 'object' ? sinfo.object || 'object' : SCRIPT_KINDS[sinfo.type].label.replace('Script', '')); badge.title = SCRIPT_KINDS[sinfo.type].label; row.append(badge); }
+  if (sinfo && !sinfo.enabled && sinfo.type !== 'script') row.classList.add('off');
+  for (const [uid, m] of Object.entries(team.members)) if (uid !== team.uid && m.cursor && m.cursor.path === f) { const w = el('span', 'who', (m.name || '?')[0].toUpperCase()); w.style.background = colorOf(uid); w.title = m.name + ' is here'; row.append(w); }
+  const more = el('button', 'more'); more.type = 'button'; more.setAttribute('aria-label', 'More for ' + base(f)); more.setAttribute('aria-haspopup', 'menu'); more.textContent = '⋯';
+  more.addEventListener('click', (e) => { e.stopPropagation(); fileMenu(f, more); });
+  row.append(more);
+  const open = () => openFile(f);
+  row.addEventListener('click', open);
+  row.addEventListener('contextmenu', (e) => { e.preventDefault(); fileMenu(f, row, e); });
+  row.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); else if (e.key === 'Delete' || (e.key === 'Backspace' && (e.metaKey || e.ctrlKey))) { e.preventDefault(); deleteFile(f); } else if (e.key === 'F2') renameFile(f); });
+  row.addEventListener('dragstart', (e) => { dragFile = f; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', f); row.classList.add('dragging'); });
+  row.addEventListener('dragend', () => { row.classList.remove('dragging'); dragFile = null; });
+  return row;
+}
 function renderFiles() {
   const box = $('fileGroups'); box.textContent = '';
   for (const [kind, title, ic] of GROUPS) {
@@ -253,51 +325,179 @@ function renderFiles() {
     if (!files.length && kind === 'other') continue;
     const g = el('div', 'group');
     const h = el('div', 'ghead'); h.append(document.createTextNode(title), el('span', '', String(files.length)));
-    g.append(h);
-    for (const f of files) {
-      const row = el('div', 'frow2 k-' + (kind === 'script' && langOf(f) === 'plus' ? 'plus' : kind) + (f === active ? ' on' : ''));
-      row.setAttribute('role', 'button'); row.tabIndex = 0; row.title = f;
-      const sinfo = kind === 'script' ? scriptInfo(f) : null;
-      row.append(icon(sinfo ? SCRIPT_KINDS[sinfo.type].icon : ic), el('span', 'n', base(f)));
-      if (sinfo && sinfo.type !== 'script') { const badge = el('span', 'badge b-' + sinfo.type, sinfo.type === 'object' ? sinfo.object || 'object' : SCRIPT_KINDS[sinfo.type].label.replace('Script', '')); badge.title = SCRIPT_KINDS[sinfo.type].label; row.append(badge); }
-      for (const [uid, m] of Object.entries(team.members)) if (uid !== team.uid && m.cursor && m.cursor.path === f) { const w = el('span', 'who', (m.name || '?')[0].toUpperCase()); w.style.background = colorOf(uid); w.title = m.name + ' is here'; row.append(w); }
-      const more = el('button', 'more'); more.type = 'button'; more.setAttribute('aria-label', 'Rename or delete ' + base(f)); more.textContent = '⋯';
-      more.addEventListener('click', (e) => { e.stopPropagation(); fileMenu(f); });
-      row.append(more);
-      const open = () => openFile(f);
-      row.addEventListener('click', open);
-      row.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
-      g.append(row);
+    if (kind !== 'other') {
+      const nf = el('button', 'gadd'); nf.type = 'button'; nf.title = 'New folder in ' + homeOf(kind); nf.setAttribute('aria-label', 'New folder in ' + title.toLowerCase()); nf.append(icon('folder'));
+      nf.onclick = (e) => { e.stopPropagation(); newFolder(kind); };
+      h.append(nf);
+      dropTarget(h, homeOf(kind), kind);
     }
-    if (!files.length) g.append(el('span', 'tiny muted', kind === 'script' ? '  No scripts yet' : ''));
+    g.append(h);
+    for (const folder of kind === 'other' ? [''] : foldersFor(kind)) {
+      const inHere = files.filter((f) => (kind === 'other' ? true : dirOf(f) === folder));
+      const depth = folder && folder !== homeOf(kind) ? folder.split('/').length - 1 : 0;
+      if (depth) {
+        const fh = el('div', 'frow2 folder'); fh.style.paddingLeft = (8 + (depth - 1) * 14) + 'px'; fh.title = folder;
+        fh.append(icon('folder'), el('span', 'n', folder.split('/').pop()));
+        const more = el('button', 'more'); more.type = 'button'; more.textContent = '⋯'; more.setAttribute('aria-label', 'More for folder ' + folder.split('/').pop());
+        more.onclick = (e) => { e.stopPropagation(); folderMenu(folder, kind, more); };
+        fh.append(more); dropTarget(fh, folder, kind);
+        fh.addEventListener('contextmenu', (e) => { e.preventDefault(); folderMenu(folder, kind, fh, e); });
+        g.append(fh);
+        if (!inHere.length) { const em = el('div', 'tiny muted fempty', 'Empty: drag files here'); em.style.paddingLeft = (30 + (depth - 1) * 14) + 'px'; g.append(em); }
+      }
+      // files that sit outside the home folder (like a script at the top of the project) show at the top level
+      for (const f of inHere) g.append(fileRow(f, kind, ic, depth));
+      if (kind !== 'other' && folder === homeOf(kind)) for (const f of files.filter((x) => !foldersFor(kind).includes(dirOf(x)))) g.append(fileRow(f, kind, ic, 0));
+    }
+    if (!files.length) g.append(el('span', 'tiny muted', kind === 'script' ? '  No scripts yet' : kind === 'model' ? '  Import one, or save shapes as a model' : ''));
     box.append(g);
   }
   fillIcons(box);
   $('stCounts').textContent = `${P.files.filter((f) => kindOf(f) === 'script').length} scripts · ${P.files.filter((f) => kindOf(f) === 'model').length} models · ${scene.objects().length - 1} objects`;
 }
-async function fileMenu(f) {
-  const what = await ask(`${base(f)}`, 'Type a new name to rename it, or type delete to delete it', base(f), 'Deleting can\'t be undone.');
-  if (!what || what === base(f)) return;
-  if (what.toLowerCase() === 'delete') {
-    await store.remove(P.path, f); P.files = P.files.filter((x) => x !== f); texts.delete(f); dirty.delete(f);
-    if (team.on) team.removePath(f);
-    tabs = tabs.filter((t) => t !== f); if (active === f) active = tabs[0] || null;
-    if (kindOf(f) === 'model') { scene.models.delete(base(f)); }
-    if (kindOf(f) === 'animation') await loadOwnClips();
-    renderFiles(); showActive(); toast(`Deleted ${base(f)}`);
-    return;
+
+// ---- the ⋯ menu on files and folders
+function popMenu(anchor, items, ev) {
+  closePop();
+  const m = el('div', 'mpanel ctx'); m.id = 'ctxMenu'; m.setAttribute('role', 'menu');
+  for (const it of items) {
+    if (it === '-') { m.append(el('hr')); continue; }
+    const b = el('button', it.danger ? 'danger' : ''); b.type = 'button'; b.setAttribute('role', 'menuitem');
+    if (it.icon) b.append(icon(it.icon));
+    b.append(document.createTextNode(it.label));
+    if (it.hint) b.append(el('kbd', '', it.hint));
+    if (it.sub) { b.classList.add('sub'); b.append(el('span', 'grow')); }
+    b.onclick = (e) => { e.stopPropagation(); if (it.sub) { popMenu(b, it.sub); return; } closePop(); it.act(); };
+    m.append(b);
   }
-  const name = cleanName(what);
-  const ext = (/\.[a-z0-9]+$/i.exec(f) || [''])[0];
-  const to = f.slice(0, f.length - base(f).length) + (/\.[a-z0-9]+$/i.test(name) ? name : name + ext);
-  if (P.files.includes(to)) { toast('There is already a file called ' + base(to)); return; }
+  document.body.append(m); fillIcons(m);
+  const r = anchor.getBoundingClientRect();
+  let x = ev ? ev.clientX : r.right + 4, y = ev ? ev.clientY : r.top;
+  m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
+  const first = m.querySelector('button'); if (first) first.focus();
+  m.addEventListener('keydown', (e) => {
+    const bs = [...m.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+    if (e.key === 'Escape') { closePop(); anchor.focus(); } else if (e.key === 'ArrowDown') { e.preventDefault(); bs[(i + 1) % bs.length].focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); bs[(i - 1 + bs.length) % bs.length].focus(); }
+  });
+}
+function closePop() { const m = $('ctxMenu'); if (m) m.remove(); }
+document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('#ctxMenu')) closePop(); });
+function fileMenu(f, anchor, ev) {
+  const kind = kindOf(f);
+  const moveTo = foldersFor(kind === 'other' ? 'other' : kind).filter((d) => d !== dirOf(f)).map((d) => ({ label: d, icon: 'folder', act: () => moveFile(f, d + '/' + base(f)) }));
+  moveTo.push({ label: 'New folder…', icon: 'plus', act: async () => { const d = await newFolder(kind); if (d) moveFile(f, d + '/' + base(f)); } });
+  popMenu(anchor, [
+    { label: 'Open', icon: 'code', act: () => openFile(f) },
+    { label: 'Rename…', icon: 'edit', hint: 'F2', act: () => renameFile(f) },
+    { label: 'Duplicate', icon: 'copy', act: () => duplicateFile(f) },
+    { label: 'Move to', icon: 'folder', sub: moveTo, act: () => {} },
+    '-',
+    { label: window.orangeFiles ? (window.orangeFiles.platform === 'darwin' ? 'Show in Finder' : 'Show in folder') : 'Where is it?', icon: 'search', act: () => showWhere(f) },
+    { label: 'Copy location', icon: 'copy', act: () => copyWhere(f) },
+    '-',
+    { label: 'Delete…', icon: 'x', danger: true, hint: 'Del', act: () => deleteFile(f) },
+  ], ev);
+}
+function folderMenu(folder, kind, anchor, ev) {
+  popMenu(anchor, [
+    { label: 'Rename folder…', icon: 'edit', act: () => renameFolder(folder) },
+    { label: 'New folder inside…', icon: 'plus', act: () => newFolder(kind, folder) },
+    { label: window.orangeFiles ? 'Show in ' + (window.orangeFiles.platform === 'darwin' ? 'Finder' : 'folder') : 'Where is it?', icon: 'search', act: () => showWhere(folder, true) },
+    '-',
+    { label: 'Delete folder…', icon: 'x', danger: true, act: () => deleteFolder(folder) },
+  ], ev);
+}
+const fullPath = (f) => (window.orangeFiles ? P.path + (P.path.includes('\\') ? '\\' + f.replaceAll('/', '\\') : '/' + f) : f);
+function showWhere(f, isFolder) {
+  if (window.orangeFiles && window.orangeFiles.revealFile) { window.orangeFiles.revealFile(P.path, isFolder ? f : f).catch(() => toast('Could not open the folder')); return; }
+  info('Where it is', `<p><b>${esc(base(f))}</b> is in the project <b>${esc(P.meta.name || P.path)}</b>, at:</p><pre>${esc(f)}</pre><p class="tiny">In the web browser, projects are saved inside the browser. Use File → Export as ZIP to get the files, or use the Orange Studio app to keep them in Documents/Orange Projects.</p>`);
+}
+function copyWhere(f) { const t = fullPath(f); navigator.clipboard.writeText(t).then(() => toast('Copied: ' + t), () => info('Location', `<pre>${esc(t)}</pre>`)); }
+function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function sure(title, text, yes = 'Delete') {
+  return new Promise((res) => {
+    const d = $('sureDlg');
+    $('sureTitle').textContent = title; $('sureText').textContent = text; $('sureYes').textContent = yes;
+    const done = (v) => { d.close(); res(v); };
+    $('sureYes').onclick = () => done(true); $('sureNo').onclick = () => done(false);
+    d.oncancel = () => res(false);
+    fillIcons(d); d.showModal(); $('sureNo').focus();
+  });
+}
+async function deleteFile(f, quiet) {
+  if (!quiet && !(await sure(`Delete ${base(f)}?`, window.orangeFiles ? 'It goes to the Trash (Recycle Bin), so you can still get it back from there.' : 'It will be deleted from this project. This can\'t be undone.'))) return false;
+  await store.remove(P.path, f); P.files = P.files.filter((x) => x !== f); texts.delete(f); dirty.delete(f);
+  if (P.meta.scripts && P.meta.scripts[f]) { delete P.meta.scripts[f]; markDirty('orange-project.json'); }
+  if (team.on) team.removePath(f);
+  tabs = tabs.filter((t) => t !== f); if (active === f) active = tabs[0] || null;
+  if (kindOf(f) === 'model' && !P.files.some((x) => base(x) === base(f))) scene.models.delete(base(f));
+  if (kindOf(f) === 'animation') await loadOwnClips();
+  if (!quiet) { renderFiles(); showActive(); renderInspector(); toast(`Deleted ${base(f)}`); }
+  return true;
+}
+// moves or renames a file, keeping everything that points at it working
+async function moveFile(f, to, { quiet = false } = {}) {
+  to = to.replace(/^\/+/, '');
+  if (to === f) return false;
+  if (P.files.includes(to)) { toast('There is already a file called ' + to); return false; }
   if (dirty.has(f)) await saveAll(true);
   await store.rename(P.path, f, to);
   P.files = P.files.map((x) => (x === f ? to : x)).sort();
   if (texts.has(f)) { texts.set(to, texts.get(f)); texts.delete(f); }
   tabs = tabs.map((t) => (t === f ? to : t)); if (active === f) active = to;
+  if (P.meta.scripts && P.meta.scripts[f]) { P.meta.scripts[to] = P.meta.scripts[f]; delete P.meta.scripts[f]; markDirty('orange-project.json'); }
+  if (kindOf(f) === 'model' && base(f) !== base(to)) {
+    const m = scene.models.get(base(f)); if (m) { scene.models.set(base(to), m); scene.models.delete(base(f)); }
+    for (const o of scene.objects()) if (o.type === 'model' && o.src === base(f)) o.src = base(to);
+    sceneChanged();
+  }
+  if (kindOf(f) === 'animation') await loadOwnClips();
   if (team.on) { team.removePath(f); team.publish(to, texts.has(to) ? texts.get(to) : await store.readBinary(P.path, to)); }
-  renderFiles(); renderTabs(); toast(`Renamed to ${base(to)}`);
+  if (!quiet) { renderFiles(); renderTabs(); toast(dirOf(f) === dirOf(to) ? `Renamed to ${base(to)}` : `Moved ${base(to)} to ${dirOf(to) || 'the top'}`); }
+  return true;
+}
+async function renameFile(f) {
+  const what = await ask('Rename', 'New name', base(f));
+  if (!what || what === base(f)) return;
+  const name = cleanName(what), ext = (/\.[a-z0-9]+$/i.exec(f) || [''])[0];
+  await moveFile(f, (dirOf(f) ? dirOf(f) + '/' : '') + (/\.[a-z0-9]+$/i.test(name) ? name : name + ext));
+}
+async function duplicateFile(f) {
+  const ext = (/\.[a-z0-9]+$/i.exec(f) || [''])[0], stem = base(f).slice(0, base(f).length - ext.length);
+  let to, n = 2; do to = (dirOf(f) ? dirOf(f) + '/' : '') + `${stem} copy${n > 2 ? ' ' + (n - 1) : ''}${ext}`, n++; while (P.files.includes(to));
+  const data = texts.has(f) ? texts.get(f) : isText(f) ? await store.readText(P.path, f) : await store.readBinary(P.path, f);
+  await store.write(P.path, to, data);
+  if (typeof data === 'string') texts.set(to, data);
+  P.files.push(to); P.files.sort();
+  if (P.meta.scripts && P.meta.scripts[f]) { P.meta.scripts[to] = { ...P.meta.scripts[f] }; markDirty('orange-project.json'); }
+  if (team.on) team.publish(to, data);
+  if (kindOf(to) === 'model') await loadModel(to);
+  if (kindOf(to) === 'animation') toast('Tip: rename the animation inside it in Animate');
+  renderFiles(); toast(`Made ${base(to)}`);
+}
+async function newFolder(kind, inside) {
+  const name = await ask('New folder', 'Folder name', '', `It goes inside ${inside || homeOf(kind)}/`);
+  if (!name) return null;
+  const d = (inside || homeOf(kind)) + '/' + cleanName(name).replace(/[\/.]/g, '');
+  P.meta.folders = [...new Set([...(P.meta.folders || []), d])].sort(); markDirty('orange-project.json');
+  renderFiles(); return d;
+}
+async function renameFolder(folder) {
+  const name = await ask('Rename folder', 'New name', folder.split('/').pop());
+  if (!name) return;
+  const to = dirOf(folder) + '/' + cleanName(name).replace(/[\/.]/g, '');
+  if (to === folder) return;
+  for (const f of P.files.filter((x) => x === folder || x.startsWith(folder + '/'))) await moveFile(f, to + f.slice(folder.length), { quiet: true });
+  P.meta.folders = (P.meta.folders || []).map((d) => (d === folder || d.startsWith(folder + '/') ? to + d.slice(folder.length) : d)); markDirty('orange-project.json');
+  renderFiles(); renderTabs(); toast('Renamed the folder');
+}
+async function deleteFolder(folder) {
+  const inside = P.files.filter((x) => x.startsWith(folder + '/'));
+  if (inside.length && !(await sure(`Delete the folder ${folder.split('/').pop()}?`, `It has ${inside.length} file${inside.length === 1 ? '' : 's'} in it. They will be deleted too${window.orangeFiles ? ' (moved to the Trash)' : ''}.`))) return;
+  for (const f of inside) await deleteFile(f, true);
+  P.meta.folders = (P.meta.folders || []).filter((d) => d !== folder && !d.startsWith(folder + '/')); markDirty('orange-project.json');
+  renderFiles(); showActive(); toast('Deleted the folder');
 }
 async function openFile(f) {
   const k = kindOf(f);
@@ -416,7 +616,7 @@ function placeCanvas() {
 }
 function setupEngine() {
   if (engine) return;
-  try { engine = new Engine($('view3d')); engine.showGrid = settings.grid; }
+  try { engine = new Engine($('view3d')); engine.showGrid = settings.grid; engine.look = settings.theme === 'light' ? 'light' : 'dark'; engine.shadows = settings.shadows !== false; }
   catch (e) { toast(e.message); return; }
   let last = performance.now();
   const loop = (now) => {
@@ -479,6 +679,42 @@ function duplicateSelected() {
   const o = scene.add(selected.type, { ...copy, position: [selected.position[0] + 1.5, selected.position[1], selected.position[2]] });
   o.name = scene.uniqueName(selected.name.replace(/ \d+$/, '')); select(o); sceneChanged();
 }
+// ---- Save as model: shapes from the scene become one model file in models/
+function saveAsModel() {
+  const shapes = scene.objects().filter((o) => SHAPE_TYPES.includes(o.type));
+  if (!shapes.length) { toast('Add some shapes first, then save them as a model'); return; }
+  const list = $('smList'); list.textContent = '';
+  for (const o of shapes) {
+    const l = el('label', 'check'); const c = el('input'); c.type = 'checkbox'; c.value = o.id; c.checked = selected ? selected === o : true;
+    const sw = el('span', 'swatch'); sw.style.background = colorHex(parseColor(o.color || '#f26a1b'));
+    l.append(c, sw, document.createTextNode(`${o.name} `), el('small', 'muted', o.type)); list.append(l);
+  }
+  $('smName').value = selected && SHAPE_TYPES.includes(selected.type) ? selected.name.toLowerCase().replace(/\s+/g, '-') : (P.meta.name || 'model').toLowerCase().replace(/\s+/g, '-');
+  $('smReplace').checked = false;
+  $('saveModelDlg').showModal(); $('smName').focus();
+}
+$('smAll').onclick = () => { for (const c of $('smList').querySelectorAll('input')) c.checked = true; };
+$('saveModelForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const ids = [...$('smList').querySelectorAll('input:checked')].map((c) => c.value);
+  const picked = scene.objects().filter((o) => ids.includes(String(o.id)));
+  if (!picked.length) { toast('Tick at least one shape'); return; }
+  const name = cleanName($('smName').value.trim() || 'model').replace(/\.(gltf|glb)$/i, '');
+  let file = `models/${name}.gltf`, n = 2;
+  while (P.files.includes(file)) file = `models/${name}-${n++}.gltf`;
+  const text = shapesToGLTF(picked, name);
+  await store.write(P.path, file, text); texts.set(file, text);
+  P.files.push(file); P.files.sort();
+  if (team.on) team.publish(file, text);
+  await loadModel(file);
+  if ($('smReplace').checked) {
+    const p = picked.map((o) => o.position);
+    const at = [p.reduce((a, x) => a + x[0], 0) / p.length, 0, p.reduce((a, x) => a + x[2], 0) / p.length];
+    for (const o of picked) scene.remove(o.id);
+    const m = addModelObject(base(file)); if (m) { m.position = at; }
+  }
+  $('saveModelDlg').close(); renderFiles(); sceneChanged(); toast(`Saved ${base(file)} in models`);
+});
 function deleteSelected() { if (!selected || selected.type === 'camera') return; const n = selected.name; scene.remove(selected.id); selected = null; sceneChanged(); toast(`Removed ${n}`); }
 // new things go to the first free spot near the middle: 0, 1.5, -1.5, 3, -3, ...
 function freeX() { for (let i = 0; i < 20; i++) { const x = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.5; if (!scene.objects().some((o) => o.type !== 'camera' && Math.abs(o.position[0] - x) < 1 && Math.abs(o.position[2]) < 1)) return x; } return 0; }
@@ -572,6 +808,7 @@ function renderInspector(modelFile) {
     const chipsBox = el('div', 'chips'); chipsBox.append(...list);
     box.append(isec('SCRIPTS', ...(list.length ? [chipsBox] : [el('p', 'tiny muted', 'An ObjectScript makes this object do things. Inside it, me is this object.')]), addS));
   }
+  if (SHAPE_TYPES.includes(o.type)) { const sm = el('button', 'btn small'); sm.type = 'button'; sm.append(icon('save'), document.createTextNode('Save as model…')); sm.onclick = saveAsModel; box.append(isec('MODEL FILE', el('p', 'tiny muted', 'Turn this shape (and others you pick) into a model file in your project, to reuse, move or share.'), sm)); }
   const v = o.name.replace(/[^A-Za-z0-9_]/g, '').replace(/^[0-9]+/, '').toLowerCase() || 'thing';
   box.append(isec('USE IT IN YOUR CODE', el('pre', 'snip', `${v} = find("${o.name}")\n${v}.x = ${v}.x + 1\n${v}.turn = ${v}.turn + 5${scene.clipsFor(o)[0] ? `\n${v}.play("${scene.clipsFor(o)[0].name}")` : ''}`)));
   if (o.type !== 'camera') { const del = el('button', 'btn danger small', 'Remove from scene'); del.type = 'button'; del.onclick = deleteSelected; box.append(del); }
@@ -1051,6 +1288,7 @@ const ACTIONS = {
   newScript: () => newScript('script'), 'new:script': () => newScript('script'), 'new:data': () => newScript('data'), 'new:service': () => newScript('service'), 'new:object': () => newScript('object'),
   newOrange: () => newScript('script', 'orange'), newPlus: () => newScript('script', 'plus'),
   newProject: () => closeWork(), openFolder: () => { if (P) closeWork(); setTimeout(() => $('openFolder').click(), 300); },
+  saveModel: saveAsModel,
   undo: () => editCmd('undo'), redo: () => editCmd('redo'), cut: () => editCmd('cut'), copy: () => editCmd('copy'), paste: () => editCmd('paste'), selectAll: () => editCmd('selectAll'),
   comment: () => { if (active) { editor.ta.focus(); editor.toggleComment(); } }, duplicate: duplicateSelected, deleteObj: deleteSelected,
   toolbox: () => openToolbox(true), theme: () => { settings.theme = settings.theme === 'light' ? 'dark' : 'light'; saveSettings(); }, themeDark: () => { settings.theme = 'dark'; saveSettings(); }, themeLight: () => { settings.theme = 'light'; saveSettings(); },
@@ -1124,7 +1362,7 @@ loadSettings().then(async () => {
   await showHome();
   // desktop app: a project folder or .orange file opened from the computer
   if (window.orangeFiles && window.orangeFiles.onMenu) window.orangeFiles.onMenu((act) => { const f = ACTIONS[act]; if (f && (P || ['settings', 'lessons', 'keys', 'about', 'openFolder', 'scriptTypes', 'code3d', 'themeDark', 'themeLight', 'glass', 'updates'].includes(act))) f(); });
-  if (window.orangeFiles && window.orangeFiles.checkUpdate && settings.updates !== false) setTimeout(() => checkUpdates(false), 2500);
+  if (window.orangeFiles && window.orangeFiles.checkUpdate && updateMode() !== 'off') setTimeout(() => checkUpdates(false), 2500);
   if (window.orangeFiles && window.orangeFiles.platform === 'darwin') { $('pageMenus').hidden = true; document.body.classList.add('mac'); }
   if (window.orangeFiles && window.orangeFiles.onOpenProject) window.orangeFiles.onOpenProject((dir) => { if (P && P.path === dir) return; if (P) saveAll(true).then(() => openWork(dir)); else openWork(dir); });
 });

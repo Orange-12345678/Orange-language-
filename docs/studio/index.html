@@ -137,7 +137,7 @@ body.nolines .gutter{display:none}
 .area .hl,.area textarea{position:absolute;inset:0;margin:0;padding:14px 18px 40px;border:0;font:var(--code-size,14px)/1.75 var(--mono);white-space:pre;overflow:auto;tab-size:2;letter-spacing:0}
 .area .hl{pointer-events:none;color:var(--ink)}
 .area textarea{background:transparent;color:transparent;caret-color:var(--ink);resize:none;outline:0}
-.area textarea::selection{background:#3b5577;color:transparent}body.light .area textarea::selection{background:#c7dcff}
+.area textarea::selection{background:rgba(96,150,230,.34);color:transparent}body.light .area textarea::selection{background:rgba(70,130,240,.24)}
 .hl .kw{color:var(--code-kw)}.hl .str{color:var(--code-str)}.hl .nm{color:var(--code-num)}.hl .cmt{color:var(--code-cmt);font-style:italic}.hl .fn{color:var(--code-fn)}.hl .pk{color:var(--code-plus)}
 .hl .errline{background:#ff6b5e22;box-shadow:inset 3px 0 0 #ff6b5e}
 .pop{position:absolute;z-index:20;margin:0;padding:4px;list-style:none;min-width:240px;max-height:240px;overflow:auto;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;box-shadow:0 12px 30px #0008}
@@ -294,6 +294,28 @@ body.glass .wleft,body.glass .inspector,body.glass .toolbar,body.glass .tabs{pos
 .updatebar{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(720px,calc(100vw - 28px));padding:12px 14px 12px 18px;border-radius:16px;border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line2));background:var(--panel);box-shadow:0 18px 48px rgba(0,0,0,.4);color:var(--ink);font-size:13.5px;line-height:1.45}
 .updatebar small{color:var(--muted);font-size:12.5px}
 body.glass .updatebar{background:var(--panelglass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%)}
+/* project panel: folders, drag and drop, the ⋯ menu */
+.ghead .gadd{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 2px;opacity:.7;display:grid}.ghead .gadd:hover{opacity:1;color:var(--ink)}.ghead .gadd svg{width:14px;height:14px}
+.ghead.drop,.frow2.drop{background:var(--acc-soft);outline:1px dashed var(--acc);outline-offset:-1px;border-radius:7px}
+.frow2.folder{font-family:var(--display);font-size:13px;color:var(--ink2)}.frow2.folder i{color:var(--muted)}
+.frow2.dragging{opacity:.45}.frow2.off .n{opacity:.5;text-decoration:line-through}
+.fempty{padding:2px 0 4px}
+.mpanel.ctx{position:fixed;z-index:80;min-width:210px;display:flex;flex-direction:column;padding:6px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);box-shadow:0 18px 48px rgba(0,0,0,.45)}
+.mpanel.ctx button{display:flex;align-items:center;gap:9px;padding:7px 10px;border:0;border-radius:7px;background:none;color:var(--ink);font-size:13.5px;text-align:left;cursor:pointer}
+.mpanel.ctx button:hover,.mpanel.ctx button:focus{background:var(--acc-soft);outline:0}
+.mpanel.ctx button.danger{color:#ff8a7e}body.light .mpanel.ctx button.danger{color:#c0392b}
+.mpanel.ctx button.sub::after{content:'›';margin-left:auto;color:var(--muted)}
+.mpanel.ctx kbd{margin-left:auto;font:11px var(--mono);color:var(--muted)}
+.mpanel.ctx hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.mpanel.ctx svg{width:15px;height:15px;color:var(--muted)}
+body.glass .mpanel.ctx{background:var(--panelglass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%)}
+.btn.danger{background:#d9483b;border-color:#d9483b;color:#fff}body.glass .btn.danger{background:linear-gradient(180deg,#f06b5f,#d9483b 55%,#b9372b);border-color:#f08a80;color:#fff}
+.smlist{max-height:240px;overflow:auto;gap:4px;padding:6px;border:1px solid var(--line);border-radius:10px}
+.smlist .check{display:flex;align-items:center;gap:8px;font-size:13.5px}.smlist small{font-size:11.5px}
+.swatch{width:12px;height:12px;border-radius:4px;border:1px solid rgba(255,255,255,.25);flex:none}
+.updatebar .col0{display:flex;flex-direction:column;gap:2px;min-width:0}
+.updatebar .btn{white-space:nowrap}
+.uprog{height:6px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:6px;width:100%;min-width:220px}.uprog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 </style>
 </head>
 <body>
@@ -362,6 +384,7 @@ body.glass .updatebar{background:var(--panelglass);backdrop-filter:blur(24px) sa
           <button type="button" role="menuitem" data-act="import">Import files…<kbd>Ctrl I</kbd></button>
           <hr>
           <button type="button" role="menuitem" data-act="save">Save<kbd>Ctrl S</kbd></button>
+          <button type="button" role="menuitem" data-act="saveModel">Save shapes as model…</button>
           <button type="button" role="menuitem" data-act="export">Export as ZIP</button>
           <button type="button" role="menuitem" data-act="reveal">Show project folder</button>
           <hr>
@@ -591,7 +614,8 @@ body.glass .updatebar{background:var(--panelglass);backdrop-filter:blur(24px) sa
       <div class="field">Accent colour<div class="swatches" role="radiogroup" aria-label="Accent colour" id="setAccent"></div></div>
       <label class="field">Code text size <span class="mono" id="fontVal">14</span><input type="range" id="setFont" min="11" max="24" step="1"></label>
       <label class="field">Interface size <span class="mono" id="zoomVal">100%</span><input type="range" id="setZoom" min="80" max="130" step="5"></label>
-      <label class="check"><input type="checkbox" id="setUpdates"> Tell me when a new version is out (desktop app)</label>
+      <label class="field"><span>Updates (in the app)</span><select id="setUpdateMode"><option value="ask">Ask me first (show a message)</option><option value="auto">Get them for me (installs when I close the app)</option><option value="off">Never check</option></select></label>
+      <label class="check"><input type="checkbox" id="setShadows"> Shadows in 3D (turn off if 3D is slow on your computer)</label>
       <label class="check"><input type="checkbox" id="setGlass"> Glass buttons (see-through, with a soft shine)</label>
       <label class="check"><input type="checkbox" id="setLines"> Show line numbers</label>
       <label class="check"><input type="checkbox" id="setGrid"> Show the 3D grid</label>
@@ -660,6 +684,26 @@ body.glass .updatebar{background:var(--panelglass);backdrop-filter:blur(24px) sa
     <div class="dbody col"><label class="field"><span id="askLabel">Name</span><input id="askInput" autocomplete="off" maxlength="60"></label><p class="tiny muted" id="askNote"></p></div>
     <div class="dfoot"><span class="grow"></span><button type="button" class="btn" value="cancel" id="askCancel">Cancel</button><button class="btn accent" value="ok" id="askOk">OK</button></div>
   </form>
+</dialog>
+
+<dialog id="saveModelDlg" class="dlg small" aria-labelledby="smTitle">
+  <form id="saveModelForm">
+    <div class="dhead"><h2 id="smTitle">Save as model</h2><button type="button" class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="dbody col">
+      <p class="tiny muted">The shapes you tick become one model file in <b>models/</b>. You can add it to the scene again and again, move it into folders, or open it in Blender.</p>
+      <label class="field"><span>Model name</span><input id="smName" autocomplete="off" maxlength="40"></label>
+      <div class="row"><span class="label grow">SHAPES</span><button type="button" class="btn small" id="smAll">Tick all</button></div>
+      <div class="col smlist" id="smList"></div>
+      <label class="check"><input type="checkbox" id="smReplace"> Swap the shapes in the scene for the new model</label>
+    </div>
+    <div class="dfoot"><span class="grow"></span><button class="btn accent" id="smGo">Save model</button></div>
+  </form>
+</dialog>
+
+<dialog id="sureDlg" class="dlg small" aria-labelledby="sureTitle">
+  <div class="dhead"><h2 id="sureTitle">Are you sure?</h2></div>
+  <div class="dbody"><p id="sureText"></p></div>
+  <div class="dfoot"><span class="grow"></span><button type="button" class="btn" id="sureNo">Cancel</button><button type="button" class="btn danger" id="sureYes">Delete</button></div>
 </dialog>
 
 <dialog id="infoDlg" class="dlg" aria-labelledby="infoTitle">
@@ -2245,6 +2289,9 @@ body.glass .updatebar{background:var(--panelglass);backdrop-filter:blur(24px) sa
       }
       return o;
     },
+    ortho(l, r, b, t, n, f) {
+      return [2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, 0, 0, -2 / (f - n), 0, -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1];
+    },
     persp(fovy, aspect, near, far) {
       const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
       return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
@@ -2615,18 +2662,80 @@ body.glass .updatebar{background:var(--panelglass);backdrop-filter:blur(24px) sa
     }
     return last.v.slice();
   }
+  var HI = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+`;
   var VS = `attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUv;
-uniform mat4 uModel, uViewProj; varying vec3 vN; varying vec2 vUv; varying vec3 vW;
-void main(){ vec4 w = uModel * vec4(aPos,1.0); vW = w.xyz; vN = mat3(uModel) * aNrm; vUv = aUv; gl_Position = uViewProj * w; }`;
-  var FS = `precision mediump float; varying vec3 vN; varying vec2 vUv; varying vec3 vW;
-uniform vec4 uColor; uniform sampler2D uTex; uniform float uUseTex; uniform float uGlow; uniform vec3 uLight;
-void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
- float d = max(dot(n, normalize(uLight)), 0.0); float sky = 0.5 + 0.5 * n.y;
- vec4 base = uColor; if (uUseTex > 0.5) base *= texture2D(uTex, vUv);
- vec3 c = base.rgb * (0.28 + 0.22 * sky + 0.62 * d) + uGlow * vec3(0.95, 0.42, 0.1);
- gl_FragColor = vec4(c, base.a); }`;
-  var LVS = `attribute vec3 aPos; uniform mat4 uViewProj; void main(){ gl_Position = uViewProj * vec4(aPos,1.0); }`;
-  var LFS = `precision mediump float; uniform vec4 uColor; void main(){ gl_FragColor = uColor; }`;
+uniform mat4 uModel, uViewProj, uLightVP; varying vec3 vN; varying vec2 vUv; varying vec3 vW; varying vec4 vL;
+void main(){ vec4 w = uModel * vec4(aPos,1.0); vW = w.xyz; vN = mat3(uModel) * aNrm; vUv = aUv; vL = uLightVP * w; gl_Position = uViewProj * w; }`;
+  var LIGHT = `
+uniform sampler2D uShadow; uniform float uShadowOn; uniform vec2 uShadowTexel;
+uniform vec3 uLight, uSun, uSkyTop, uSkyLow, uGround, uEye, uFog; uniform vec2 uFogRange;
+float unpack(vec4 c){ return dot(c, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }
+float shadowAt(vec4 lp, float bias){
+  if (uShadowOn < 0.5) return 1.0;
+  vec3 p = lp.xyz / lp.w * 0.5 + 0.5;
+  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
+  float lit = 0.0;
+  for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+    float d = unpack(texture2D(uShadow, p.xy + vec2(float(x), float(y)) * uShadowTexel));
+    lit += p.z - bias > d ? 0.0 : 1.0;
+  }
+  return lit / 9.0;
+}
+vec3 toLinear(vec3 c){ return pow(c, vec3(2.2)); }
+vec3 finish(vec3 c){ c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0/2.2)); }
+`;
+  var FS = HI + `varying vec3 vN; varying vec2 vUv; varying vec3 vW; varying vec4 vL;
+uniform vec4 uColor; uniform sampler2D uTex; uniform float uUseTex; uniform float uGlow;` + LIGHT + `
+void main(){
+  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+  vec4 base = uColor; if (uUseTex > 0.5) base *= texture2D(uTex, vUv);
+  vec3 alb = toLinear(base.rgb);
+  vec3 L = normalize(uLight), V = normalize(uEye - vW), H = normalize(L + V);
+  float ndl = max(dot(n, L), 0.0);
+  float sh = shadowAt(vL, 0.0012 + 0.003 * (1.0 - ndl));
+  vec3 sky = mix(uGround, uSkyTop, 0.5 + 0.5 * n.y);
+  float spec = pow(max(dot(n, H), 0.0), 40.0) * 0.16 * ndl;
+  float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0) * 0.22;
+  vec3 c = alb * (sky * 0.9 + uSun * ndl * sh) + uSun * spec * sh + uSkyLow * rim;
+  c += uGlow * vec3(1.0, 0.45, 0.12);
+  float f = smoothstep(uFogRange.x, uFogRange.y, distance(vW, uEye));
+  gl_FragColor = vec4(mix(finish(c), uFog, f), base.a);
+}`;
+  var GVS = `attribute vec3 aPos; uniform mat4 uViewProj, uLightVP; varying vec3 vW; varying vec4 vL;
+void main(){ vW = aPos; vL = uLightVP * vec4(aPos, 1.0); gl_Position = uViewProj * vec4(aPos, 1.0); }`;
+  var GFS = HI + `varying vec3 vW; varying vec4 vL; uniform float uSolid; uniform vec3 uFloor;` + LIGHT + `
+void main(){
+  float sh = shadowAt(vL, 0.0015);
+  float d = distance(vW, uEye), f = smoothstep(uFogRange.x, uFogRange.y, d);
+  if (uSolid > 0.5) {
+    vec3 c = toLinear(uFloor) * (uSkyTop * 0.9 + uSun * (0.35 + 0.65 * sh) * normalize(uLight).y);
+    gl_FragColor = vec4(mix(finish(c), uFog, f), 1.0);
+  } else gl_FragColor = vec4(0.0, 0.0, 0.0, (1.0 - sh) * 0.42 * (1.0 - f));
+}`;
+  var SVS = `attribute vec3 aPos; varying vec2 vP; void main(){ vP = aPos.xy; gl_Position = vec4(aPos.xy, 0.9999, 1.0); }`;
+  var SFS = HI + `varying vec2 vP; uniform mat4 uInvVP; uniform vec3 uTop, uHorizon, uBelow;
+void main(){
+  vec4 a = uInvVP * vec4(vP, -1.0, 1.0), b = uInvVP * vec4(vP, 1.0, 1.0);
+  vec3 d = normalize(b.xyz / b.w - a.xyz / a.w);
+  vec3 c = d.y > 0.0 ? mix(uHorizon, uTop, pow(smoothstep(0.0, 0.75, d.y), 0.8)) : mix(uHorizon, uBelow, smoothstep(0.0, 0.25, -d.y));
+  gl_FragColor = vec4(c, 1.0);
+}`;
+  var DVS = `attribute vec3 aPos; uniform mat4 uModel, uLightVP; varying float vD;
+void main(){ gl_Position = uLightVP * uModel * vec4(aPos, 1.0); vD = gl_Position.z * 0.5 + 0.5; }`;
+  var DFS = HI + `varying float vD;
+void main(){ vec4 e = fract(vec4(1.0, 255.0, 65025.0, 16581375.0) * vD); e -= e.yzww * vec4(1.0/255.0, 1.0/255.0, 1.0/255.0, 0.0); gl_FragColor = e; }`;
+  var LVS = `attribute vec3 aPos; uniform mat4 uViewProj; varying vec3 vW; void main(){ vW = aPos; gl_Position = uViewProj * vec4(aPos,1.0); }`;
+  var LFS = HI + `varying vec3 vW; uniform vec4 uColor; uniform vec3 uEye; uniform float uFade;
+void main(){ float f = uFade > 0.0 ? 1.0 - smoothstep(uFade * 0.35, uFade, distance(vW.xz, uEye.xz)) : 1.0; gl_FragColor = vec4(uColor.rgb, uColor.a * f); }`;
+  var LOOKS = {
+    dark: { top: [0.035, 0.06, 0.11], horizon: [0.12, 0.17, 0.25], below: [0.05, 0.07, 0.1], skyTop: [0.3, 0.38, 0.52], skyLow: [0.55, 0.65, 0.85], ground: [0.16, 0.13, 0.11], sun: [2.6, 2.4, 2.15], floor: [0.2, 0.24, 0.3], grid: [0.24, 0.31, 0.4, 0.55], major: [0.33, 0.42, 0.53, 0.8] },
+    light: { top: [0.42, 0.62, 0.86], horizon: [0.86, 0.91, 0.96], below: [0.78, 0.81, 0.85], skyTop: [0.55, 0.65, 0.8], skyLow: [0.9, 0.95, 1], ground: [0.32, 0.28, 0.24], sun: [2.5, 2.35, 2.15], floor: [0.62, 0.68, 0.6], grid: [0.45, 0.52, 0.6, 0.45], major: [0.35, 0.42, 0.5, 0.65] }
+  };
   var Engine = class {
     constructor(canvas) {
       this.canvas = canvas;
@@ -2636,6 +2745,16 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
       gl.getExtension("OES_element_index_uint");
       this.prog = this.program(VS, FS);
       this.lineProg = this.program(LVS, LFS);
+      this.groundProg = this.program(GVS, GFS);
+      this.skyProg = this.program(SVS, SFS);
+      this.depthProg = this.program(DVS, DFS);
+      this.look = "dark";
+      this.shadows = true;
+      this.shadowSize = 2048;
+      this.quad = this.buffer(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]));
+      const G = 400;
+      this.groundBuf = this.buffer(new Float32Array([-G, 0, -G, G, 0, -G, G, 0, G, -G, 0, -G, G, 0, G, -G, 0, G]));
+      this.setupShadow();
       this.white = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, this.white);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
@@ -2644,7 +2763,29 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
       this.cam = { yaw: 35, pitch: 25, dist: 9, target: [0, 0.5, 0] };
       this.background = [0.043, 0.063, 0.09];
       this.showGrid = true;
-      this.grid = this.makeGrid(20);
+      this.grid = this.makeGrid(30);
+    }
+    buffer(data) {
+      const gl = this.gl, b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      return b;
+    }
+    setupShadow() {
+      const gl = this.gl, n = this.shadowSize;
+      this.shadowTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      this.shadowFb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.shadowTex, 0);
+      const rb = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, n, n);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+      this.shadowOk = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     program(vs, fs) {
       const gl = this.gl, p = gl.createProgram();
@@ -2666,12 +2807,14 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
       return { p, loc };
     }
     makeGrid(n) {
-      const v = [];
-      for (let i = -n; i <= n; i++) v.push(i, 0, -n, i, 0, n, -n, 0, i, n, 0, i);
-      const gl = this.gl, b = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, b);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
-      return { b, count: v.length / 3 };
+      const minor = [], major = [];
+      for (let i = -n; i <= n; i++) {
+        if (i === 0) continue;
+        (i % 5 ? minor : major).push(i, 0, -n, i, 0, n, -n, 0, i, n, 0, i);
+      }
+      const x = [-n, 0, 0, n, 0, 0], z = [0, 0, -n, 0, 0, n];
+      const mk = (v) => ({ b: this.buffer(new Float32Array(v)), count: v.length / 3 });
+      return { minor: mk(minor), major: mk(major), x: mk(x), z: mk(z), size: n };
     }
     upload(prim) {
       let g = this.gpu.get(prim);
@@ -2713,12 +2856,16 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
     matrices(view) {
       const w = this.canvas.width, h = this.canvas.height;
       const proj = M2.persp(55 * RAD, w / Math.max(1, h), 0.05, 500);
-      let v;
+      let v, eye;
       if (view) {
-        const m = view.matrix, eye = [m[12], m[13], m[14]], fwd = M2.point(m, [0, 0, -1]);
+        const m = view.matrix, fwd = M2.point(m, [0, 0, -1]);
+        eye = [m[12], m[13], m[14]];
         v = M2.lookAt(eye, fwd, [0, 1, 0]);
-      } else v = M2.lookAt(this.eye(), this.cam.target, [0, 1, 0]);
-      return { proj, view: v, viewProj: M2.mul(proj, v) };
+      } else {
+        eye = this.eye();
+        v = M2.lookAt(eye, this.cam.target, [0, 1, 0]);
+      }
+      return { proj, view: v, viewProj: M2.mul(proj, v), eye };
     }
     resize() {
       const r = this.canvas.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -2730,38 +2877,129 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
     }
     // drawables: [{ matrix, prims: [{prim, matrix}], color (override), glow }]
     render(objects, { selected: selected2 = null, camera = null } = {}) {
-      const gl = this.gl;
+      const gl = this.gl, look = LOOKS[this.look] || LOOKS.dark;
       this.resize();
-      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-      gl.clearColor(...this.background, 1);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.DEPTH_TEST);
-      const { viewProj } = this.matrices(camera);
+      const { viewProj, eye } = this.matrices(camera);
       this.lastViewProj = viewProj;
       this.lastCamera = camera;
+      const sun = M2.norm ? M2.norm([0.45, 0.85, 0.35]) : (() => {
+        const v = [0.45, 0.85, 0.35], l = Math.hypot(...v);
+        return v.map((x) => x / l);
+      })();
+      let lightVP = null;
+      const shown = objects.filter((o) => o.visible !== false && o.parts.length);
+      if (this.shadows && this.shadowOk && shown.length) {
+        const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+        for (const o of shown) if (o.box) for (let k = 0; k < 3; k++) {
+          min[k] = Math.min(min[k], o.box[0][k]);
+          max[k] = Math.max(max[k], o.box[1][k]);
+        }
+        if (Number.isFinite(min[0])) {
+          min[1] = Math.min(min[1], 0);
+          const c = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
+          const r = Math.min(80, Math.max(2, Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 + 1.5));
+          const lv = M2.lookAt([c[0] + sun[0] * r * 2, c[1] + sun[1] * r * 2, c[2] + sun[2] * r * 2], c, [0, 1, 0]);
+          lightVP = M2.mul(M2.ortho(-r, r, -r, r, 0.1, r * 4), lv);
+          const D = this.depthProg;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFb);
+          gl.viewport(0, 0, this.shadowSize, this.shadowSize);
+          gl.clearColor(1, 1, 1, 1);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.enable(gl.DEPTH_TEST);
+          gl.disable(gl.BLEND);
+          gl.useProgram(D.p);
+          gl.uniformMatrix4fv(D.loc.uLightVP, false, lightVP);
+          for (const o of shown) for (const { prim, matrix } of o.parts) {
+            if (prim.color && prim.color[3] < 0.5) continue;
+            const g = this.upload(prim);
+            gl.uniformMatrix4fv(D.loc.uModel, false, matrix);
+            gl.bindBuffer(gl.ARRAY_BUFFER, g.pos);
+            gl.enableVertexAttribArray(D.loc.aPos);
+            gl.vertexAttribPointer(D.loc.aPos, 3, gl.FLOAT, false, 0, 0);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.idx);
+            gl.drawElements(gl.TRIANGLES, g.count, g.type, 0);
+          }
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        }
+      }
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      gl.clearColor(look.horizon[0], look.horizon[1], look.horizon[2], 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const dist = camera ? 12 : this.cam.dist;
+      const fog = [Math.max(25, dist * 3.5), Math.max(90, dist * 12)];
+      const common = (P4) => {
+        gl.uniformMatrix4fv(P4.loc.uViewProj, false, viewProj);
+        gl.uniformMatrix4fv(P4.loc.uLightVP, false, lightVP || M2.ident());
+        gl.uniform1f(P4.loc.uShadowOn, lightVP ? 1 : 0);
+        gl.uniform2f(P4.loc.uShadowTexel, 1 / this.shadowSize, 1 / this.shadowSize);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
+        gl.uniform1i(P4.loc.uShadow, 1);
+        gl.uniform3fv(P4.loc.uLight, sun);
+        gl.uniform3fv(P4.loc.uSun, look.sun);
+        gl.uniform3fv(P4.loc.uSkyTop, look.skyTop);
+        gl.uniform3fv(P4.loc.uSkyLow, look.skyLow);
+        gl.uniform3fv(P4.loc.uGround, look.ground);
+        gl.uniform3fv(P4.loc.uEye, eye);
+        gl.uniform3fv(P4.loc.uFog, look.horizon);
+        gl.uniform2f(P4.loc.uFogRange, fog[0], fog[1]);
+      };
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      const S = this.skyProg;
+      gl.useProgram(S.p);
+      gl.uniformMatrix4fv(S.loc.uInvVP, false, M2.invert(viewProj));
+      gl.uniform3fv(S.loc.uTop, look.top);
+      gl.uniform3fv(S.loc.uHorizon, look.horizon);
+      gl.uniform3fv(S.loc.uBelow, look.below);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+      gl.enableVertexAttribArray(S.loc.aPos);
+      gl.vertexAttribPointer(S.loc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      const Gp = this.groundProg;
+      gl.useProgram(Gp.p);
+      common(Gp);
+      gl.uniform1f(Gp.loc.uSolid, camera ? 1 : 0);
+      gl.uniform3fv(Gp.loc.uFloor, look.floor);
+      if (!camera) gl.depthMask(false);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1, 1);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.groundBuf);
+      gl.enableVertexAttribArray(Gp.loc.aPos);
+      gl.vertexAttribPointer(Gp.loc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.depthMask(true);
       if (this.showGrid && !camera) {
         const L = this.lineProg;
         gl.useProgram(L.p);
         gl.uniformMatrix4fv(L.loc.uViewProj, false, viewProj);
-        gl.uniform4f(L.loc.uColor, 0.16, 0.22, 0.29, 1);
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.grid.b);
-        gl.enableVertexAttribArray(L.loc.aPos);
-        gl.vertexAttribPointer(L.loc.aPos, 3, gl.FLOAT, false, 0, 0);
-        gl.drawArrays(gl.LINES, 0, this.grid.count);
+        gl.uniform3fv(L.loc.uEye, eye);
+        gl.uniform1f(L.loc.uFade, Math.max(18, this.cam.dist * 3));
+        gl.depthMask(false);
+        for (const [buf, col] of [[this.grid.minor, look.grid], [this.grid.major, look.major], [this.grid.x, [0.93, 0.33, 0.3, 0.85]], [this.grid.z, [0.3, 0.55, 0.95, 0.85]]]) {
+          gl.uniform4fv(L.loc.uColor, col);
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf.b);
+          gl.enableVertexAttribArray(L.loc.aPos);
+          gl.vertexAttribPointer(L.loc.aPos, 3, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.LINES, 0, buf.count);
+        }
+        gl.depthMask(true);
       }
       const P3 = this.prog;
       gl.useProgram(P3.p);
-      gl.uniformMatrix4fv(P3.loc.uViewProj, false, viewProj);
-      gl.uniform3f(P3.loc.uLight, 0.45, 0.85, 0.35);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      common(P3);
       for (const o of objects) {
         if (o.visible === false) continue;
         for (const { prim, matrix } of o.parts) {
           const g = this.upload(prim);
           gl.uniformMatrix4fv(P3.loc.uModel, false, matrix);
           gl.uniform4fv(P3.loc.uColor, o.color ? [o.color[0], o.color[1], o.color[2], prim.color[3] ?? 1] : prim.color);
-          gl.uniform1f(P3.loc.uGlow, o === selected2 ? 0.18 : 0);
+          gl.uniform1f(P3.loc.uGlow, o === selected2 ? 0.12 : 0);
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, prim.image && !o.color ? this.texture(prim.image) : this.white);
           gl.uniform1f(P3.loc.uUseTex, prim.image && !o.color ? 1 : 0);
@@ -2784,6 +3022,7 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
           gl.drawElements(gl.TRIANGLES, g.count, g.type, 0);
         }
       }
+      for (const k of [P3.loc.aNrm, P3.loc.aUv]) if (k >= 0) gl.disableVertexAttribArray(k);
       if (selected2 && selected2.box && !camera) this.drawBox(selected2.box, viewProj);
     }
     drawBox([min, max], viewProj) {
@@ -2792,6 +3031,7 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
       if (!this.boxBuf) this.boxBuf = gl.createBuffer();
       gl.useProgram(L.p);
       gl.uniformMatrix4fv(L.loc.uViewProj, false, viewProj);
+      gl.uniform1f(L.loc.uFade, 0);
       gl.uniform4f(L.loc.uColor, 1, 0.6, 0.33, 1);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.boxBuf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.DYNAMIC_DRAW);
@@ -2838,6 +3078,7 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   var shapePrim = (type) => shapeCache[type] || (shapeCache[type] = { ...SHAPES[type](), color: SHAPE_COLOR, image: null });
   var CAMERA_PRIM = () => shapeCache.__camera || (shapeCache.__camera = { ...SHAPES.cone(), color: [0.42, 0.62, 1, 1], image: null });
   var UNIT_BOX = [[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]];
+  var SHAPE_TYPES = ["cube", "sphere", "plane", "cylinder", "cone"];
   var round = (v) => Math.round(v * 1e3) / 1e3;
   var SETTINGS = {
     anchored: { label: "Anchored", note: "Stays where it is, even with gravity", def: true },
@@ -5791,6 +6032,7 @@ for _s in __orange_side:
     key: s('<path d="M12 3l9 9-9 9-9-9z"/>'),
     record: s('<circle cx="12" cy="12" r="6"/>', true),
     drop: s('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/>'),
+    edit: s('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>'),
     copy: s('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>'),
     box: s('<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/><path d="M7.5 5.5l9 5"/>'),
     data: s('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
@@ -5990,6 +6232,64 @@ end
     return "";
   }
 
+  // studio/src/modelsave.js
+  function shapesToGLTF(objects, name = "model") {
+    const shapes = objects.filter((o) => SHAPES[o.type]);
+    if (!shapes.length) throw new Error("pick at least one shape");
+    const cx = shapes.reduce((a, o) => a + o.position[0], 0) / shapes.length;
+    const cz = shapes.reduce((a, o) => a + o.position[2], 0) / shapes.length;
+    const minY = Math.min(...shapes.map((o) => o.position[1] - Math.abs(o.scale[1]) / 2));
+    const chunks = [], views = [], accessors = [], meshes = [], materials = [], nodes = [];
+    let offset = 0;
+    const add = (arr, target) => {
+      const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+      const pad = (4 - bytes.length % 4) % 4;
+      chunks.push(bytes, new Uint8Array(pad));
+      views.push({ buffer: 0, byteOffset: offset, byteLength: bytes.length, ...target ? { target } : {} });
+      offset += bytes.length + pad;
+      return views.length - 1;
+    };
+    const geo = /* @__PURE__ */ new Map();
+    for (const o of shapes) {
+      if (!geo.has(o.type)) {
+        const p = SHAPES[o.type]();
+        const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+        for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+          min[k] = Math.min(min[k], p.positions[i + k]);
+          max[k] = Math.max(max[k], p.positions[i + k]);
+        }
+        const pos = accessors.push({ bufferView: add(p.positions, 34962), componentType: 5126, count: p.positions.length / 3, type: "VEC3", min, max }) - 1;
+        const nrm = accessors.push({ bufferView: add(p.normals, 34962), componentType: 5126, count: p.normals.length / 3, type: "VEC3" }) - 1;
+        const idx = accessors.push({ bufferView: add(p.indices, 34963), componentType: p.indices instanceof Uint32Array ? 5125 : 5123, count: p.indices.length, type: "SCALAR" }) - 1;
+        geo.set(o.type, { pos, nrm, idx });
+      }
+      const g = geo.get(o.type), c = parseColor(o.color || "#f26a1b");
+      const mat = materials.push({ name: o.name + " colour", pbrMetallicRoughness: { baseColorFactor: [c[0], c[1], c[2], c[3] ?? 1], metallicFactor: 0, roughnessFactor: 0.8 }, ...o.type === "plane" ? { doubleSided: true } : {} }) - 1;
+      const mesh = meshes.push({ name: o.name, primitives: [{ attributes: { POSITION: g.pos, NORMAL: g.nrm }, indices: g.idx, material: mat }] }) - 1;
+      nodes.push({ name: o.name, mesh, translation: [o.position[0] - cx, o.position[1] - minY, o.position[2] - cz], rotation: eulerQuat(o.rotation), scale: o.scale.slice() });
+    }
+    const all = new Uint8Array(offset);
+    let at = 0;
+    for (const ch of chunks) {
+      all.set(ch, at);
+      at += ch.length;
+    }
+    let bin = "";
+    for (let i = 0; i < all.length; i += 32768) bin += String.fromCharCode(...all.subarray(i, i + 32768));
+    const root = nodes.length === 1 ? [0] : [nodes.push({ name, children: nodes.map((_, i) => i) }) - 1];
+    return JSON.stringify({
+      asset: { version: "2.0", generator: "Orange Studio" },
+      scene: 0,
+      scenes: [{ name, nodes: root }],
+      nodes,
+      meshes,
+      materials,
+      accessors,
+      bufferViews: views,
+      buffers: [{ byteLength: offset, uri: "data:application/octet-stream;base64," + btoa(bin) }]
+    });
+  }
+
   // studio/src/app.js
   var RAW_VERSION = "1.0.0-alpha";
   var VERSION = (() => {
@@ -6032,7 +6332,7 @@ end
     }, 2600);
   }
   var ACCENTS = { orange: "#c84a05", blue: "#2563eb", green: "#15803d", purple: "#7c3aed", pink: "#be185d" };
-  var settings = { theme: "dark", accent: "orange", font: 14, zoom: 100, lines: true, grid: true, autosave: true, glass: true, updates: true, name: "", firebase: "", parent: null, toolbox: [] };
+  var settings = { theme: "dark", accent: "orange", font: 14, zoom: 100, lines: true, grid: true, autosave: true, glass: true, shadows: true, updateMode: "ask", skipVersion: "", name: "", firebase: "", parent: null, toolbox: [] };
   async function loadSettings() {
     try {
       settings = { ...settings, ...await store.getSettings() };
@@ -6053,7 +6353,11 @@ end
     b.classList.toggle("glass", settings.glass !== false);
     document.documentElement.style.setProperty("--code-size", settings.font + "px");
     document.documentElement.style.zoom = settings.zoom === 100 ? "" : settings.zoom + "%";
-    if (engine) engine.showGrid = settings.grid;
+    if (engine) {
+      engine.showGrid = settings.grid;
+      engine.look = settings.theme === "light" ? "light" : "dark";
+      engine.shadows = settings.shadows !== false;
+    }
   }
   function openSettings() {
     const d = $("settingsDlg");
@@ -6090,7 +6394,8 @@ end
     $("setGrid").checked = settings.grid;
     $("setAutosave").checked = settings.autosave;
     $("setGlass").checked = settings.glass !== false;
-    if ($("setUpdates")) $("setUpdates").checked = settings.updates !== false;
+    $("setShadows").checked = settings.shadows !== false;
+    if ($("setUpdateMode")) $("setUpdateMode").value = updateMode();
     $("setName").value = settings.name;
     $("setFirebase").value = settings.firebase;
     $("aboutText").textContent = `Orange Studio ${VERSION} (${RAW_VERSION}). Projects are saved in ${store.where}. Orange and Orange+ are free for everyone.`;
@@ -6118,11 +6423,21 @@ end
     settings.glass = e.target.checked;
     saveSettings();
   };
-  if ($("setUpdates")) $("setUpdates").onchange = (e) => {
-    settings.updates = e.target.checked;
+  $("setShadows").onchange = (e) => {
+    settings.shadows = e.target.checked;
     saveSettings();
   };
-  function showUpdate(u) {
+  if ($("setUpdateMode")) $("setUpdateMode").onchange = (e) => {
+    settings.updateMode = e.target.value;
+    delete settings.updates;
+    saveSettings();
+  };
+  function updateMode() {
+    return settings.updateMode || (settings.updates === false ? "off" : "ask");
+  }
+  var prettyV = (v) => v.replace(/^(\d+)\.(\d+)\.0(?=$|-)/, "$1.$2").replace(/-([a-z]+)\.?/, " $1 ").trim();
+  var upd = null;
+  function updateBar() {
     let bar = $("updateBar");
     if (!bar) {
       bar = el("div", "updatebar");
@@ -6131,20 +6446,68 @@ end
       document.body.append(bar);
     }
     bar.textContent = "";
-    const pretty = (v) => v.replace(/^(\d+)\.(\d+)\.0(?=$|-)/, "$1.$2").replace(/-([a-z]+)\.?/, " $1 ").trim();
-    const t = el("span", "grow");
-    t.append(el("b", "", `Orange Studio v${pretty(u.latest)} is out!`), el("small", "", ` You have v${pretty(u.current)}. Download it, then replace the old app. Your projects stay safe in Documents/Orange Projects.`));
-    const go = el("button", "btn small accent", "Download");
-    go.type = "button";
-    go.onclick = () => window.orangeFiles.openDownload();
+    return bar;
+  }
+  function btn(label, cls, fn) {
+    const b = el("button", "btn small " + cls, label);
+    b.type = "button";
+    b.onclick = fn;
+    return b;
+  }
+  function showUpdate(u, state = "new") {
+    upd = u;
+    const bar = updateBar();
+    const t = el("span", "grow col0");
     const later = el("button", "x");
     later.type = "button";
     later.setAttribute("aria-label", "Later");
+    later.title = "Later";
     later.append(icon("x"));
     later.onclick = () => bar.remove();
-    bar.append(t, go, later);
+    if (state === "downloading") {
+      t.append(el("b", "", `Getting Orange Studio v${prettyV(u.latest)}\u2026`), el("small", "", " You can keep working."));
+      const pr = el("div", "uprog");
+      pr.append(el("i"));
+      pr.id = "updProg";
+      t.append(pr);
+      bar.append(t);
+    } else if (state === "ready") {
+      t.append(el("b", "", `v${prettyV(u.latest)} is ready.`), el("small", "", " It installs when you close Orange Studio, or restart now."));
+      bar.append(t, btn("What's new", "", () => whatsNew(u)), btn("Restart now", "accent", () => installNow()), later);
+    } else {
+      t.append(el("b", "", `Orange Studio v${prettyV(u.latest)} is out!`), el("small", "", u.canInstall ? ` You have v${prettyV(u.current)}. It takes one click, and your projects stay safe.` : ` You have v${prettyV(u.current)}. ${u.why || ""}`));
+      bar.append(t, btn("What's new", "", () => whatsNew(u)));
+      if (u.canInstall) bar.append(btn("Skip this version", "", () => {
+        settings.skipVersion = u.latest;
+        saveSettings();
+        bar.remove();
+        toast("Skipped. Check for Updates in the Help menu any time.");
+      }), btn(`Update${u.size ? " (" + Math.max(1, Math.round(u.size / 1048576)) + " MB)" : ""}`, "accent", () => installNow()));
+      else bar.append(btn("Download", "accent", () => window.orangeFiles.openDownload()));
+      bar.append(later);
+    }
     fillIcons(bar);
   }
+  function whatsNew(u) {
+    const lines = String(u.notes || "No notes for this version.").split(/\r?\n/).map((l) => esc2(l.replace(/^#+\s*/, ""))).map((l) => /^[-*]\s/.test(l) ? "\u2022 " + l.slice(2) : l);
+    info(`What's new in v${prettyV(u.latest)}`, `<p>${lines.join("<br>")}</p><p class="tiny">You have v${esc2(prettyV(u.current))}. Updating keeps all your projects and settings.</p>`);
+  }
+  async function installNow() {
+    if (!upd) return;
+    if (P2) await saveAll(true);
+    showUpdate(upd, "downloading");
+    try {
+      await window.orangeFiles.installUpdate("now");
+      updateBar().append(el("b", "", "Restarting with the new version\u2026"));
+    } catch (err) {
+      const bar = updateBar();
+      bar.append(el("span", "grow", "The update did not install: " + (err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, "")), btn("Download instead", "accent", () => window.orangeFiles.openDownload()));
+    }
+  }
+  if (window.orangeFiles && window.orangeFiles.onUpdateProgress) window.orangeFiles.onUpdateProgress((p) => {
+    const b = document.querySelector("#updProg i");
+    if (b) b.style.width = p.pct + "%";
+  });
   async function checkUpdates(byHand = false) {
     if (!window.orangeFiles || !window.orangeFiles.checkUpdate) {
       if (byHand) info("Updates", "<p>In your web browser you always get the newest Orange Studio. The app checks for updates by itself.</p>");
@@ -6152,8 +6515,22 @@ end
     }
     try {
       const u = await window.orangeFiles.checkUpdate();
-      if (u.newer) showUpdate(u);
-      else if (byHand) toast(`You have the newest Orange Studio (${VERSION})`);
+      if (!u.newer) {
+        if (byHand) toast(`You have the newest Orange Studio (${VERSION})`);
+        return;
+      }
+      if (!byHand && settings.skipVersion === u.latest) return;
+      if (!byHand && updateMode() === "auto" && u.canInstall) {
+        showUpdate(u, "downloading");
+        try {
+          await window.orangeFiles.installUpdate("quit");
+          showUpdate(u, "ready");
+        } catch (err) {
+          showUpdate(u);
+        }
+        return;
+      }
+      showUpdate(u);
     } catch (err) {
       if (byHand) toast("Could not check for updates. Are you online?");
     }
@@ -6441,6 +6818,87 @@ end
   $("pbObj").onchange = (e) => setScriptInfo(active, { object: e.target.value });
   $("pbOn").onchange = (e) => setScriptInfo(active, { enabled: e.target.checked });
   var GROUPS = [["script", "SCRIPTS", "code"], ["model", "MODELS", "cube"], ["animation", "ANIMATIONS", "film"], ["image", "2D", "image"], ["sound", "SOUNDS", "sound"], ["other", "OTHER", "folder"]];
+  var homeOf = (kind) => FOLDERS[kind] || "other";
+  var dirOf = (f) => f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : "";
+  function foldersFor(kind) {
+    const set = /* @__PURE__ */ new Set([homeOf(kind)]);
+    for (const f of P2.files) if (kindOf(f) === kind && dirOf(f)) set.add(dirOf(f));
+    for (const d of P2.meta.folders || []) if (d === homeOf(kind) || d.startsWith(homeOf(kind) + "/")) set.add(d);
+    return [...set].sort((a, b) => a === homeOf(kind) ? -1 : b === homeOf(kind) ? 1 : a.localeCompare(b));
+  }
+  var dragFile = null;
+  function dropTarget(node, folder, kind) {
+    node.addEventListener("dragover", (e) => {
+      if (dragFile && kindOf(dragFile) === kind && dirOf(dragFile) !== folder) {
+        e.preventDefault();
+        node.classList.add("drop");
+      }
+    });
+    node.addEventListener("dragleave", () => node.classList.remove("drop"));
+    node.addEventListener("drop", (e) => {
+      e.preventDefault();
+      node.classList.remove("drop");
+      const f = dragFile;
+      dragFile = null;
+      if (f) moveFile(f, folder + "/" + base(f));
+    });
+  }
+  function fileRow(f, kind, ic, depth) {
+    const row = el("div", "frow2 k-" + (kind === "script" && langOf(f) === "plus" ? "plus" : kind) + (f === active ? " on" : ""));
+    row.setAttribute("role", "button");
+    row.tabIndex = 0;
+    row.title = f;
+    row.draggable = true;
+    if (depth) row.style.paddingLeft = 8 + depth * 14 + "px";
+    const sinfo = kind === "script" ? scriptInfo(f) : null;
+    row.append(icon(sinfo ? SCRIPT_KINDS[sinfo.type].icon : ic), el("span", "n", base(f)));
+    if (sinfo && sinfo.type !== "script") {
+      const badge = el("span", "badge b-" + sinfo.type, sinfo.type === "object" ? sinfo.object || "object" : SCRIPT_KINDS[sinfo.type].label.replace("Script", ""));
+      badge.title = SCRIPT_KINDS[sinfo.type].label;
+      row.append(badge);
+    }
+    if (sinfo && !sinfo.enabled && sinfo.type !== "script") row.classList.add("off");
+    for (const [uid, m] of Object.entries(team.members)) if (uid !== team.uid && m.cursor && m.cursor.path === f) {
+      const w = el("span", "who", (m.name || "?")[0].toUpperCase());
+      w.style.background = colorOf(uid);
+      w.title = m.name + " is here";
+      row.append(w);
+    }
+    const more = el("button", "more");
+    more.type = "button";
+    more.setAttribute("aria-label", "More for " + base(f));
+    more.setAttribute("aria-haspopup", "menu");
+    more.textContent = "\u22EF";
+    more.addEventListener("click", (e) => {
+      e.stopPropagation();
+      fileMenu(f, more);
+    });
+    row.append(more);
+    const open = () => openFile(f);
+    row.addEventListener("click", open);
+    row.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      fileMenu(f, row, e);
+    });
+    row.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") open();
+      else if (e.key === "Delete" || e.key === "Backspace" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        deleteFile(f);
+      } else if (e.key === "F2") renameFile(f);
+    });
+    row.addEventListener("dragstart", (e) => {
+      dragFile = f;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", f);
+      row.classList.add("dragging");
+    });
+    row.addEventListener("dragend", () => {
+      row.classList.remove("dragging");
+      dragFile = null;
+    });
+    return row;
+  }
   function renderFiles() {
     const box = $("fileGroups");
     box.textContent = "";
@@ -6450,73 +6908,209 @@ end
       const g = el("div", "group");
       const h = el("div", "ghead");
       h.append(document.createTextNode(title), el("span", "", String(files.length)));
-      g.append(h);
-      for (const f of files) {
-        const row = el("div", "frow2 k-" + (kind === "script" && langOf(f) === "plus" ? "plus" : kind) + (f === active ? " on" : ""));
-        row.setAttribute("role", "button");
-        row.tabIndex = 0;
-        row.title = f;
-        const sinfo = kind === "script" ? scriptInfo(f) : null;
-        row.append(icon(sinfo ? SCRIPT_KINDS[sinfo.type].icon : ic), el("span", "n", base(f)));
-        if (sinfo && sinfo.type !== "script") {
-          const badge = el("span", "badge b-" + sinfo.type, sinfo.type === "object" ? sinfo.object || "object" : SCRIPT_KINDS[sinfo.type].label.replace("Script", ""));
-          badge.title = SCRIPT_KINDS[sinfo.type].label;
-          row.append(badge);
-        }
-        for (const [uid, m] of Object.entries(team.members)) if (uid !== team.uid && m.cursor && m.cursor.path === f) {
-          const w = el("span", "who", (m.name || "?")[0].toUpperCase());
-          w.style.background = colorOf(uid);
-          w.title = m.name + " is here";
-          row.append(w);
-        }
-        const more = el("button", "more");
-        more.type = "button";
-        more.setAttribute("aria-label", "Rename or delete " + base(f));
-        more.textContent = "\u22EF";
-        more.addEventListener("click", (e) => {
+      if (kind !== "other") {
+        const nf = el("button", "gadd");
+        nf.type = "button";
+        nf.title = "New folder in " + homeOf(kind);
+        nf.setAttribute("aria-label", "New folder in " + title.toLowerCase());
+        nf.append(icon("folder"));
+        nf.onclick = (e) => {
           e.stopPropagation();
-          fileMenu(f);
-        });
-        row.append(more);
-        const open = () => openFile(f);
-        row.addEventListener("click", open);
-        row.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") open();
-        });
-        g.append(row);
+          newFolder(kind);
+        };
+        h.append(nf);
+        dropTarget(h, homeOf(kind), kind);
       }
-      if (!files.length) g.append(el("span", "tiny muted", kind === "script" ? "  No scripts yet" : ""));
+      g.append(h);
+      for (const folder of kind === "other" ? [""] : foldersFor(kind)) {
+        const inHere = files.filter((f) => kind === "other" ? true : dirOf(f) === folder);
+        const depth = folder && folder !== homeOf(kind) ? folder.split("/").length - 1 : 0;
+        if (depth) {
+          const fh = el("div", "frow2 folder");
+          fh.style.paddingLeft = 8 + (depth - 1) * 14 + "px";
+          fh.title = folder;
+          fh.append(icon("folder"), el("span", "n", folder.split("/").pop()));
+          const more = el("button", "more");
+          more.type = "button";
+          more.textContent = "\u22EF";
+          more.setAttribute("aria-label", "More for folder " + folder.split("/").pop());
+          more.onclick = (e) => {
+            e.stopPropagation();
+            folderMenu(folder, kind, more);
+          };
+          fh.append(more);
+          dropTarget(fh, folder, kind);
+          fh.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            folderMenu(folder, kind, fh, e);
+          });
+          g.append(fh);
+          if (!inHere.length) {
+            const em = el("div", "tiny muted fempty", "Empty: drag files here");
+            em.style.paddingLeft = 30 + (depth - 1) * 14 + "px";
+            g.append(em);
+          }
+        }
+        for (const f of inHere) g.append(fileRow(f, kind, ic, depth));
+        if (kind !== "other" && folder === homeOf(kind)) for (const f of files.filter((x) => !foldersFor(kind).includes(dirOf(x)))) g.append(fileRow(f, kind, ic, 0));
+      }
+      if (!files.length) g.append(el("span", "tiny muted", kind === "script" ? "  No scripts yet" : kind === "model" ? "  Import one, or save shapes as a model" : ""));
       box.append(g);
     }
     fillIcons(box);
     $("stCounts").textContent = `${P2.files.filter((f) => kindOf(f) === "script").length} scripts \xB7 ${P2.files.filter((f) => kindOf(f) === "model").length} models \xB7 ${scene.objects().length - 1} objects`;
   }
-  async function fileMenu(f) {
-    const what = await ask(`${base(f)}`, "Type a new name to rename it, or type delete to delete it", base(f), "Deleting can't be undone.");
-    if (!what || what === base(f)) return;
-    if (what.toLowerCase() === "delete") {
-      await store.remove(P2.path, f);
-      P2.files = P2.files.filter((x) => x !== f);
-      texts.delete(f);
-      dirty.delete(f);
-      if (team.on) team.removePath(f);
-      tabs = tabs.filter((t) => t !== f);
-      if (active === f) active = tabs[0] || null;
-      if (kindOf(f) === "model") {
-        scene.models.delete(base(f));
+  function popMenu(anchor, items, ev) {
+    closePop();
+    const m = el("div", "mpanel ctx");
+    m.id = "ctxMenu";
+    m.setAttribute("role", "menu");
+    for (const it of items) {
+      if (it === "-") {
+        m.append(el("hr"));
+        continue;
       }
-      if (kindOf(f) === "animation") await loadOwnClips();
-      renderFiles();
-      showActive();
-      toast(`Deleted ${base(f)}`);
+      const b = el("button", it.danger ? "danger" : "");
+      b.type = "button";
+      b.setAttribute("role", "menuitem");
+      if (it.icon) b.append(icon(it.icon));
+      b.append(document.createTextNode(it.label));
+      if (it.hint) b.append(el("kbd", "", it.hint));
+      if (it.sub) {
+        b.classList.add("sub");
+        b.append(el("span", "grow"));
+      }
+      b.onclick = (e) => {
+        e.stopPropagation();
+        if (it.sub) {
+          popMenu(b, it.sub);
+          return;
+        }
+        closePop();
+        it.act();
+      };
+      m.append(b);
+    }
+    document.body.append(m);
+    fillIcons(m);
+    const r = anchor.getBoundingClientRect();
+    let x = ev ? ev.clientX : r.right + 4, y = ev ? ev.clientY : r.top;
+    m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + "px";
+    m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + "px";
+    const first = m.querySelector("button");
+    if (first) first.focus();
+    m.addEventListener("keydown", (e) => {
+      const bs = [...m.querySelectorAll("button")], i = bs.indexOf(document.activeElement);
+      if (e.key === "Escape") {
+        closePop();
+        anchor.focus();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        bs[(i + 1) % bs.length].focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        bs[(i - 1 + bs.length) % bs.length].focus();
+      }
+    });
+  }
+  function closePop() {
+    const m = $("ctxMenu");
+    if (m) m.remove();
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest || !e.target.closest("#ctxMenu")) closePop();
+  });
+  function fileMenu(f, anchor, ev) {
+    const kind = kindOf(f);
+    const moveTo = foldersFor(kind === "other" ? "other" : kind).filter((d) => d !== dirOf(f)).map((d) => ({ label: d, icon: "folder", act: () => moveFile(f, d + "/" + base(f)) }));
+    moveTo.push({ label: "New folder\u2026", icon: "plus", act: async () => {
+      const d = await newFolder(kind);
+      if (d) moveFile(f, d + "/" + base(f));
+    } });
+    popMenu(anchor, [
+      { label: "Open", icon: "code", act: () => openFile(f) },
+      { label: "Rename\u2026", icon: "edit", hint: "F2", act: () => renameFile(f) },
+      { label: "Duplicate", icon: "copy", act: () => duplicateFile(f) },
+      { label: "Move to", icon: "folder", sub: moveTo, act: () => {
+      } },
+      "-",
+      { label: window.orangeFiles ? window.orangeFiles.platform === "darwin" ? "Show in Finder" : "Show in folder" : "Where is it?", icon: "search", act: () => showWhere(f) },
+      { label: "Copy location", icon: "copy", act: () => copyWhere(f) },
+      "-",
+      { label: "Delete\u2026", icon: "x", danger: true, hint: "Del", act: () => deleteFile(f) }
+    ], ev);
+  }
+  function folderMenu(folder, kind, anchor, ev) {
+    popMenu(anchor, [
+      { label: "Rename folder\u2026", icon: "edit", act: () => renameFolder(folder) },
+      { label: "New folder inside\u2026", icon: "plus", act: () => newFolder(kind, folder) },
+      { label: window.orangeFiles ? "Show in " + (window.orangeFiles.platform === "darwin" ? "Finder" : "folder") : "Where is it?", icon: "search", act: () => showWhere(folder, true) },
+      "-",
+      { label: "Delete folder\u2026", icon: "x", danger: true, act: () => deleteFolder(folder) }
+    ], ev);
+  }
+  var fullPath = (f) => window.orangeFiles ? P2.path + (P2.path.includes("\\") ? "\\" + f.replaceAll("/", "\\") : "/" + f) : f;
+  function showWhere(f, isFolder) {
+    if (window.orangeFiles && window.orangeFiles.revealFile) {
+      window.orangeFiles.revealFile(P2.path, isFolder ? f : f).catch(() => toast("Could not open the folder"));
       return;
     }
-    const name = cleanName(what);
-    const ext = (/\.[a-z0-9]+$/i.exec(f) || [""])[0];
-    const to = f.slice(0, f.length - base(f).length) + (/\.[a-z0-9]+$/i.test(name) ? name : name + ext);
+    info("Where it is", `<p><b>${esc2(base(f))}</b> is in the project <b>${esc2(P2.meta.name || P2.path)}</b>, at:</p><pre>${esc2(f)}</pre><p class="tiny">In the web browser, projects are saved inside the browser. Use File \u2192 Export as ZIP to get the files, or use the Orange Studio app to keep them in Documents/Orange Projects.</p>`);
+  }
+  function copyWhere(f) {
+    const t = fullPath(f);
+    navigator.clipboard.writeText(t).then(() => toast("Copied: " + t), () => info("Location", `<pre>${esc2(t)}</pre>`));
+  }
+  function esc2(t) {
+    return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  }
+  function sure(title, text, yes = "Delete") {
+    return new Promise((res) => {
+      const d = $("sureDlg");
+      $("sureTitle").textContent = title;
+      $("sureText").textContent = text;
+      $("sureYes").textContent = yes;
+      const done = (v) => {
+        d.close();
+        res(v);
+      };
+      $("sureYes").onclick = () => done(true);
+      $("sureNo").onclick = () => done(false);
+      d.oncancel = () => res(false);
+      fillIcons(d);
+      d.showModal();
+      $("sureNo").focus();
+    });
+  }
+  async function deleteFile(f, quiet) {
+    if (!quiet && !await sure(`Delete ${base(f)}?`, window.orangeFiles ? "It goes to the Trash (Recycle Bin), so you can still get it back from there." : "It will be deleted from this project. This can't be undone.")) return false;
+    await store.remove(P2.path, f);
+    P2.files = P2.files.filter((x) => x !== f);
+    texts.delete(f);
+    dirty.delete(f);
+    if (P2.meta.scripts && P2.meta.scripts[f]) {
+      delete P2.meta.scripts[f];
+      markDirty("orange-project.json");
+    }
+    if (team.on) team.removePath(f);
+    tabs = tabs.filter((t) => t !== f);
+    if (active === f) active = tabs[0] || null;
+    if (kindOf(f) === "model" && !P2.files.some((x) => base(x) === base(f))) scene.models.delete(base(f));
+    if (kindOf(f) === "animation") await loadOwnClips();
+    if (!quiet) {
+      renderFiles();
+      showActive();
+      renderInspector();
+      toast(`Deleted ${base(f)}`);
+    }
+    return true;
+  }
+  async function moveFile(f, to, { quiet = false } = {}) {
+    to = to.replace(/^\/+/, "");
+    if (to === f) return false;
     if (P2.files.includes(to)) {
-      toast("There is already a file called " + base(to));
-      return;
+      toast("There is already a file called " + to);
+      return false;
     }
     if (dirty.has(f)) await saveAll(true);
     await store.rename(P2.path, f, to);
@@ -6527,13 +7121,89 @@ end
     }
     tabs = tabs.map((t) => t === f ? to : t);
     if (active === f) active = to;
+    if (P2.meta.scripts && P2.meta.scripts[f]) {
+      P2.meta.scripts[to] = P2.meta.scripts[f];
+      delete P2.meta.scripts[f];
+      markDirty("orange-project.json");
+    }
+    if (kindOf(f) === "model" && base(f) !== base(to)) {
+      const m = scene.models.get(base(f));
+      if (m) {
+        scene.models.set(base(to), m);
+        scene.models.delete(base(f));
+      }
+      for (const o of scene.objects()) if (o.type === "model" && o.src === base(f)) o.src = base(to);
+      sceneChanged();
+    }
+    if (kindOf(f) === "animation") await loadOwnClips();
     if (team.on) {
       team.removePath(f);
       team.publish(to, texts.has(to) ? texts.get(to) : await store.readBinary(P2.path, to));
     }
+    if (!quiet) {
+      renderFiles();
+      renderTabs();
+      toast(dirOf(f) === dirOf(to) ? `Renamed to ${base(to)}` : `Moved ${base(to)} to ${dirOf(to) || "the top"}`);
+    }
+    return true;
+  }
+  async function renameFile(f) {
+    const what = await ask("Rename", "New name", base(f));
+    if (!what || what === base(f)) return;
+    const name = cleanName(what), ext = (/\.[a-z0-9]+$/i.exec(f) || [""])[0];
+    await moveFile(f, (dirOf(f) ? dirOf(f) + "/" : "") + (/\.[a-z0-9]+$/i.test(name) ? name : name + ext));
+  }
+  async function duplicateFile(f) {
+    const ext = (/\.[a-z0-9]+$/i.exec(f) || [""])[0], stem = base(f).slice(0, base(f).length - ext.length);
+    let to, n = 2;
+    do
+      to = (dirOf(f) ? dirOf(f) + "/" : "") + `${stem} copy${n > 2 ? " " + (n - 1) : ""}${ext}`, n++;
+    while (P2.files.includes(to));
+    const data = texts.has(f) ? texts.get(f) : isText(f) ? await store.readText(P2.path, f) : await store.readBinary(P2.path, f);
+    await store.write(P2.path, to, data);
+    if (typeof data === "string") texts.set(to, data);
+    P2.files.push(to);
+    P2.files.sort();
+    if (P2.meta.scripts && P2.meta.scripts[f]) {
+      P2.meta.scripts[to] = { ...P2.meta.scripts[f] };
+      markDirty("orange-project.json");
+    }
+    if (team.on) team.publish(to, data);
+    if (kindOf(to) === "model") await loadModel(to);
+    if (kindOf(to) === "animation") toast("Tip: rename the animation inside it in Animate");
+    renderFiles();
+    toast(`Made ${base(to)}`);
+  }
+  async function newFolder(kind, inside) {
+    const name = await ask("New folder", "Folder name", "", `It goes inside ${inside || homeOf(kind)}/`);
+    if (!name) return null;
+    const d = (inside || homeOf(kind)) + "/" + cleanName(name).replace(/[\/.]/g, "");
+    P2.meta.folders = [.../* @__PURE__ */ new Set([...P2.meta.folders || [], d])].sort();
+    markDirty("orange-project.json");
+    renderFiles();
+    return d;
+  }
+  async function renameFolder(folder) {
+    const name = await ask("Rename folder", "New name", folder.split("/").pop());
+    if (!name) return;
+    const to = dirOf(folder) + "/" + cleanName(name).replace(/[\/.]/g, "");
+    if (to === folder) return;
+    for (const f of P2.files.filter((x) => x === folder || x.startsWith(folder + "/"))) await moveFile(f, to + f.slice(folder.length), { quiet: true });
+    P2.meta.folders = (P2.meta.folders || []).map((d) => d === folder || d.startsWith(folder + "/") ? to + d.slice(folder.length) : d);
+    markDirty("orange-project.json");
     renderFiles();
     renderTabs();
-    toast(`Renamed to ${base(to)}`);
+    toast("Renamed the folder");
+  }
+  async function deleteFolder(folder) {
+    const inside = P2.files.filter((x) => x.startsWith(folder + "/"));
+    if (inside.length && !await sure(`Delete the folder ${folder.split("/").pop()}?`, `It has ${inside.length} file${inside.length === 1 ? "" : "s"} in it. They will be deleted too${window.orangeFiles ? " (moved to the Trash)" : ""}.`)) return;
+    for (const f of inside) await deleteFile(f, true);
+    P2.meta.folders = (P2.meta.folders || []).filter((d) => d !== folder && !d.startsWith(folder + "/"));
+    markDirty("orange-project.json");
+    renderFiles();
+    showActive();
+    toast("Deleted the folder");
   }
   async function openFile(f) {
     const k = kindOf(f);
@@ -6765,6 +7435,8 @@ end
     try {
       engine = new Engine($("view3d"));
       engine.showGrid = settings.grid;
+      engine.look = settings.theme === "light" ? "light" : "dark";
+      engine.shadows = settings.shadows !== false;
     } catch (e) {
       toast(e.message);
       return;
@@ -6865,6 +7537,65 @@ end
     select(o);
     sceneChanged();
   }
+  function saveAsModel() {
+    const shapes = scene.objects().filter((o) => SHAPE_TYPES.includes(o.type));
+    if (!shapes.length) {
+      toast("Add some shapes first, then save them as a model");
+      return;
+    }
+    const list = $("smList");
+    list.textContent = "";
+    for (const o of shapes) {
+      const l = el("label", "check");
+      const c = el("input");
+      c.type = "checkbox";
+      c.value = o.id;
+      c.checked = selected ? selected === o : true;
+      const sw = el("span", "swatch");
+      sw.style.background = colorHex(parseColor(o.color || "#f26a1b"));
+      l.append(c, sw, document.createTextNode(`${o.name} `), el("small", "muted", o.type));
+      list.append(l);
+    }
+    $("smName").value = selected && SHAPE_TYPES.includes(selected.type) ? selected.name.toLowerCase().replace(/\s+/g, "-") : (P2.meta.name || "model").toLowerCase().replace(/\s+/g, "-");
+    $("smReplace").checked = false;
+    $("saveModelDlg").showModal();
+    $("smName").focus();
+  }
+  $("smAll").onclick = () => {
+    for (const c of $("smList").querySelectorAll("input")) c.checked = true;
+  };
+  $("saveModelForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ids = [...$("smList").querySelectorAll("input:checked")].map((c) => c.value);
+    const picked = scene.objects().filter((o) => ids.includes(String(o.id)));
+    if (!picked.length) {
+      toast("Tick at least one shape");
+      return;
+    }
+    const name = cleanName($("smName").value.trim() || "model").replace(/\.(gltf|glb)$/i, "");
+    let file = `models/${name}.gltf`, n = 2;
+    while (P2.files.includes(file)) file = `models/${name}-${n++}.gltf`;
+    const text = shapesToGLTF(picked, name);
+    await store.write(P2.path, file, text);
+    texts.set(file, text);
+    P2.files.push(file);
+    P2.files.sort();
+    if (team.on) team.publish(file, text);
+    await loadModel(file);
+    if ($("smReplace").checked) {
+      const p = picked.map((o) => o.position);
+      const at = [p.reduce((a, x) => a + x[0], 0) / p.length, 0, p.reduce((a, x) => a + x[2], 0) / p.length];
+      for (const o of picked) scene.remove(o.id);
+      const m = addModelObject(base(file));
+      if (m) {
+        m.position = at;
+      }
+    }
+    $("saveModelDlg").close();
+    renderFiles();
+    sceneChanged();
+    toast(`Saved ${base(file)} in models`);
+  });
   function deleteSelected() {
     if (!selected || selected.type === "camera") return;
     const n = selected.name;
@@ -7107,6 +7838,13 @@ end
       const chipsBox = el("div", "chips");
       chipsBox.append(...list);
       box.append(isec("SCRIPTS", ...list.length ? [chipsBox] : [el("p", "tiny muted", "An ObjectScript makes this object do things. Inside it, me is this object.")], addS));
+    }
+    if (SHAPE_TYPES.includes(o.type)) {
+      const sm = el("button", "btn small");
+      sm.type = "button";
+      sm.append(icon("save"), document.createTextNode("Save as model\u2026"));
+      sm.onclick = saveAsModel;
+      box.append(isec("MODEL FILE", el("p", "tiny muted", "Turn this shape (and others you pick) into a model file in your project, to reuse, move or share."), sm));
     }
     const v = o.name.replace(/[^A-Za-z0-9_]/g, "").replace(/^[0-9]+/, "").toLowerCase() || "thing";
     box.append(isec("USE IT IN YOUR CODE", el("pre", "snip", `${v} = find("${o.name}")
@@ -7865,11 +8603,11 @@ ${v}.stop()`)));
       if (b) b.setAttribute("aria-expanded", "false");
     }
   }
-  function toggleMenu(btn, panel) {
+  function toggleMenu(btn2, panel) {
     const open = panel.hidden;
     closeMenus(panel);
     panel.hidden = !open;
-    btn.setAttribute("aria-expanded", String(open));
+    btn2.setAttribute("aria-expanded", String(open));
     if (open) {
       const f = panel.querySelector("button");
       if (f) f.focus();
@@ -8052,6 +8790,7 @@ ${v}.stop()`)));
       if (P2) closeWork();
       setTimeout(() => $("openFolder").click(), 300);
     },
+    saveModel: saveAsModel,
     undo: () => editCmd("undo"),
     redo: () => editCmd("redo"),
     cut: () => editCmd("cut"),
@@ -8258,7 +8997,7 @@ ${v}.stop()`)));
       const f = ACTIONS[act];
       if (f && (P2 || ["settings", "lessons", "keys", "about", "openFolder", "scriptTypes", "code3d", "themeDark", "themeLight", "glass", "updates"].includes(act))) f();
     });
-    if (window.orangeFiles && window.orangeFiles.checkUpdate && settings.updates !== false) setTimeout(() => checkUpdates(false), 2500);
+    if (window.orangeFiles && window.orangeFiles.checkUpdate && updateMode() !== "off") setTimeout(() => checkUpdates(false), 2500);
     if (window.orangeFiles && window.orangeFiles.platform === "darwin") {
       $("pageMenus").hidden = true;
       document.body.classList.add("mac");
