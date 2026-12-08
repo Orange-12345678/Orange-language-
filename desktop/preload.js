@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('orangeFiles', {
   setSettings: call('setSettings'),
   chooseFolder: call('chooseFolder'),
   reveal: call('reveal'),
+  onMenu(callback) { ipcRenderer.on('menu', (_event, act) => callback(String(act))); },
   onOpenProject(callback) {
     ipcRenderer.on('open-project', (_event, dir) => callback(dir));
     ipcRenderer.send('page-ready');

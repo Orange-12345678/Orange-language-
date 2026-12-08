@@ -1321,6 +1321,7 @@ class Interpreter {
   // ----- running a whole program (a generator: it can pause for Wait and forever) -----
   *main(program) {
     const env = new Env();
+    this.mainEnv = env;
     if (this.globals) for (const [name, value] of Object.entries(this.globals)) env.define(name, value);
     if (program.important) {
       try {
@@ -1805,6 +1806,8 @@ function start(src, opts = {}) {
     },
     fire(id) { guard(() => interp.fire(id)); },
     hasHandlers() { return interp.handlers.size > 0; },
+    // the program's own top-level names and values (Orange Studio shares a DataScript's with other scripts)
+    vars() { return interp.mainEnv ? Object.fromEntries(interp.mainEnv.vars) : {}; },
   };
 }
 

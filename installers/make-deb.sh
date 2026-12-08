@@ -2,7 +2,7 @@
 # Makes a Debian/Ubuntu package (.deb) of the orange program, so Linux users can double-click to install.
 #   sh installers/make-deb.sh <orange program> <amd64|arm64> <version> <output folder>
 set -eu
-bin=$1 arch=$2 version=$3 out=$4
+bin=$1 arch=$2 version=$(echo "$3" | tr - '~') out=$4  # 1.0.0-alpha becomes 1.0.0~alpha (the Debian way to say "before 1.0.0")
 work=$(mktemp -d)
 mkdir -p "$work/DEBIAN" "$work/usr/bin"
 chmod 0755 "$work" "$work/usr" "$work/usr/bin"

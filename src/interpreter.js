@@ -102,6 +102,7 @@ class Interpreter {
   // ----- running a whole program (a generator: it can pause for Wait and forever) -----
   *main(program) {
     const env = new Env();
+    this.mainEnv = env;
     if (this.globals) for (const [name, value] of Object.entries(this.globals)) env.define(name, value);
     if (program.important) {
       try {

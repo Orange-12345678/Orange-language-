@@ -23,6 +23,8 @@ export function start(src, opts = {}) {
     },
     fire(id) { guard(() => interp.fire(id)); },
     hasHandlers() { return interp.handlers.size > 0; },
+    // the program's own top-level names and values (Orange Studio shares a DataScript's with other scripts)
+    vars() { return interp.mainEnv ? Object.fromEntries(interp.mainEnv.vars) : {}; },
   };
 }
 

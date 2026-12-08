@@ -9,7 +9,8 @@ import { KEYWORD_DOCS, MEMBER_DOCS } from '../src/docs.js';
 
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root));
-const version = JSON.parse(read('package.json')).version;
+// VS Code wants plain numbers (1.0.0), so the -alpha part is left off here
+const version = JSON.parse(read('package.json')).version.replace(/-.*/, '');
 
 // ---- grammar (colours)
 const words = Object.keys(KEYWORDS);

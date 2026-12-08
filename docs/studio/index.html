@@ -236,6 +236,61 @@ button.chip{cursor:pointer}button.chip.on{border-color:#f9c74f;color:#f9c74f}
 #infoBody{font-size:14px;line-height:1.55}#infoBody pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13px/1.6 var(--mono);white-space:pre-wrap;margin:0}
 #infoBody table{border-collapse:collapse;width:100%}#infoBody td{padding:5px 8px;border-bottom:1px solid var(--line)}#infoBody td:first-child{font-family:var(--mono);white-space:nowrap}
 @media (max-width:900px){.wleft{flex-basis:190px}.sgame,.inspector{display:none}.hside{display:none}.hmain{padding:24px}}
+
+/* ---------- glass look (Settings → Glass buttons) ---------- */
+body.glass{--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.12);--glassline:rgba(255,255,255,.16);--glasshi:rgba(255,255,255,.28);--panelglass:rgba(18,25,34,.72)}
+body.glass.light{--glass:rgba(255,255,255,.55);--glass2:rgba(255,255,255,.8);--glassline:rgba(20,32,46,.12);--glasshi:rgba(255,255,255,.95);--panelglass:rgba(255,255,255,.66)}
+body.glass .work,body.glass .home{background:radial-gradient(1100px 620px at 8% -12%,color-mix(in srgb,var(--acc) 28%,transparent),transparent 62%),radial-gradient(900px 540px at 108% 6%,rgba(80,120,255,.22),transparent 60%),radial-gradient(700px 500px at 60% 120%,rgba(46,180,120,.14),transparent 60%),var(--bg)}
+body.glass .wtop,body.glass .wleft,body.glass .inspector,body.glass .sgame,body.glass .tabs,body.glass .toolbar,body.glass .bottom,body.glass .wstatus,body.glass .timeline,body.glass .hside,body.glass .card,body.glass .propbar{background:var(--panelglass);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%)}
+body.glass .smain,body.glass .vmain{background:transparent}
+body.glass .editor{background:color-mix(in srgb,var(--bg) 82%,transparent)}
+body.glass .btn,body.glass .tabplus,body.glass .sections,body.glass .seg,body.glass .search{background:linear-gradient(180deg,var(--glass2),var(--glass));border:1px solid var(--glassline);box-shadow:inset 0 1px 0 var(--glasshi),inset 0 -1px 0 rgba(0,0,0,.12),0 6px 18px rgba(0,0,0,.18);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%)}
+body.glass .btn{border-radius:12px;transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
+body.glass .btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:inset 0 1px 0 var(--glasshi),inset 0 -1px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.24)}
+body.glass .btn:active:not(:disabled){transform:translateY(0) scale(.98)}
+body.glass .btn.accent{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 72%,#fff),var(--acc) 55%,color-mix(in srgb,var(--acc) 88%,#000));border-color:color-mix(in srgb,var(--acc) 60%,#fff);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+body.glass .secbtn.on,body.glass .seg button[aria-pressed=true],body.glass .seg button[aria-checked=true]{background:linear-gradient(180deg,var(--glasshi),var(--glass2));color:var(--ink);box-shadow:inset 0 1px 0 var(--glasshi),0 2px 8px rgba(0,0,0,.18)}
+body.glass.light .secbtn.on,body.glass.light .seg button[aria-pressed=true],body.glass.light .seg button[aria-checked=true]{background:#fff}
+body.glass .secbtn.on{box-shadow:inset 0 1px 0 var(--glasshi),inset 0 -2px 0 var(--acc-text),0 2px 8px rgba(0,0,0,.18)}
+body.glass .mpanel,body.glass .dlg,body.glass .pop,body.glass .toolbox{background:var(--panelglass);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);border-color:var(--glassline)}
+body.glass .pcard,body.glass .lang{background:linear-gradient(180deg,var(--glass2),var(--glass));backdrop-filter:blur(14px);border-color:var(--glassline)}
+body.glass .lang[aria-checked=true]{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 30%,transparent),color-mix(in srgb,var(--acc) 12%,transparent));border-color:var(--acc)}
+body.glass .viewport{background:radial-gradient(circle at 50% 40%,#132033,#070b12 75%)}
+body.mac .wtop{padding-left:16px}
+
+/* ---------- script kinds, properties and the Toolbox ---------- */
+.badge{font:600 10px var(--display);letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:1px 7px;border:1px solid currentColor;white-space:nowrap;max-width:80px;overflow:hidden;text-overflow:ellipsis}
+.badge.b-data{color:#c4a7ff}.badge.b-service{color:#7dd3fc}.badge.b-object{color:#6ee7a0}
+body.light .badge.b-data{color:#6d28d9}body.light .badge.b-service{color:#0369a1}body.light .badge.b-object{color:#15803d}
+.propbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 14px;background:var(--panel);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.propbar label{display:flex;align-items:center;gap:6px}
+.propbar select{border:1px solid var(--line2);border-radius:7px;padding:4px 8px;background:var(--bg);color:var(--ink);font-size:13px}
+.propbar .check{font-size:12.5px}.propbar .check input{width:15px;height:15px}
+.kinds2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kind{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);cursor:pointer;color:var(--ink)}
+.kind span{display:flex;flex-direction:column;gap:3px}.kind b{font-size:14px}.kind small{font-size:12px;color:var(--muted);line-height:1.4}
+.kind[aria-checked=true]{border-color:var(--acc);background:var(--acc-soft)}
+.kind i svg{width:20px;height:20px}
+.isec .check{font-size:13px;align-items:flex-start}.isec .check small{font-weight:400}
+.proprow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
+.proprow code{font-size:13px;color:var(--acc-text)}
+.proprow input{min-width:0;border:1px solid var(--line2);border-radius:7px;padding:5px 8px;background:var(--bg);color:var(--ink);font:13px var(--mono)}
+.toolbox{position:fixed;right:14px;top:64px;bottom:40px;width:340px;z-index:45;border:1px solid var(--line2);border-radius:16px;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden}
+.toolbox .dhead{padding:12px 16px}.toolbox .dhead h2{font-size:18px}
+.tbbody{padding:12px 14px;display:flex;flex-direction:column;gap:10px;overflow:auto;flex:1}
+.tbbody .search{min-width:0}.tbbody .seg{align-self:flex-start}
+.tblist{display:flex;flex-direction:column;gap:6px}
+.tblist .label{margin-top:6px}
+.tbitem{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.tbitem b{display:block;font-size:14px}.tbitem small{display:block;font-size:12px;color:var(--muted);line-height:1.35}.tbitem small.by{color:var(--acc-text)}
+.tbic{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--panel2);color:var(--acc-text)}
+/* blurred panels each make their own layer, so lift the ones whose menus open over other panels */
+body.glass .wtop{position:relative;z-index:40}
+body.glass .wleft,body.glass .inspector,body.glass .toolbar,body.glass .tabs{position:relative;z-index:20}
+/* keep the top bar on one line: on smaller windows the buttons show just their icons */
+.wtop{flex-wrap:nowrap;min-width:0}.wtop>*{flex-shrink:0}.wtop .grow{flex-shrink:1}
+@media (max-width:1560px){.wtop .bl{display:none}.wtop #toolboxBtn,.wtop #teamBtn,.wtop #stop,.wtop #saveBtn{padding-left:10px;padding-right:10px}}
+@media (max-width:1180px){.wtop .menus{display:none}}
 </style>
 </head>
 <body>
@@ -297,18 +352,32 @@ button.chip{cursor:pointer}button.chip.on{border-color:#f9c74f;color:#f9c74f}
 <div id="work" class="work" hidden>
   <header class="wtop">
     <button type="button" class="brand" id="backHome" title="Back to your projects"><svg><use href="#logo"/></svg>Orange Studio</button>
-    <nav class="menus" aria-label="Menu">
+    <nav class="menus" id="pageMenus" aria-label="Menu">
       <div class="menu"><button type="button" class="mbtn" data-menu="file" aria-haspopup="menu" aria-expanded="false">File</button>
         <div class="mpanel" role="menu" data-panel="file" hidden>
-          <button type="button" role="menuitem" data-act="newOrange">New Orange script</button>
-          <button type="button" role="menuitem" data-act="newPlus">New Orange+ script</button>
-          <button type="button" role="menuitem" data-act="import">Import files…</button>
+          <button type="button" role="menuitem" data-act="newScript">New script…<kbd>Ctrl N</kbd></button>
+          <button type="button" role="menuitem" data-act="import">Import files…<kbd>Ctrl I</kbd></button>
           <hr>
           <button type="button" role="menuitem" data-act="save">Save<kbd>Ctrl S</kbd></button>
           <button type="button" role="menuitem" data-act="export">Export as ZIP</button>
           <button type="button" role="menuitem" data-act="reveal">Show project folder</button>
           <hr>
-          <button type="button" role="menuitem" data-act="close">Close project</button>
+          <button type="button" role="menuitem" data-act="settings">Settings…<kbd>Ctrl ,</kbd></button>
+          <button type="button" role="menuitem" data-act="close">Close project<kbd>Ctrl W</kbd></button>
+        </div></div>
+      <div class="menu"><button type="button" class="mbtn" data-menu="edit" aria-haspopup="menu" aria-expanded="false">Edit</button>
+        <div class="mpanel" role="menu" data-panel="edit" hidden>
+          <button type="button" role="menuitem" data-act="undo">Undo<kbd>Ctrl Z</kbd></button>
+          <button type="button" role="menuitem" data-act="redo">Redo<kbd>Ctrl Shift Z</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" data-act="cut">Cut<kbd>Ctrl X</kbd></button>
+          <button type="button" role="menuitem" data-act="copy">Copy<kbd>Ctrl C</kbd></button>
+          <button type="button" role="menuitem" data-act="paste">Paste<kbd>Ctrl V</kbd></button>
+          <button type="button" role="menuitem" data-act="selectAll">Select all<kbd>Ctrl A</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" data-act="comment">Turn lines into comments<kbd>Ctrl /</kbd></button>
+          <button type="button" role="menuitem" data-act="duplicate">Duplicate object<kbd>Ctrl D</kbd></button>
+          <button type="button" role="menuitem" data-act="deleteObj">Delete object<kbd>Del</kbd></button>
         </div></div>
       <div class="menu"><button type="button" class="mbtn" data-menu="view" aria-haspopup="menu" aria-expanded="false">View</button>
         <div class="mpanel" role="menu" data-panel="view" hidden>
@@ -316,14 +385,38 @@ button.chip{cursor:pointer}button.chip.on{border-color:#f9c74f;color:#f9c74f}
           <button type="button" role="menuitem" data-act="model">Model<kbd>Ctrl 2</kbd></button>
           <button type="button" role="menuitem" data-act="animate">Animate<kbd>Ctrl 3</kbd></button>
           <hr>
+          <button type="button" role="menuitem" data-act="toolbox">Toolbox<kbd>Ctrl T</kbd></button>
           <button type="button" role="menuitem" data-act="grid">Show or hide the grid</button>
-          <button type="button" role="menuitem" data-act="settings">Settings and appearance…</button>
+          <button type="button" role="menuitem" data-act="theme">Switch light and dark</button>
+          <button type="button" role="menuitem" data-act="glass">Glass buttons on or off</button>
+        </div></div>
+      <div class="menu"><button type="button" class="mbtn" data-menu="insert" aria-haspopup="menu" aria-expanded="false">Insert</button>
+        <div class="mpanel" role="menu" data-panel="insert" hidden>
+          <button type="button" role="menuitem" data-act="add:cube">Cube</button>
+          <button type="button" role="menuitem" data-act="add:sphere">Sphere</button>
+          <button type="button" role="menuitem" data-act="add:plane">Plane</button>
+          <button type="button" role="menuitem" data-act="add:cylinder">Cylinder</button>
+          <button type="button" role="menuitem" data-act="add:cone">Cone</button>
+          <hr>
+          <button type="button" role="menuitem" data-act="import">Model or file from the computer…</button>
+          <button type="button" role="menuitem" data-act="toolbox">Something from the Toolbox…</button>
+          <hr>
+          <button type="button" role="menuitem" data-act="newScript">Script…</button>
+          <button type="button" role="menuitem" data-act="newAnim">Animation for the selected object…</button>
+        </div></div>
+      <div class="menu"><button type="button" class="mbtn" data-menu="run" aria-haspopup="menu" aria-expanded="false">Run</button>
+        <div class="mpanel" role="menu" data-panel="run" hidden>
+          <button type="button" role="menuitem" data-act="play">Play<kbd>Ctrl Enter</kbd></button>
+          <button type="button" role="menuitem" data-act="stop">Stop<kbd>Esc</kbd></button>
+          <button type="button" role="menuitem" data-act="full">Full screen creation</button>
         </div></div>
       <div class="menu"><button type="button" class="mbtn" data-menu="help" aria-haspopup="menu" aria-expanded="false">Help</button>
         <div class="mpanel" role="menu" data-panel="help" hidden>
           <button type="button" role="menuitem" data-act="lessons">Orange lessons</button>
+          <button type="button" role="menuitem" data-act="scriptTypes">Kinds of scripts</button>
           <button type="button" role="menuitem" data-act="code3d">Using 3D from code</button>
           <button type="button" role="menuitem" data-act="keys">Keyboard shortcuts</button>
+          <button type="button" role="menuitem" data-act="about">About Orange Studio</button>
         </div></div>
     </nav>
     <span class="sep"></span>
@@ -336,24 +429,37 @@ button.chip{cursor:pointer}button.chip.on{border-color:#f9c74f;color:#f9c74f}
     </nav>
     <span class="grow"></span>
     <span class="avatars" id="avatars"></span>
-    <button type="button" class="btn" id="teamBtn"><i data-i="team"></i>Team<span class="dot" id="teamDot" hidden></span></button>
-    <button type="button" class="btn accent" id="play" title="Plays the script you have open (Ctrl Enter)"><i data-i="play"></i><span id="playLabel">Play</span></button>
-    <button type="button" class="btn" id="stop" disabled><i data-i="stop"></i>Stop</button>
-    <button type="button" class="btn" id="saveBtn"><i data-i="save"></i>Save</button>
+    <button type="button" class="btn" id="toolboxBtn" aria-pressed="false" aria-label="Toolbox" title="Toolbox (Ctrl T)"><i data-i="box"></i><span class="bl">Toolbox</span></button>
+    <button type="button" class="btn" id="teamBtn" aria-label="Team" title="Team"><i data-i="team"></i><span class="bl">Team</span><span class="dot" id="teamDot" hidden></span></button>
+    <button type="button" class="btn accent" id="play" title="Plays your creation: the script you have open, with your DataScripts, ServiceScripts and ObjectScripts (Ctrl Enter)"><i data-i="play"></i><span id="playLabel">Play</span></button>
+    <button type="button" class="btn" id="stop" aria-label="Stop" title="Stop" disabled><i data-i="stop"></i><span class="bl">Stop</span></button>
+    <button type="button" class="btn" id="saveBtn" aria-label="Save" title="Save (Ctrl S)"><i data-i="save"></i><span class="bl">Save</span></button>
     <button type="button" class="btn icon" id="settingsBtn" aria-label="Settings and appearance"><i data-i="gear"></i></button>
   </header>
 
   <div class="wbody">
     <nav class="wleft" aria-label="Scene and project files">
       <div id="sceneBox" class="col" hidden>
-        <p class="label">SCENE</p>
+        <div class="prow"><p class="label grow">SCENE</p>
+          <div class="menu"><button type="button" class="btn small" id="addBtn" aria-haspopup="menu" aria-expanded="false"><i data-i="plus"></i>Add</button>
+            <div class="mpanel" role="menu" id="addMenu" hidden>
+              <button type="button" role="menuitem" data-act="add:cube"><i data-i="cube"></i>Cube</button>
+              <button type="button" role="menuitem" data-act="add:sphere"><i data-i="cube"></i>Sphere</button>
+              <button type="button" role="menuitem" data-act="add:plane"><i data-i="cube"></i>Plane</button>
+              <button type="button" role="menuitem" data-act="add:cylinder"><i data-i="cube"></i>Cylinder</button>
+              <button type="button" role="menuitem" data-act="add:cone"><i data-i="cube"></i>Cone</button>
+              <hr><div id="addModels"></div>
+              <button type="button" role="menuitem" data-act="import"><i data-i="import"></i>Import a model…</button>
+              <button type="button" role="menuitem" data-act="toolbox"><i data-i="box"></i>From the Toolbox…</button>
+            </div></div>
+        </div>
         <div id="sceneTree" class="tree"></div>
       </div>
       <div class="prow"><p class="label grow">PROJECT</p>
         <div class="menu"><button type="button" class="btn icon small" id="newFileBtn" aria-label="New script" aria-haspopup="menu" aria-expanded="false"><i data-i="plus"></i></button>
           <div class="mpanel" role="menu" id="newFileMenu" hidden>
-            <button type="button" role="menuitem" data-act="newOrange">New Orange script</button>
-            <button type="button" role="menuitem" data-act="newPlus">New Orange+ script</button>
+            <button type="button" role="menuitem" data-act="newScript">New script…</button>
+            <button type="button" role="menuitem" data-act="import">Import files…</button>
           </div></div>
       </div>
       <button type="button" class="btn wide" id="importBtn"><i data-i="import"></i>Import files…</button>
@@ -368,9 +474,17 @@ button.chip{cursor:pointer}button.chip.on{border-color:#f9c74f;color:#f9c74f}
           <div class="menu"><button type="button" class="tabplus" id="newScriptBtn" aria-label="New script" aria-haspopup="menu" aria-expanded="false"><i data-i="plus"></i><i data-i="down"></i></button>
             <div class="mpanel left" role="menu" id="newScriptMenu" hidden>
               <p class="label">NEW SCRIPT</p>
-              <button type="button" role="menuitem" class="mbig" data-act="newOrange"><i data-i="code" class="o"></i><span><b>Orange script</b><code>.orange · simple words</code></span></button>
-              <button type="button" role="menuitem" class="mbig" data-act="newPlus"><i data-i="code" class="p"></i><span><b>Orange+ script</b><code>.orangeplus · Orange + Python</code></span></button>
+              <button type="button" role="menuitem" class="mbig" data-act="new:script"><i data-i="code" class="o"></i><span><b>Script</b><code>runs when you press Play</code></span></button>
+              <button type="button" role="menuitem" class="mbig" data-act="new:data"><i data-i="data" class="v"></i><span><b>DataScript</b><code>values every script can use</code></span></button>
+              <button type="button" role="menuitem" class="mbig" data-act="new:service"><i data-i="gear" class="c"></i><span><b>ServiceScript</b><code>runs the whole time, alongside</code></span></button>
+              <button type="button" role="menuitem" class="mbig" data-act="new:object"><i data-i="cube" class="g"></i><span><b>ObjectScript</b><code>belongs to an object: me</code></span></button>
             </div></div>
+        </div>
+        <div class="propbar" id="propBar" hidden>
+          <label>Kind <select id="pbKind"><option value="script">Script</option><option value="data">DataScript</option><option value="service">ServiceScript</option><option value="object">ObjectScript</option></select></label>
+          <label id="pbObjBox">Belongs to <select id="pbObj"></select></label>
+          <label class="check"><input type="checkbox" id="pbOn"> Runs when you press Play</label>
+          <span class="grow"></span><span class="tiny muted" id="pbNote"></span>
         </div>
         <div class="editor" id="editorBox">
           <pre class="gutter" id="gutter" aria-hidden="true"></pre>
@@ -392,13 +506,13 @@ button.chip{cursor:pointer}button.chip.on{border-color:#f9c74f;color:#f9c74f}
           <form class="inputform" id="inputForm" hidden><label class="sr" for="inputBox">Answer</label><input id="inputBox" autocomplete="off" placeholder="Type an answer and press Enter"><button class="btn small" type="submit">Send</button></form>
         </div>
       </main>
-      <aside class="sgame" aria-label="Game">
-        <div class="prow"><p class="label grow">GAME</p><span class="mono tiny muted" id="gameState">not running</span></div>
+      <aside class="sgame" aria-label="Creation">
+        <div class="prow"><p class="label grow">CREATION</p><span class="mono tiny muted" id="gameState">not running</span></div>
         <div class="gamebox" id="gameBox">
           <div class="slot3d" id="gameSlot"></div>
-          <canvas id="screen2d" width="480" height="360" tabindex="0" aria-label="Game screen" hidden></canvas>
+          <canvas id="screen2d" width="480" height="360" tabindex="0" aria-label="Your creation" hidden></canvas>
           <div class="pagebox" id="pageBox" hidden></div>
-          <p class="ghint" id="gameHint">Press <b>Play</b> to run your script. Games, 3D scenes and web pages show up here.</p>
+          <p class="ghint" id="gameHint">Press <b>Play</b> to see your creation here: 3D scenes, drawings and web pages.</p>
         </div>
         <div class="row"><button type="button" class="btn small" id="fullBtn">Full screen</button></div>
         <p class="label">HELP</p>
@@ -473,6 +587,7 @@ button.chip{cursor:pointer}button.chip.on{border-color:#f9c74f;color:#f9c74f}
       <div class="field">Accent colour<div class="swatches" role="radiogroup" aria-label="Accent colour" id="setAccent"></div></div>
       <label class="field">Code text size <span class="mono" id="fontVal">14</span><input type="range" id="setFont" min="11" max="24" step="1"></label>
       <label class="field">Interface size <span class="mono" id="zoomVal">100%</span><input type="range" id="setZoom" min="80" max="130" step="5"></label>
+      <label class="check"><input type="checkbox" id="setGlass"> Glass buttons (see-through, with a soft shine)</label>
       <label class="check"><input type="checkbox" id="setLines"> Show line numbers</label>
       <label class="check"><input type="checkbox" id="setGrid"> Show the 3D grid</label>
       <label class="check"><input type="checkbox" id="setAutosave"> Save automatically while I work</label>
@@ -546,6 +661,33 @@ button.chip{cursor:pointer}button.chip.on{border-color:#f9c74f;color:#f9c74f}
   <div class="dhead"><h2 id="infoTitle">Help</h2><button type="button" class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
   <div class="dbody" id="infoBody"></div>
 </dialog>
+
+<dialog id="newDlg" class="dlg" aria-labelledby="newDlgTitle">
+  <form method="dialog" id="newScriptForm">
+    <div class="dhead"><h2 id="newDlgTitle">New script</h2><button type="button" class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="dbody col">
+      <div class="kinds2" role="radiogroup" aria-label="Kind of script" id="nsKinds"></div>
+      <div class="frow">
+        <label class="field grow">Name<input id="nsName" maxlength="40" autocomplete="off" placeholder="player"></label>
+        <div class="field">Language<div class="seg" role="radiogroup" aria-label="Language" id="nsLang"><button type="button" role="radio" data-v="orange" aria-checked="true">Orange</button><button type="button" role="radio" data-v="plus" aria-checked="false">Orange+</button></div></div>
+      </div>
+      <label class="field" id="nsObjBox">Belongs to<select id="nsObj"></select></label>
+      <p class="tiny muted" id="nsNote"></p>
+    </div>
+    <div class="dfoot"><span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn accent" id="nsGo">Create</button></div>
+  </form>
+</dialog>
+
+<aside class="toolbox" id="toolbox" aria-label="Toolbox" hidden>
+  <div class="dhead"><i data-i="box" class="o"></i><h2>Toolbox</h2><button type="button" class="x" id="tbClose" aria-label="Close the Toolbox"><i data-i="x"></i></button></div>
+  <div class="tbbody">
+    <label class="search"><i data-i="search"></i><span class="sr">Search the Toolbox</span><input id="tbSearch" type="search" placeholder="Search the Toolbox"></label>
+    <div class="seg" role="tablist" aria-label="Whose items" id="tbTabs"><button type="button" role="tab" data-v="team" aria-selected="true" aria-pressed="true">Orange team</button><button type="button" role="tab" data-v="mine" aria-selected="false" aria-pressed="false">My items</button></div>
+    <div id="tbList" class="tblist"></div>
+    <div class="row wrap" id="tbSave"><button type="button" class="btn small" id="tbSaveObj">Save selected object</button><button type="button" class="btn small" id="tbSaveScript">Save open script</button></div>
+    <p class="tiny muted" id="tbNote"></p>
+  </div>
+</aside>
 
 <div class="toast" id="toast" role="status" hidden></div>
 <script>(() => {
@@ -2333,10 +2475,10 @@ button.chip{cursor:pointer}button.chip.on{border-color:#f9c74f;color:#f9c74f}
     return { nodes: [{ name: "mesh", mesh: 0, children: [], t: [0, 0, 0], r: [0, 0, 0, 1], s: [1, 1, 1], matrix: null }], roots: [0], meshes: [[prim]], clips: [] };
   }
   function smoothNormals(p) {
-    const n = new Float32Array(p.positions.length), P2 = p.positions, I = p.indices;
+    const n = new Float32Array(p.positions.length), P3 = p.positions, I = p.indices;
     for (let i = 0; i < I.length; i += 3) {
       const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
-      const ux = P2[b] - P2[a], uy = P2[b + 1] - P2[a + 1], uz = P2[b + 2] - P2[a + 2], vx = P2[c] - P2[a], vy = P2[c + 1] - P2[a + 1], vz = P2[c + 2] - P2[a + 2];
+      const ux = P3[b] - P3[a], uy = P3[b + 1] - P3[a + 1], uz = P3[b + 2] - P3[a + 2], vx = P3[c] - P3[a], vy = P3[c + 1] - P3[a + 1], vz = P3[c + 2] - P3[a + 2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       for (const k of [a, b, c]) {
         n[k] += nx;
@@ -2602,36 +2744,36 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         gl.vertexAttribPointer(L.loc.aPos, 3, gl.FLOAT, false, 0, 0);
         gl.drawArrays(gl.LINES, 0, this.grid.count);
       }
-      const P2 = this.prog;
-      gl.useProgram(P2.p);
-      gl.uniformMatrix4fv(P2.loc.uViewProj, false, viewProj);
-      gl.uniform3f(P2.loc.uLight, 0.45, 0.85, 0.35);
+      const P3 = this.prog;
+      gl.useProgram(P3.p);
+      gl.uniformMatrix4fv(P3.loc.uViewProj, false, viewProj);
+      gl.uniform3f(P3.loc.uLight, 0.45, 0.85, 0.35);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       for (const o of objects) {
         if (o.visible === false) continue;
         for (const { prim, matrix } of o.parts) {
           const g = this.upload(prim);
-          gl.uniformMatrix4fv(P2.loc.uModel, false, matrix);
-          gl.uniform4fv(P2.loc.uColor, o.color ? [o.color[0], o.color[1], o.color[2], prim.color[3] ?? 1] : prim.color);
-          gl.uniform1f(P2.loc.uGlow, o === selected2 ? 0.18 : 0);
+          gl.uniformMatrix4fv(P3.loc.uModel, false, matrix);
+          gl.uniform4fv(P3.loc.uColor, o.color ? [o.color[0], o.color[1], o.color[2], prim.color[3] ?? 1] : prim.color);
+          gl.uniform1f(P3.loc.uGlow, o === selected2 ? 0.18 : 0);
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, prim.image && !o.color ? this.texture(prim.image) : this.white);
-          gl.uniform1f(P2.loc.uUseTex, prim.image && !o.color ? 1 : 0);
-          gl.uniform1i(P2.loc.uTex, 0);
+          gl.uniform1f(P3.loc.uUseTex, prim.image && !o.color ? 1 : 0);
+          gl.uniform1i(P3.loc.uTex, 0);
           gl.bindBuffer(gl.ARRAY_BUFFER, g.pos);
-          gl.enableVertexAttribArray(P2.loc.aPos);
-          gl.vertexAttribPointer(P2.loc.aPos, 3, gl.FLOAT, false, 0, 0);
+          gl.enableVertexAttribArray(P3.loc.aPos);
+          gl.vertexAttribPointer(P3.loc.aPos, 3, gl.FLOAT, false, 0, 0);
           gl.bindBuffer(gl.ARRAY_BUFFER, g.nrm);
-          gl.enableVertexAttribArray(P2.loc.aNrm);
-          gl.vertexAttribPointer(P2.loc.aNrm, 3, gl.FLOAT, false, 0, 0);
-          if (g.uv && P2.loc.aUv >= 0) {
+          gl.enableVertexAttribArray(P3.loc.aNrm);
+          gl.vertexAttribPointer(P3.loc.aNrm, 3, gl.FLOAT, false, 0, 0);
+          if (g.uv && P3.loc.aUv >= 0) {
             gl.bindBuffer(gl.ARRAY_BUFFER, g.uv);
-            gl.enableVertexAttribArray(P2.loc.aUv);
-            gl.vertexAttribPointer(P2.loc.aUv, 2, gl.FLOAT, false, 0, 0);
-          } else if (P2.loc.aUv >= 0) {
-            gl.disableVertexAttribArray(P2.loc.aUv);
-            gl.vertexAttrib2f(P2.loc.aUv, 0, 0);
+            gl.enableVertexAttribArray(P3.loc.aUv);
+            gl.vertexAttribPointer(P3.loc.aUv, 2, gl.FLOAT, false, 0, 0);
+          } else if (P3.loc.aUv >= 0) {
+            gl.disableVertexAttribArray(P3.loc.aUv);
+            gl.vertexAttrib2f(P3.loc.aUv, 0, 0);
           }
           gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.idx);
           gl.drawElements(gl.TRIANGLES, g.count, g.type, 0);
@@ -2692,18 +2834,24 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
   var CAMERA_PRIM = () => shapeCache.__camera || (shapeCache.__camera = { ...SHAPES.cone(), color: [0.42, 0.62, 1, 1], image: null });
   var UNIT_BOX = [[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]];
   var round = (v) => Math.round(v * 1e3) / 1e3;
+  var SETTINGS = {
+    anchored: { label: "Anchored", note: "Stays where it is, even with gravity", def: true },
+    gravity: { label: "Gravity", note: "Falls down when you press Play (if not anchored)", def: false },
+    solid: { label: "Solid", note: "Counts for touching()", def: true }
+  };
+  var defaultSettings = () => Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.def]));
   function emptyScene() {
-    return { version: 1, objects: [{ id: "camera", name: "Camera", type: "camera", position: [0, 3, 8], rotation: [-15, 0, 0], scale: [1, 1, 1], color: null, visible: true }] };
+    return { version: 1, objects: [{ id: "camera", name: "Camera", type: "camera", position: [0, 3, 8], rotation: [-15, 0, 0], scale: [1, 1, 1], color: null, visible: true, settings: defaultSettings(), props: {} }] };
   }
   function boxOf(prims, matrices) {
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     prims.forEach((p, i) => {
-      const P2 = p.positions, m = matrices[i];
+      const P3 = p.positions, m = matrices[i];
       if (!p.__box) {
         const a2 = [Infinity, Infinity, Infinity], b2 = [-Infinity, -Infinity, -Infinity];
-        for (let k = 0; k < P2.length; k += 3) for (let j = 0; j < 3; j++) {
-          a2[j] = Math.min(a2[j], P2[k + j]);
-          b2[j] = Math.max(b2[j], P2[k + j]);
+        for (let k = 0; k < P3.length; k += 3) for (let j = 0; j < 3; j++) {
+          a2[j] = Math.min(a2[j], P3[k + j]);
+          b2[j] = Math.max(b2[j], P3[k + j]);
         }
         p.__box = [a2, b2];
       }
@@ -2746,7 +2894,7 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
     }
     add(type, extra = {}) {
       const base2 = type === "model" ? String(extra.src || "Model").replace(/\.[a-z0-9]+$/i, "").replace(/^.*\//, "") : type[0].toUpperCase() + type.slice(1);
-      const o = { id: this.newId(), name: this.uniqueName(base2.charAt(0).toUpperCase() + base2.slice(1)), type, src: null, position: [0, type === "plane" ? 0 : 0.5, 0], rotation: [0, 0, 0], scale: type === "plane" ? [6, 1, 6] : [1, 1, 1], color: null, visible: true, ...extra };
+      const o = { id: this.newId(), name: this.uniqueName(base2.charAt(0).toUpperCase() + base2.slice(1)), type, src: null, position: [0, type === "plane" ? 0 : 0.5, 0], rotation: [0, 0, 0], scale: type === "plane" ? [6, 1, 6] : [1, 1, 1], color: null, visible: true, settings: defaultSettings(), props: {}, ...extra };
       this.data.objects.push(o);
       return o;
     }
@@ -2770,7 +2918,28 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
     stop(o) {
       this.playing.delete(o.id);
     }
-    update(dt) {
+    // physics while playing: objects with gravity that aren't anchored fall until they land
+    physics(dt) {
+      for (const o of this.data.objects) {
+        const st = o.settings || {};
+        if (o.type === "camera" || !st.gravity || st.anchored) continue;
+        o.__vy = (o.__vy || 0) - 9.8 * dt;
+        o.position[1] += o.__vy * dt;
+        const d = this.drawables().find((x) => x.obj === o);
+        let floor = 0;
+        if (d && d.box) for (const other of this.drawables()) {
+          if (other.obj === o || !other.box || !(other.obj.settings || {}).solid) continue;
+          const [a, b] = d.box, [c, e] = other.box;
+          if (a[0] < e[0] && b[0] > c[0] && a[2] < e[2] && b[2] > c[2] && e[1] <= a[1] + 0.3) floor = Math.max(floor, e[1]);
+        }
+        if (d && d.box && d.box[0][1] < floor) {
+          o.position[1] += floor - d.box[0][1];
+          o.__vy = 0;
+        }
+      }
+    }
+    update(dt, { physics = false } = {}) {
+      if (physics) this.physics(dt);
       for (const [id, a] of this.playing) {
         a.time += dt * a.speed;
         if (a.time > a.length) {
@@ -2839,6 +3008,10 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         if (d && Array.isArray(d.objects)) {
           this.data = d;
           if (!d.objects.some((o) => o.type === "camera")) d.objects.unshift(emptyScene().objects[0]);
+          for (const o of d.objects) {
+            o.settings = { ...defaultSettings(), ...o.settings || {} };
+            o.props || (o.props = {});
+          }
           return;
         }
       } catch (e) {
@@ -2931,7 +3104,27 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         const p = other.__obj ? other.__obj.position : [other.x, other.y, other.z];
         return round(Math.hypot(o.position[0] - p[0], o.position[1] - p[1], o.position[2] - p[2]));
       },
+      get anchored() {
+        return !!(o.settings || {}).anchored;
+      },
+      set anchored(v) {
+        (o.settings || (o.settings = {})).anchored = Boolean(v);
+      },
+      get gravity() {
+        return !!(o.settings || {}).gravity;
+      },
+      set gravity(v) {
+        (o.settings || (o.settings = {})).gravity = Boolean(v);
+        if (v) o.__vy = 0;
+      },
+      get solid() {
+        return !!(o.settings || {}).solid;
+      },
+      set solid(v) {
+        (o.settings || (o.settings = {})).solid = Boolean(v);
+      },
       touching(other) {
+        if (!(o.settings || {}).solid || !(other.__obj && other.__obj.settings || {}).solid) return false;
         const a = box(), b = other.__obj ? scene2.drawables().find((x) => x.obj === other.__obj)?.box : null;
         if (!a || !b) return false;
         return a[0].every((v, i) => v <= b[1][i]) && b[0].every((v, i) => v <= a[1][i]);
@@ -2943,9 +3136,25 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         return o;
       }
     };
-    return h;
+    return new Proxy(h, {
+      get(t, k) {
+        if (k in t || typeof k === "symbol") return t[k];
+        return o.props && Object.hasOwn(o.props, k) ? o.props[k] : void 0;
+      },
+      set(t, k, v) {
+        if (k in t) {
+          t[k] = v;
+          return true;
+        }
+        (o.props || (o.props = {}))[k] = v;
+        return true;
+      },
+      has(t, k) {
+        return k in t || !!(o.props && Object.hasOwn(o.props, k));
+      }
+    });
   }
-  var PROP_NAMES = ["name", "x", "y", "z", "turn", "tilt", "roll", "size", "color", "visible"];
+  var PROP_NAMES = ["name", "x", "y", "z", "turn", "tilt", "roll", "size", "color", "visible", "anchored", "gravity", "solid"];
   var METHOD_ARITY = { play: 1, stop: 0, distance: 1, touching: 1, remove: 0 };
   function orangeItem(scene2, o, fail) {
     const h = makeHandle(scene2, o, fail);
@@ -2957,23 +3166,25 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
         return r === void 0 ? null : r;
       } };
     }
+    const own = () => Object.keys(o.props || {});
     class Props extends Map {
       get(k) {
-        return Object.hasOwn(methods, k) ? methods[k] : PROP_NAMES.includes(k) ? h[k] : void 0;
+        return Object.hasOwn(methods, k) ? methods[k] : PROP_NAMES.includes(k) ? h[k] : o.props && Object.hasOwn(o.props, k) ? o.props[k] : void 0;
       }
       has(k) {
-        return PROP_NAMES.includes(k) || Object.hasOwn(methods, k);
+        return PROP_NAMES.includes(k) || Object.hasOwn(methods, k) || own().includes(k);
       }
       set(k, v) {
-        if (!PROP_NAMES.includes(k) || k === "name") fail(`a 3D object has no \`${k}\` to change (it has: ${PROP_NAMES.slice(1).join(", ")})`);
-        h[k] = v;
+        if (k === "name" || Object.hasOwn(methods, k)) fail(`you can't change ${o.name}.${k}`);
+        if (PROP_NAMES.includes(k)) h[k] = v;
+        else (o.props || (o.props = {}))[k] = v;
         return this;
       }
       keys() {
-        return PROP_NAMES[Symbol.iterator]();
+        return [...PROP_NAMES, ...own()][Symbol.iterator]();
       }
       *entries() {
-        for (const k of PROP_NAMES) yield [k, h[k]];
+        for (const k of [...PROP_NAMES, ...own()]) yield [k, this.get(k)];
       }
       [Symbol.iterator]() {
         return this.entries();
@@ -3503,6 +3714,7 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
     // ----- running a whole program (a generator: it can pause for Wait and forever) -----
     *main(program) {
       const env = new Env();
+      this.mainEnv = env;
       if (this.globals) for (const [name, value] of Object.entries(this.globals)) env.define(name, value);
       if (program.important) {
         try {
@@ -3958,6 +4170,10 @@ void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
       },
       hasHandlers() {
         return interp.handlers.size > 0;
+      },
+      // the program's own top-level names and values (Orange Studio shares a DataScript's with other scripts)
+      vars() {
+        return interp.mainEnv ? Object.fromEntries(interp.mainEnv.vars) : {};
       }
     };
   }
@@ -4574,6 +4790,8 @@ button = _orange_web_only("button"); link = _orange_web_only("link"); image = _o
       this.images = /* @__PURE__ */ new Map();
       this.textCache = /* @__PURE__ */ new Map();
       this.nodes = /* @__PURE__ */ new Map();
+      this.nodeOwner = /* @__PURE__ */ new WeakMap();
+      this.progs = [];
       window.addEventListener("keydown", (e) => {
         if (!this.running || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === "Escape") {
@@ -4629,11 +4847,12 @@ button = _orange_web_only("button"); link = _orange_web_only("link"); image = _o
         const n = ev.target.closest("[data-oid]");
         if (!n) return;
         if (n.tagName === "A" && n.getAttribute("href") === "#") ev.preventDefault();
-        if (this.prog && this.prog.hasHandlers()) {
+        const owner = this.nodeOwner.get(n);
+        if (owner && owner.prog.hasHandlers()) {
           try {
-            this.prog.fire(Number(n.dataset.oid));
+            owner.prog.fire(Number(n.dataset.oid));
           } catch (err) {
-            this.orangeError(err);
+            this.orangeError(err, owner.sc);
           }
         }
       });
@@ -4769,8 +4988,8 @@ button = _orange_web_only("button"); link = _orange_web_only("link"); image = _o
       n.dataset.oid = e.id;
       return n;
     }
-    host() {
-      const pb = this.ui.pageBox;
+    host(sc) {
+      const pb = this.ui.pageBox, ownerOf = () => (this.progs || []).find((p) => p.sc === sc);
       return {
         canvas: (w, h) => this.setCanvas(w, h),
         draw: (c) => this.draw(c),
@@ -4793,11 +5012,14 @@ button = _orange_web_only("button"); link = _orange_web_only("link"); image = _o
             pb.hidden = false;
             this.ui.hint.hidden = true;
             const n = this.pageNode(e);
-            this.nodes.set(e.id, n);
+            this.nodes.set(sc.name + ":" + e.id, n);
+            this.nodeOwner.set(n, { get prog() {
+              return ownerOf().prog;
+            }, sc });
             pb.append(n);
           },
           update: (id, prop, value) => {
-            const n = this.nodes.get(id);
+            const n = this.nodes.get(sc.name + ":" + id);
             if (!n) return;
             if (prop === "text") n.textContent = value;
             else if (prop === "href") n.href = value;
@@ -4805,7 +5027,7 @@ button = _orange_web_only("button"); link = _orange_web_only("link"); image = _o
             else if (prop === "alt") n.alt = value;
           },
           style: (id, prop, value) => {
-            const n = id === "page" ? pb : this.nodes.get(id);
+            const n = id === "page" ? pb : this.nodes.get(sc.name + ":" + id);
             if (n) n.style.setProperty(prop, value);
           }
         }
@@ -4846,15 +5068,23 @@ button = _orange_web_only("button"); link = _orange_web_only("link"); image = _o
       };
     }
     // ---------------- running
-    async run({ code, lang, name, files, scene: scene2 }) {
+    // scripts: [{ name, code, lang, kind: 'script' | 'data' | 'service' | 'object', object }]
+    // The first one is the script you have open. DataScripts run first and share their values with
+    // the others; ServiceScripts and ObjectScripts run alongside it the whole time.
+    async run({ scripts, files, scene: scene2 }) {
       this.stop(true);
       this.reset();
       this.bindScene(scene2);
       if (scene2) this.ui.show3d(scene2);
       this.started = performance.now();
-      this.ui.print(`> Playing ${name}\u2026`, "muted");
-      if (lang === "plus") return this.runPlus(code, name, files);
-      return this.runOrange(code, name);
+      const main = scripts[0];
+      const same = scripts.filter((x) => x.lang === main.lang);
+      const others = same.filter((x) => x !== main).map((x) => x.name);
+      this.ui.print(`> Playing ${main.name}${others.length ? ` with ${others.join(", ")}` : ""}\u2026`, "muted");
+      const skipped = scripts.filter((x) => x.lang !== main.lang);
+      if (skipped.length) this.ui.print(`(${skipped.map((x) => x.name).join(", ")} ${skipped.length === 1 ? "is" : "are"} in the other language, so ${skipped.length === 1 ? "it" : "they"} didn't run)`, "muted");
+      if (main.lang === "plus") return this.runPlus(same, files);
+      return this.runOrange(same);
     }
     setRunning(on) {
       this.running = on;
@@ -4872,6 +5102,7 @@ button = _orange_web_only("button"); link = _orange_web_only("link"); image = _o
       clearTimeout(this.timer);
       cancelAnimationFrame(this.raf);
       this.prog = null;
+      this.progs = [];
       if (this.pyRunning) {
         window.__orangeStop = true;
         for (const c of [...this.stopWaiters]) {
@@ -4893,61 +5124,111 @@ button = _orange_web_only("button"); link = _orange_web_only("link"); image = _o
       }
       if (was && !quiet && !this.pyRunning) this.ui.print("Stopped.", "muted");
     }
-    orangeError(err, code) {
+    orangeError(err, sc) {
+      const where = sc && sc.name ? sc.name : "";
       if (!(err instanceof OrangeSyntaxError || err instanceof OrangeRuntimeError)) {
-        this.ui.problem({ title: "Something went wrong", message: String(err && err.message || err) });
+        this.ui.problem({ title: "Something went wrong" + (where ? " in " + where : ""), message: String(err && err.message || err), file: where });
         return;
       }
-      const x = explain(err, code || "");
-      this.ui.problem({ title: x.title, message: x.message, line: x.line, tip: (x.fixes || [])[0] });
+      const x = explain(err, sc && sc.code || "");
+      this.ui.problem({ title: x.title + (where ? ` (${where})` : ""), message: x.message, line: x.line, tip: (x.fixes || [])[0], file: where });
     }
-    runOrange(code, name) {
+    runOrange(scripts) {
       const my = ++this.token;
-      const globals = this.orangeGlobals();
-      delete globals.__fail;
-      try {
-        this.prog = start(code, { out: (t, level) => this.ui.print(t, level === "warn" ? "warn" : ""), host: this.host(), globals, maxDepth: 400, maxSteps: 5e6, random: Math.random });
-      } catch (e) {
-        this.prog = null;
-        this.orangeError(e, code);
-        this.finished("Stopped because of a problem.");
-        return;
+      const base2 = this.orangeGlobals();
+      delete base2.__fail;
+      const order = [...scripts.filter((x) => x.kind === "data"), ...scripts.filter((x) => x.kind !== "data")];
+      let shared = {};
+      const progs = [];
+      for (const sc of order) {
+        const globals = { ...base2, ...shared };
+        if (sc.kind === "object") {
+          const o = this.scene3d && this.scene3d.byName(sc.object);
+          if (!o) {
+            this.ui.print(`${sc.name} belongs to "${sc.object}", which isn't in the scene, so it didn't run.`, "warn");
+            continue;
+          }
+          globals.me = orangeItem(this.scene3d, o, (m) => {
+            throw new OrangeRuntimeError(m);
+          });
+        }
+        let prog;
+        try {
+          prog = start(sc.code, { out: (t, level) => this.ui.print(t, level === "warn" ? "warn" : ""), host: this.host(sc), globals, maxDepth: 400, maxSteps: 5e6, random: Math.random });
+        } catch (e) {
+          this.orangeError(e, sc);
+          this.finished("Stopped because of a problem.");
+          return;
+        }
+        if (sc.kind === "data") {
+          try {
+            for (; ; ) {
+              const r = prog.next();
+              if (r.done) break;
+              throw new OrangeRuntimeError("a DataScript only keeps values for other scripts, so it can't use Wait or forever (put those in a Script or ServiceScript)");
+            }
+          } catch (e) {
+            this.orangeError(e, sc);
+            this.finished("Stopped because of a problem.");
+            return;
+          }
+          shared = { ...shared, ...prog.vars() };
+          continue;
+        }
+        progs.push({ sc, prog, wake: 0, done: false });
       }
+      this.progs = progs;
+      this.prog = progs[0] ? progs[0].prog : null;
       this.setRunning(true);
       const step = () => {
         if (my !== this.token) return;
-        let r;
-        try {
-          this.mouse.clicked = this.clickPending;
-          this.clickPending = false;
-          r = this.prog.next();
-        } catch (e) {
-          this.prog = null;
-          this.setRunning(false);
-          this.ui.stop3d();
-          this.orangeError(e, code);
-          this.ui.print("Stopped because of a problem.", "err");
-          return;
-        } finally {
-          this.keysPressed.clear();
-          this.mouse.clicked = false;
+        const now = performance.now();
+        this.mouse.clicked = this.clickPending;
+        this.clickPending = false;
+        for (const p of progs) {
+          if (p.done || p.wake > now) continue;
+          let r;
+          try {
+            r = p.prog.next();
+          } catch (e) {
+            this.progs = [];
+            this.prog = null;
+            this.setRunning(false);
+            this.ui.stop3d();
+            this.orangeError(e, p.sc);
+            this.ui.print("Stopped because of a problem.", "err");
+            return;
+          }
+          if (r.done) p.done = true;
+          else if (r.value.type === "wait") p.wake = now + r.value.seconds * 1e3;
         }
-        if (r.done) {
-          if (this.prog && this.prog.hasHandlers()) {
-            this.ui.print("Waiting for clicks on your page. Press Stop to end.", "muted");
+        this.keysPressed.clear();
+        this.mouse.clicked = false;
+        const left = progs.filter((p) => !p.done);
+        if (!left.length) {
+          if (progs.some((p) => p.prog.hasHandlers())) {
+            if (!this.waitingMsg) {
+              this.waitingMsg = true;
+              this.ui.print("Waiting for clicks on your page. Press Stop to end.", "muted");
+            }
+            this.raf = requestAnimationFrame(step);
             return;
           }
           if (this.scene3d && this.scene3d.objects().length > 1) {
-            this.ui.print("Your program finished. The 3D scene keeps playing until you press Stop.", "muted");
+            this.ui.print("Your scripts finished. The 3D scene keeps playing until you press Stop.", "muted");
             return;
           }
           this.prog = null;
           this.finished();
           return;
         }
-        if (r.value.type === "wait") this.timer = setTimeout(step, r.value.seconds * 1e3);
+        const soonest = Math.min(...left.map((p) => p.wake));
+        if (soonest > now + 20) this.timer = setTimeout(() => {
+          this.raf = requestAnimationFrame(step);
+        }, soonest - now);
         else this.raf = requestAnimationFrame(step);
       };
+      this.waitingMsg = false;
       step();
     }
     // ---------------- Orange+ (Python)
@@ -5114,14 +5395,20 @@ button = _orange_web_only("button"); link = _orange_web_only("link"); image = _o
       }
     }
     // files: [{ path, text } | { path, bytes }] the project's other scripts and pictures
-    async runPlus(code, name, files) {
-      const t = orangeToPython(code);
-      if (t.errors.length) {
-        const x = t.errors[0];
-        this.ui.problem({ title: x.msg.replace(/`/g, ""), message: "", line: x.line });
-        this.finished("Stopped because of a problem.");
-        return;
+    async runPlus(scripts, files) {
+      const main = scripts[0], name = main.name;
+      const tr = /* @__PURE__ */ new Map();
+      for (const sc of scripts) {
+        const t2 = orangeToPython(sc.code);
+        if (t2.errors.length) {
+          const x = t2.errors[0];
+          this.ui.problem({ title: x.msg.replace(/`/g, "") + ` (${sc.name})`, message: "", line: x.line, file: sc.name });
+          this.finished("Stopped because of a problem.");
+          return;
+        }
+        tr.set(sc, t2.code);
       }
+      const t = { code: tr.get(main) };
       this.setRunning(true);
       this.pyRunning = true;
       window.__orangeStop = false;
@@ -5170,13 +5457,27 @@ button = _orange_web_only("button"); link = _orange_web_only("link"); image = _o
             }
           } else if (/\.orangeplus$/.test(base2) && base2 !== name) p.FS.writeFile(dir + "/" + base2.replace(/\.orangeplus$/, ".py"), orangeToPython(f.text).code);
         }
+        p.globals.set("__orange_side", p.toPy(scripts.filter((x) => x !== main).map((x) => ({ name: x.name, kind: x.kind, object: x.object || "", code: tr.get(x) }))));
         await p.runPythonAsync(`import os, sys
 if ${JSON.stringify(dir)} not in sys.path: sys.path.insert(0, ${JSON.stringify(dir)})
 os.chdir(${JSON.stringify(dir)})
 for _m in [k for k, v in list(sys.modules.items()) if getattr(v, '__file__', '') and str(v.__file__).startswith(${JSON.stringify(dir)})]:
     del sys.modules[_m]
-_orange_begin()`);
+_orange_begin()
+import ast as _ast, asyncio as _asyncio
+_orange_tasks = []
+for _s in __orange_side:
+    _code = compile(_s['code'], _s['name'], 'exec', flags=_ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    if _s['kind'] == 'data':
+        _r = eval(_code, globals())
+        if _r is not None: await _r
+        continue
+    _ns = dict(globals())
+    if _s['kind'] == 'object': _ns['me'] = find(_s['object'])
+    _r = eval(_code, _ns)
+    if _r is not None: _orange_tasks.append(_asyncio.ensure_future(_r))`);
         await p.runPythonAsync(t.code);
+        if (scripts.length > 1) await p.runPythonAsync("for _t in _orange_tasks:\n    try:\n        await _t\n    except Exception as _e:\n        raise _e");
         this.pyRunning = false;
         if (this.scene3d && this.scene3d.objects().length > 1 && this.running) {
           this.ui.print("Your program finished. The 3D scene keeps playing until you press Stop.", "muted");
@@ -5486,11 +5787,211 @@ _orange_begin()`);
     record: s('<circle cx="12" cy="12" r="6"/>', true),
     drop: s('<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/>'),
     copy: s('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>'),
+    box: s('<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/><path d="M7.5 5.5l9 5"/>'),
+    data: s('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
     send: s('<path d="M4 12l16-8-6 16-2-7z"/>')
   };
 
+  // studio/src/toolbox.js
+  var P = (type, name, position, scale, color, rotation = [0, 0, 0]) => ({ type, name, position, scale, color, rotation });
+  var TOOLBOX = [
+    // ---- builds
+    {
+      id: "tree",
+      kind: "build",
+      name: "Tree",
+      by: "Orange team",
+      note: "A trunk and leafy top",
+      parts: [P("cylinder", "Trunk", [0, 0.75, 0], [0.4, 1.5, 0.4], "#8b5a2b"), P("sphere", "Leaves", [0, 2.1, 0], [1.8, 1.8, 1.8], "#2fb36b")]
+    },
+    {
+      id: "house",
+      kind: "build",
+      name: "House",
+      by: "Orange team",
+      note: "Walls and a pointy roof",
+      parts: [P("cube", "Walls", [0, 1, 0], [2.4, 2, 2.4], "#f5e6c8"), P("cone", "Roof", [0, 2.6, 0], [3.2, 1.2, 3.2], "#b4442c"), P("cube", "Door", [0, 0.6, 1.21], [0.6, 1.2, 0.05], "#6b3e1f")]
+    },
+    {
+      id: "snowman",
+      kind: "build",
+      name: "Snowman",
+      by: "Orange team",
+      note: "Three snowballs and a carrot nose",
+      parts: [P("sphere", "Bottom", [0, 0.6, 0], [1.2, 1.2, 1.2], "#ffffff"), P("sphere", "Middle", [0, 1.45, 0], [0.9, 0.9, 0.9], "#ffffff"), P("sphere", "Head", [0, 2.1, 0], [0.6, 0.6, 0.6], "#ffffff"), P("cone", "Nose", [0, 2.1, 0.38], [0.12, 0.35, 0.12], "#f26a1b", [90, 0, 0])]
+    },
+    {
+      id: "car",
+      kind: "build",
+      name: "Car",
+      by: "Orange team",
+      note: "A body and four wheels",
+      parts: [
+        P("cube", "Body", [0, 0.6, 0], [2.4, 0.6, 1.2], "#3b82f6"),
+        P("cube", "Top", [-0.2, 1.1, 0], [1.2, 0.5, 1.1], "#93c5fd"),
+        P("cylinder", "Wheel 1", [0.8, 0.3, 0.6], [0.6, 0.2, 0.6], "#111111", [90, 0, 0]),
+        P("cylinder", "Wheel 2", [-0.8, 0.3, 0.6], [0.6, 0.2, 0.6], "#111111", [90, 0, 0]),
+        P("cylinder", "Wheel 3", [0.8, 0.3, -0.6], [0.6, 0.2, 0.6], "#111111", [90, 0, 0]),
+        P("cylinder", "Wheel 4", [-0.8, 0.3, -0.6], [0.6, 0.2, 0.6], "#111111", [90, 0, 0])
+      ]
+    },
+    {
+      id: "rocket",
+      kind: "build",
+      name: "Rocket",
+      by: "Orange team",
+      note: "Ready for space",
+      parts: [P("cylinder", "Rocket body", [0, 1.5, 0], [0.8, 2.2, 0.8], "#e5e7eb"), P("cone", "Rocket tip", [0, 3.05, 0], [0.8, 0.9, 0.8], "#e5484d"), P("cone", "Flame", [0, 0.2, 0], [0.5, 0.6, 0.5], "#f9c74f", [180, 0, 0])]
+    },
+    {
+      id: "ground",
+      kind: "build",
+      name: "Grass ground",
+      by: "Orange team",
+      note: "A big green floor",
+      parts: [P("plane", "Ground", [0, 0, 0], [30, 1, 30], "#3f9d4f")]
+    },
+    {
+      id: "stairs",
+      kind: "build",
+      name: "Stairs",
+      by: "Orange team",
+      note: "Five steps up",
+      parts: [0, 1, 2, 3, 4].map((i) => P("cube", "Step " + (i + 1), [0, 0.2 + i * 0.4, -i * 0.6], [2, 0.4, 0.6], "#9aa3ad"))
+    },
+    // ---- scripts
+    {
+      id: "mover",
+      kind: "script",
+      type: "object",
+      lang: "orange",
+      name: "Arrow keys mover",
+      by: "Orange team",
+      note: "ObjectScript: move its object with the arrow keys",
+      code: '// ObjectScript: the arrow keys move this object\nspeed = 0.1\nforever\n  claim key.down("left")\n    me.x = me.x - speed\n  end\n  claim key.down("right")\n    me.x = me.x + speed\n  end\n  claim key.down("up")\n    me.z = me.z - speed\n  end\n  claim key.down("down")\n    me.z = me.z + speed\n  end\nend\n'
+    },
+    {
+      id: "spinner",
+      kind: "script",
+      type: "object",
+      lang: "orange",
+      name: "Spinner",
+      by: "Orange team",
+      note: "ObjectScript: keeps its object turning",
+      code: "// ObjectScript: turns this object around and around\nforever\n  me.turn = me.turn + 2\nend\n"
+    },
+    {
+      id: "bouncer",
+      kind: "script",
+      type: "object",
+      lang: "orange",
+      name: "Bouncer",
+      by: "Orange team",
+      note: "ObjectScript: hops up and down",
+      code: "// ObjectScript: hops up and down\nstart = me.y\nspeed = 0.08\nforever\n  me.y = me.y + speed\n  claim me.y > start + 1.5 or me.y < start\n    speed = 0 - speed\n  end\nend\n"
+    },
+    {
+      id: "jumper",
+      kind: "script",
+      type: "object",
+      lang: "orange",
+      name: "Jump with space",
+      by: "Orange team",
+      note: "ObjectScript: turn on Gravity, then press space to jump",
+      code: '// ObjectScript: press space to jump (turn on Gravity and turn off Anchored in the Inspector)\nforever\n  claim key.pressed("space")\n    me.y = me.y + 1.5\n  end\nend\n'
+    },
+    {
+      id: "game-data",
+      kind: "script",
+      type: "data",
+      lang: "orange",
+      name: "Score and lives",
+      by: "Orange team",
+      note: "DataScript: values every script can use",
+      code: '// DataScript: values every script can use\nlives = 3\npoints = 0\nlevel_names = List;("Forest", "Cave", "Castle")\n'
+    },
+    {
+      id: "timer",
+      kind: "script",
+      type: "service",
+      lang: "orange",
+      name: "Timer",
+      by: "Orange team",
+      note: "ServiceScript: counts the seconds",
+      code: '// ServiceScript: counts the seconds while your creation plays\nseconds = 0\nforever\n  Wait(1)\n  seconds = seconds + 1\n  Write("Time:", seconds)\nend\n'
+    },
+    {
+      id: "camera-follow",
+      kind: "script",
+      type: "service",
+      lang: "orange",
+      name: "Camera follows",
+      by: "Orange team",
+      note: "ServiceScript: the camera follows an object called Player",
+      code: '// ServiceScript: the camera follows the object called Player\ncam = find("Camera")\nplayer = find("Player")\nforever\n  cam.x = player.x\n  cam.y = player.y + 3\n  cam.z = player.z + 8\nend\n'
+    },
+    {
+      id: "page",
+      kind: "script",
+      type: "script",
+      lang: "orange",
+      name: "Click counter page",
+      by: "Orange team",
+      note: "Script: a web page with a button",
+      code: 'page("Click counter")\nheading("Click the button!")\nclicks = 0\nb = button("Click me")\nt = text("0 clicks")\nwhen b\n  clicks = clicks + 1\n  t.text = clicks + " clicks"\nend\n'
+    },
+    {
+      id: "py-data",
+      kind: "script",
+      type: "data",
+      lang: "plus",
+      name: "Player stats (Orange+)",
+      by: "Orange team",
+      note: "DataScript in Orange+: a Python dictionary",
+      code: '# DataScript: values every script can use\nstats = {"health": 100, "speed": 2, "name": "Hero"}\n'
+    },
+    {
+      id: "py-spin",
+      kind: "script",
+      type: "object",
+      lang: "plus",
+      name: "Spinner (Orange+)",
+      by: "Orange team",
+      note: "ObjectScript in Orange+",
+      code: "# ObjectScript: turns this object around and around\nforever\n    me.turn += 2\nend\n"
+    }
+  ];
+  var SCRIPT_KINDS = {
+    script: { label: "Script", icon: "code", note: "Runs when you press Play (the one you have open)." },
+    data: { label: "DataScript", icon: "data", note: "Holds values (numbers, text, lists) that every other script can use. It runs first." },
+    service: { label: "ServiceScript", icon: "gear", note: "Runs the whole time, alongside your other scripts: timers, music, cameras." },
+    object: { label: "ObjectScript", icon: "cube", note: "Belongs to one object in your scene. Inside it, me is that object." }
+  };
+  function starter(kind, lang, object) {
+    const c = lang === "plus" ? "#" : "//", ind = lang === "plus" ? "    " : "  ";
+    if (kind === "data") return `${c} DataScript: values every script can use
+${lang === "plus" ? 'settings = {"speed": 1}' : "speed = 1"}
+`;
+    if (kind === "service") return `${c} ServiceScript: runs the whole time, alongside your other scripts
+forever
+${ind}
+end
+`;
+    if (kind === "object") return `${c} ObjectScript for ${object || "an object"}: me is that object
+forever
+${ind}me.turn = me.turn + 1
+end
+`;
+    return "";
+  }
+
   // studio/src/app.js
-  var VERSION = "0.8.0";
+  var RAW_VERSION = "1.0.0-alpha";
+  var VERSION = (() => {
+    const m = /^(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)\.?(\d*))?/.exec(RAW_VERSION);
+    if (!m) return RAW_VERSION;
+    return `v${m[1]}.${m[2]}${m[3] !== "0" ? "." + m[3] : ""}${m[4] ? " " + m[4] + (m[5] ? " " + m[5] : "") : ""}`;
+  })();
   var LEARN_URL = "https://orange-12345678.github.io/Orange-language-/learn.html";
   var $ = (id) => document.getElementById(id);
   var el = (tag, cls, text) => {
@@ -5526,7 +6027,7 @@ _orange_begin()`);
     }, 2600);
   }
   var ACCENTS = { orange: "#c84a05", blue: "#2563eb", green: "#15803d", purple: "#7c3aed", pink: "#be185d" };
-  var settings = { theme: "dark", accent: "orange", font: 14, zoom: 100, lines: true, grid: true, autosave: true, name: "", firebase: "", parent: null };
+  var settings = { theme: "dark", accent: "orange", font: 14, zoom: 100, lines: true, grid: true, autosave: true, glass: true, name: "", firebase: "", parent: null, toolbox: [] };
   async function loadSettings() {
     try {
       settings = { ...settings, ...await store.getSettings() };
@@ -5544,6 +6045,7 @@ _orange_begin()`);
     b.classList.toggle("light", settings.theme === "light");
     for (const a of Object.keys(ACCENTS)) b.classList.toggle("acc-" + a, settings.accent === a && a !== "orange");
     b.classList.toggle("nolines", !settings.lines);
+    b.classList.toggle("glass", settings.glass !== false);
     document.documentElement.style.setProperty("--code-size", settings.font + "px");
     document.documentElement.style.zoom = settings.zoom === 100 ? "" : settings.zoom + "%";
     if (engine) engine.showGrid = settings.grid;
@@ -5582,9 +6084,10 @@ _orange_begin()`);
     $("setLines").checked = settings.lines;
     $("setGrid").checked = settings.grid;
     $("setAutosave").checked = settings.autosave;
+    $("setGlass").checked = settings.glass !== false;
     $("setName").value = settings.name;
     $("setFirebase").value = settings.firebase;
-    $("aboutText").textContent = `Orange Studio ${VERSION}. Projects are saved in ${store.where}. Orange and Orange+ are free for everyone.`;
+    $("aboutText").textContent = `Orange Studio ${VERSION} (${RAW_VERSION}). Projects are saved in ${store.where}. Orange and Orange+ are free for everyone.`;
     if (!d.open) d.showModal();
   }
   $("setFont").oninput = (e) => {
@@ -5603,6 +6106,10 @@ _orange_begin()`);
   };
   $("setLines").onchange = (e) => {
     settings.lines = e.target.checked;
+    saveSettings();
+  };
+  $("setGlass").onchange = (e) => {
+    settings.glass = e.target.checked;
     saveSettings();
   };
   $("setGrid").onchange = (e) => {
@@ -5746,7 +6253,7 @@ _orange_begin()`);
       toast(err.message);
     }
   });
-  var P = null;
+  var P2 = null;
   var texts = /* @__PURE__ */ new Map();
   var dirty = /* @__PURE__ */ new Set();
   var tabs = [];
@@ -5761,7 +6268,7 @@ _orange_begin()`);
   var playScene = null;
   async function readText(path) {
     if (texts.has(path)) return texts.get(path);
-    const t = await store.readText(P.path, path);
+    const t = await store.readText(P2.path, path);
     texts.set(path, t);
     return t;
   }
@@ -5776,15 +6283,15 @@ _orange_begin()`);
     }
   }
   async function saveAll(quiet) {
-    if (!P) return;
+    if (!P2) return;
     try {
       for (const path of [...dirty]) {
-        if (path === "scene.json") await store.write(P.path, "scene.json", scene.toJSON());
-        else if (texts.has(path)) await store.write(P.path, path, texts.get(path));
+        if (path === "scene.json") await store.write(P2.path, "scene.json", scene.toJSON());
+        else if (texts.has(path)) await store.write(P2.path, path, texts.get(path));
         dirty.delete(path);
       }
-      P.meta.modified = Date.now();
-      await store.write(P.path, "orange-project.json", JSON.stringify(P.meta, null, 2));
+      P2.meta.modified = Date.now();
+      await store.write(P2.path, "orange-project.json", JSON.stringify(P2.meta, null, 2));
       $("saveState").className = "mono tiny";
       $("saveState").innerHTML = "";
       $("saveState").append(icon("check"), document.createTextNode(store.kind === "desktop" ? " Saved to your computer" : " Saved in this browser"));
@@ -5802,7 +6309,7 @@ _orange_begin()`);
   }
   async function openWork(path, { joinCode } = {}) {
     try {
-      P = await openProject(path);
+      P2 = await openProject(path);
     } catch (e) {
       toast("Could not open the project: " + e.message);
       return;
@@ -5813,20 +6320,20 @@ _orange_begin()`);
     active = null;
     selected = null;
     scene = new Scene();
-    scene.load(P.scene || null);
+    scene.load(P2.scene || null);
     scene.models.clear();
     $("home").hidden = true;
     $("work").hidden = false;
-    $("projName").textContent = P.meta.name;
-    $("stProject").textContent = P.meta.name;
+    $("projName").textContent = P2.meta.name;
+    $("stProject").textContent = P2.meta.name;
     $("stVersion").textContent = "Orange Studio " + VERSION;
-    document.title = P.meta.name + " \xB7 Orange Studio";
+    document.title = P2.meta.name + " \xB7 Orange Studio";
     setupEngine();
     await loadModels();
     await loadOwnClips();
     renderFiles();
     renderTree();
-    const main = P.files.includes(P.meta.main) ? P.meta.main : P.files.find((f) => kindOf(f) === "script");
+    const main = P2.files.includes(P2.meta.main) ? P2.meta.main : P2.files.find((f) => kindOf(f) === "script");
     if (main) await openTab(main);
     else showActive();
     setSection("script");
@@ -5837,17 +6344,62 @@ _orange_begin()`);
     if (runner) runner.stop(true);
     if (team.on) team.leave();
     saveAll(true).then(() => {
-      P = null;
+      P2 = null;
       document.title = "Orange Studio";
       showHome();
     });
   }
+  function scriptInfo(path) {
+    const x = P2 && P2.meta.scripts && P2.meta.scripts[path] || {};
+    return { type: x.type || "script", object: x.object || "", enabled: x.enabled !== false };
+  }
+  function setScriptInfo(path, info2) {
+    var _a;
+    (_a = P2.meta).scripts || (_a.scripts = {});
+    P2.meta.scripts[path] = { ...scriptInfo(path), ...info2 };
+    markDirty("orange-project.json");
+    renderFiles();
+    showPropBar();
+  }
+  function showPropBar() {
+    const bar = $("propBar");
+    if (!active || kindOf(active) !== "script") {
+      bar.hidden = true;
+      return;
+    }
+    const info2 = scriptInfo(active);
+    bar.hidden = false;
+    $("pbKind").value = info2.type;
+    const sel = $("pbObj");
+    sel.textContent = "";
+    for (const o of scene.objects()) {
+      const op = el("option", "", o.name);
+      op.value = o.name;
+      sel.append(op);
+    }
+    if (info2.object && !scene.byName(info2.object)) {
+      const op = el("option", "", info2.object + " (not in the scene)");
+      op.value = info2.object;
+      sel.append(op);
+    }
+    sel.value = info2.object;
+    $("pbObjBox").hidden = info2.type !== "object";
+    $("pbOn").checked = info2.enabled;
+    $("pbOn").parentElement.hidden = info2.type === "script";
+    $("pbNote").textContent = SCRIPT_KINDS[info2.type].note;
+  }
+  $("pbKind").onchange = (e) => {
+    const t = e.target.value;
+    setScriptInfo(active, { type: t, object: t === "object" ? scriptInfo(active).object || (selected && selected.type !== "camera" ? selected.name : (scene.objects()[1] || {}).name || "") : "" });
+  };
+  $("pbObj").onchange = (e) => setScriptInfo(active, { object: e.target.value });
+  $("pbOn").onchange = (e) => setScriptInfo(active, { enabled: e.target.checked });
   var GROUPS = [["script", "SCRIPTS", "code"], ["model", "MODELS", "cube"], ["animation", "ANIMATIONS", "film"], ["image", "2D", "image"], ["sound", "SOUNDS", "sound"], ["other", "OTHER", "folder"]];
   function renderFiles() {
     const box = $("fileGroups");
     box.textContent = "";
     for (const [kind, title, ic] of GROUPS) {
-      const files = P.files.filter((f) => kindOf(f) === kind);
+      const files = P2.files.filter((f) => kindOf(f) === kind);
       if (!files.length && kind === "other") continue;
       const g = el("div", "group");
       const h = el("div", "ghead");
@@ -5858,7 +6410,13 @@ _orange_begin()`);
         row.setAttribute("role", "button");
         row.tabIndex = 0;
         row.title = f;
-        row.append(icon(ic), el("span", "n", base(f)));
+        const sinfo = kind === "script" ? scriptInfo(f) : null;
+        row.append(icon(sinfo ? SCRIPT_KINDS[sinfo.type].icon : ic), el("span", "n", base(f)));
+        if (sinfo && sinfo.type !== "script") {
+          const badge = el("span", "badge b-" + sinfo.type, sinfo.type === "object" ? sinfo.object || "object" : SCRIPT_KINDS[sinfo.type].label.replace("Script", ""));
+          badge.title = SCRIPT_KINDS[sinfo.type].label;
+          row.append(badge);
+        }
         for (const [uid, m] of Object.entries(team.members)) if (uid !== team.uid && m.cursor && m.cursor.path === f) {
           const w = el("span", "who", (m.name || "?")[0].toUpperCase());
           w.style.background = colorOf(uid);
@@ -5885,14 +6443,14 @@ _orange_begin()`);
       box.append(g);
     }
     fillIcons(box);
-    $("stCounts").textContent = `${P.files.filter((f) => kindOf(f) === "script").length} scripts \xB7 ${P.files.filter((f) => kindOf(f) === "model").length} models \xB7 ${scene.objects().length - 1} objects`;
+    $("stCounts").textContent = `${P2.files.filter((f) => kindOf(f) === "script").length} scripts \xB7 ${P2.files.filter((f) => kindOf(f) === "model").length} models \xB7 ${scene.objects().length - 1} objects`;
   }
   async function fileMenu(f) {
     const what = await ask(`${base(f)}`, "Type a new name to rename it, or type delete to delete it", base(f), "Deleting can't be undone.");
     if (!what || what === base(f)) return;
     if (what.toLowerCase() === "delete") {
-      await store.remove(P.path, f);
-      P.files = P.files.filter((x) => x !== f);
+      await store.remove(P2.path, f);
+      P2.files = P2.files.filter((x) => x !== f);
       texts.delete(f);
       dirty.delete(f);
       if (team.on) team.removePath(f);
@@ -5910,13 +6468,13 @@ _orange_begin()`);
     const name = cleanName(what);
     const ext = (/\.[a-z0-9]+$/i.exec(f) || [""])[0];
     const to = f.slice(0, f.length - base(f).length) + (/\.[a-z0-9]+$/i.test(name) ? name : name + ext);
-    if (P.files.includes(to)) {
+    if (P2.files.includes(to)) {
       toast("There is already a file called " + base(to));
       return;
     }
     if (dirty.has(f)) await saveAll(true);
-    await store.rename(P.path, f, to);
-    P.files = P.files.map((x) => x === f ? to : x).sort();
+    await store.rename(P2.path, f, to);
+    P2.files = P2.files.map((x) => x === f ? to : x).sort();
     if (texts.has(f)) {
       texts.set(to, texts.get(f));
       texts.delete(f);
@@ -5925,7 +6483,7 @@ _orange_begin()`);
     if (active === f) active = to;
     if (team.on) {
       team.removePath(f);
-      team.publish(to, texts.has(to) ? texts.get(to) : await store.readBinary(P.path, to));
+      team.publish(to, texts.has(to) ? texts.get(to) : await store.readBinary(P2.path, to));
     }
     renderFiles();
     renderTabs();
@@ -5952,10 +6510,10 @@ _orange_begin()`);
         renderAnimate();
       }
     } else if (k === "sound") {
-      const url = URL.createObjectURL(new Blob([await store.readBinary(P.path, f)]));
+      const url = URL.createObjectURL(new Blob([await store.readBinary(P2.path, f)]));
       new Audio(url).play().catch(() => toast("Could not play " + base(f)));
     } else if (k === "image") {
-      const url = URL.createObjectURL(new Blob([await store.readBinary(P.path, f)], { type: /\.svg$/i.test(f) ? "image/svg+xml" : "image/" + f.split(".").pop() }));
+      const url = URL.createObjectURL(new Blob([await store.readBinary(P2.path, f)], { type: /\.svg$/i.test(f) ? "image/svg+xml" : "image/" + f.split(".").pop() }));
       info(base(f), `<p>Use it in Orange+ with <code>pygame.image.load("${base(f)}")</code>.</p><img alt="${base(f)}" src="${url}" style="max-width:100%;border-radius:8px">`);
     } else toast(base(f));
   }
@@ -6000,6 +6558,7 @@ _orange_begin()`);
   function showActive() {
     renderTabs();
     renderFiles();
+    showPropBar();
     const has = !!active;
     $("noScript").hidden = has;
     $("area").hidden = !has;
@@ -6029,23 +6588,85 @@ _orange_begin()`);
     $("probCount").className = list.length ? "badc" : "okc";
     editor.showError(list.length ? list[0].line : 0);
   }
-  async function newScript(lang) {
-    const ext = lang === "plus" ? ".orangeplus" : ".orange";
-    const name = await ask(lang === "plus" ? "New Orange+ script" : "New Orange script", "Name", "", `It will be saved as scripts/<name>${ext}`);
-    if (!name) return;
-    let file = "scripts/" + cleanName(name).replace(/\.(orange|orangeplus)$/i, "") + ext;
-    if (P.files.includes(file)) {
-      toast("There is already a script called " + base(file));
+  var ns = { kind: "script", lang: "orange" };
+  function newScript(kind = "script", lang) {
+    if (!P2) return;
+    ns = { kind, lang: lang || (active ? langOf(active) : P2.meta.language) || "orange" };
+    const box = $("nsKinds");
+    box.textContent = "";
+    for (const [k, v] of Object.entries(SCRIPT_KINDS)) {
+      const b = el("button", "kind");
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.dataset.k = k;
+      b.append(icon(v.icon));
+      const t = el("span");
+      t.append(el("b", "", v.label), el("small", "", v.note));
+      b.append(t);
+      b.onclick = () => {
+        ns.kind = k;
+        drawNew();
+      };
+      box.append(b);
+    }
+    for (const b of $("nsLang").children) b.onclick = () => {
+      ns.lang = b.dataset.v;
+      drawNew();
+    };
+    const sel = $("nsObj");
+    sel.textContent = "";
+    for (const o of scene.objects()) {
+      const op = el("option", "", o.name);
+      op.value = o.name;
+      sel.append(op);
+    }
+    if (selected) sel.value = selected.name;
+    else if (scene.objects()[1]) sel.value = scene.objects()[1].name;
+    $("nsName").value = "";
+    drawNew();
+    fillIcons($("newDlg"));
+    $("newDlg").showModal();
+    $("nsName").focus();
+  }
+  function drawNew() {
+    for (const b of $("nsKinds").children) b.setAttribute("aria-checked", String(b.dataset.k === ns.kind));
+    for (const b of $("nsLang").children) b.setAttribute("aria-checked", String(b.dataset.v === ns.lang));
+    $("nsObjBox").hidden = ns.kind !== "object";
+    $("nsName").placeholder = { script: "level1", data: "settings", service: "music", object: ($("nsObj").value || "ship").toLowerCase() + "-mover" }[ns.kind];
+    $("nsNote").textContent = `It will be saved as scripts/${$("nsName").value.trim() || $("nsName").placeholder}${ns.lang === "plus" ? ".orangeplus" : ".orange"}`;
+    $("nsGo").textContent = `Create ${SCRIPT_KINDS[ns.kind].label}`;
+  }
+  $("nsName").addEventListener("input", drawNew);
+  $("nsObj").addEventListener("change", drawNew);
+  $("newScriptForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = cleanName($("nsName").value.trim() || $("nsName").placeholder).replace(/\.(orange|orangeplus)$/i, "");
+    if (ns.kind === "object" && !$("nsObj").value) {
+      toast("Add an object to the scene first");
       return;
     }
-    await store.write(P.path, file, "");
-    texts.set(file, "");
-    P.files.push(file);
-    P.files.sort();
-    if (team.on) team.publish(file, "");
+    const ok = await createScript(name, ns.kind, ns.lang, ns.kind === "object" ? $("nsObj").value : "", starter(ns.kind, ns.lang, $("nsObj").value));
+    if (ok) $("newDlg").close();
+  });
+  async function createScript(name, kind, lang, object, code) {
+    var _a;
+    const ext = lang === "plus" ? ".orangeplus" : ".orange";
+    let file = "scripts/" + name + ext, n = 2;
+    while (P2.files.includes(file)) file = `scripts/${name}-${n++}${ext}`;
+    await store.write(P2.path, file, code);
+    texts.set(file, code);
+    P2.files.push(file);
+    P2.files.sort();
+    if (kind !== "script" || object) {
+      (_a = P2.meta).scripts || (_a.scripts = {});
+      P2.meta.scripts[file] = { type: kind, object, enabled: true };
+      markDirty("orange-project.json");
+    }
+    if (team.on) team.publish(file, code);
     await openTab(file);
     setSection("script");
     editor.ta.focus();
+    return true;
   }
   function print(text, cls) {
     const box = $("out"), d = el("div", cls || "", String(text));
@@ -6106,11 +6727,11 @@ _orange_begin()`);
     const loop = (now) => {
       const dt = Math.min(0.1, (now - last) / 1e3);
       last = now;
-      if (P && engine) try {
+      if (P2 && engine) try {
         const c = $("view3d");
         if (c.parentElement !== document.body) {
           if (playScene) {
-            playScene.update(dt);
+            playScene.update(dt, { physics: true });
             engine.render(playScene.drawables({ forGame: true }), { camera: playScene.cameraView() });
           } else {
             if (anim.playing) {
@@ -6137,12 +6758,12 @@ _orange_begin()`);
     viewportControls();
   }
   async function loadModels() {
-    for (const f of P.files.filter((x) => kindOf(x) === "model" && /\.(glb|gltf|obj)$/i.test(x))) await loadModel(f);
+    for (const f of P2.files.filter((x) => kindOf(x) === "model" && /\.(glb|gltf|obj)$/i.test(x))) await loadModel(f);
   }
   async function loadModel(f) {
     try {
-      const bytes = await store.readBinary(P.path, f), dir = f.slice(0, f.length - base(f).length);
-      const m = /\.obj$/i.test(f) ? loadOBJ(new TextDecoder().decode(bytes)) : await loadGLTF(bytes, (name) => store.readBinary(P.path, dir + name));
+      const bytes = await store.readBinary(P2.path, f), dir = f.slice(0, f.length - base(f).length);
+      const m = /\.obj$/i.test(f) ? loadOBJ(new TextDecoder().decode(bytes)) : await loadGLTF(bytes, (name) => store.readBinary(P2.path, dir + name));
       scene.models.set(base(f), m);
       return m;
     } catch (e) {
@@ -6152,7 +6773,7 @@ _orange_begin()`);
   }
   async function loadOwnClips() {
     scene.ownClips = [];
-    for (const f of P.files.filter((x) => /\.anim$/i.test(x))) {
+    for (const f of P2.files.filter((x) => /\.anim$/i.test(x))) {
       try {
         const c = JSON.parse(await readText(f));
         c.file = f;
@@ -6180,13 +6801,23 @@ _orange_begin()`);
       box.append(row);
     }
     fillIcons(box);
-    if (P) $("stCounts").textContent = `${P.files.filter((f) => kindOf(f) === "script").length} scripts \xB7 ${P.files.filter((f) => kindOf(f) === "model").length} models \xB7 ${scene.objects().length - 1} objects`;
+    if (P2) $("stCounts").textContent = `${P2.files.filter((f) => kindOf(f) === "script").length} scripts \xB7 ${P2.files.filter((f) => kindOf(f) === "model").length} models \xB7 ${scene.objects().length - 1} objects`;
   }
   function select(o) {
     selected = o;
     renderTree();
     renderInspector();
     if (section === "animate") renderAnimate();
+  }
+  function duplicateSelected() {
+    if (!selected || selected.type === "camera") return;
+    const copy = JSON.parse(JSON.stringify(selected));
+    delete copy.id;
+    delete copy.name;
+    const o = scene.add(selected.type, { ...copy, position: [selected.position[0] + 1.5, selected.position[1], selected.position[2]] });
+    o.name = scene.uniqueName(selected.name.replace(/ \d+$/, ""));
+    select(o);
+    sceneChanged();
   }
   function deleteSelected() {
     if (!selected || selected.type === "camera") return;
@@ -6353,6 +6984,84 @@ _orange_begin()`);
       if (!clips.length) chips.append(el("span", "tiny muted", "None yet. Make one in Animate."));
       box.append(isec("ANIMATIONS", chips));
     } else box.append(isec("CAMERA", el("p", "tiny muted", "When you press Play, the game is seen through this camera. Move and turn it to frame your scene.")));
+    if (o.type !== "camera") {
+      o.settings = { ...defaultSettings(), ...o.settings || {} };
+      const sets = [];
+      for (const [k, d] of Object.entries(SETTINGS)) {
+        const l = el("label", "check");
+        const c = el("input");
+        c.type = "checkbox";
+        c.checked = !!o.settings[k];
+        c.onchange = () => {
+          o.settings[k] = c.checked;
+          if (k === "gravity" && c.checked) o.settings.anchored = false;
+          sceneChanged();
+        };
+        const t = el("span");
+        t.append(el("b", "", d.label), el("small", "muted", " \xB7 " + d.note));
+        l.append(c, t);
+        sets.push(l);
+      }
+      box.append(isec("SETTINGS", ...sets));
+      o.props || (o.props = {});
+      const rows = [];
+      for (const [k, val] of Object.entries(o.props)) {
+        const r = el("div", "proprow");
+        const name = el("code", "", k);
+        const inp = el("input");
+        inp.value = String(val);
+        inp.setAttribute("aria-label", "Value of " + k);
+        inp.onchange = () => {
+          const t = inp.value.trim();
+          o.props[k] = t === "true" ? true : t === "false" ? false : t !== "" && !Number.isNaN(Number(t)) ? Number(t) : t;
+          sceneChanged();
+        };
+        const del = el("button", "x");
+        del.type = "button";
+        del.setAttribute("aria-label", "Remove " + k);
+        del.append(icon("x"));
+        del.onclick = () => {
+          delete o.props[k];
+          sceneChanged();
+        };
+        r.append(name, inp, del);
+        rows.push(r);
+      }
+      const add = el("button", "btn small");
+      add.type = "button";
+      add.append(icon("plus"), document.createTextNode("Add property"));
+      add.onclick = async () => {
+        const n = await ask("New property", "Name (like speed, health or team)", "", "Your scripts can read and change it, like ship.speed");
+        if (!n) return;
+        const key = n.replace(/[^A-Za-z0-9_]/g, "_").replace(/^[0-9]/, "_$&");
+        if (["x", "y", "z", "turn", "tilt", "roll", "size", "color", "visible", "name", "play", "stop", "distance", "touching", "remove", ...Object.keys(SETTINGS)].includes(key)) {
+          toast(`${key} is already a word objects use`);
+          return;
+        }
+        o.props[key] = 0;
+        sceneChanged();
+      };
+      box.append(isec("PROPERTIES", ...rows.length ? rows : [el("p", "tiny muted", "Give it your own values, like speed = 5 or team = red.")], add));
+      const mine = P2.files.filter((f) => kindOf(f) === "script" && scriptInfo(f).type === "object" && scriptInfo(f).object === o.name);
+      const list = mine.map((f) => {
+        const b = el("button", "chip");
+        b.type = "button";
+        b.textContent = base(f);
+        b.onclick = () => openFile(f);
+        return b;
+      });
+      const addS = el("button", "btn small");
+      addS.type = "button";
+      addS.append(icon("plus"), document.createTextNode("Add ObjectScript"));
+      addS.onclick = () => {
+        newScript("object");
+        $("nsObj").value = o.name;
+        drawNew();
+      };
+      const chipsBox = el("div", "chips");
+      chipsBox.append(...list);
+      box.append(isec("SCRIPTS", ...list.length ? [chipsBox] : [el("p", "tiny muted", "An ObjectScript makes this object do things. Inside it, me is this object.")], addS));
+    }
     const v = o.name.replace(/[^A-Za-z0-9_]/g, "").replace(/^[0-9]+/, "").toLowerCase() || "thing";
     box.append(isec("USE IT IN YOUR CODE", el("pre", "snip", `${v} = find("${o.name}")
 ${v}.x = ${v}.x + 1
@@ -6482,9 +7191,9 @@ ${v}.play("${scene.clipsFor(o)[0].name}")` : ""}`)));
     const { file, ...data } = c;
     const text = JSON.stringify(data, null, 1);
     texts.set(path, text);
-    if (!P.files.includes(path)) {
-      P.files.push(path);
-      P.files.sort();
+    if (!P2.files.includes(path)) {
+      P2.files.push(path);
+      P2.files.sort();
       renderFiles();
     }
     markDirty(path);
@@ -6725,12 +7434,12 @@ ${v}.stop()`)));
   function setRunning(on) {
     $("playLabel").textContent = on ? "Playing\u2026" : "Play";
     $("stop").disabled = !on;
-    $("gameState").textContent = on ? "running" : "not running";
+    $("gameState").textContent = on ? "playing" : "not playing";
   }
   async function play() {
-    if (!P) return;
-    let f = active && kindOf(active) === "script" ? active : P.meta.main;
-    if (!P.files.includes(f)) f = P.files.find((x) => kindOf(x) === "script");
+    if (!P2) return;
+    let f = active && kindOf(active) === "script" ? active : P2.meta.main;
+    if (!P2.files.includes(f)) f = P2.files.find((x) => kindOf(x) === "script");
     if (!f) {
       toast("Make a script first");
       return;
@@ -6740,18 +7449,25 @@ ${v}.stop()`)));
     $("out").textContent = "";
     showBtab("out");
     editor.showError(0);
-    const code = await readText(f);
+    const scripts = [{ name: base(f), code: await readText(f), lang: langOf(f), kind: scriptInfo(f).type === "script" ? "script" : scriptInfo(f).type, object: scriptInfo(f).object }];
+    for (const x of P2.files) {
+      if (x === f || kindOf(x) !== "script") continue;
+      const info2 = scriptInfo(x);
+      if (info2.type === "script" || !info2.enabled) continue;
+      scripts.push({ name: base(x), code: await readText(x), lang: langOf(x), kind: info2.type, object: info2.object });
+    }
+    if (scripts[0].kind !== "script" && scripts[0].kind !== "object") scripts[0].kind = "script";
     const files = [];
-    if (langOf(f) === "plus") for (const x of P.files) {
+    if (langOf(f) === "plus") for (const x of P2.files) {
       if (kindOf(x) === "script" && langOf(x) === "plus") files.push({ path: x, text: await readText(x) });
       else if (["image", "sound", "other"].includes(kindOf(x))) {
         try {
-          files.push({ path: x, bytes: await store.readBinary(P.path, x) });
+          files.push({ path: x, bytes: await store.readBinary(P2.path, x) });
         } catch (e) {
         }
       }
     }
-    runner.run({ code, lang: langOf(f), name: base(f), files, scene: scene.objects().length > 1 ? scene.clone() : null });
+    runner.run({ scripts, files, scene: scene.objects().length > 1 ? scene.clone() : null });
   }
   $("play").onclick = play;
   $("stop").onclick = () => runner.stop();
@@ -6810,13 +7526,13 @@ ${v}.stop()`)));
       const k = kindOf(f.name), folder = k === "other" && /\.(bin|mtl|png|jpe?g)$/i.test(f.name) ? "models" : FOLDERS[k] || "other";
       const path = `${folder}/${cleanName(f.name)}`;
       const bytes = new Uint8Array(await f.arrayBuffer());
-      await store.write(P.path, path, isText(path) ? new TextDecoder().decode(bytes) : bytes);
-      if (!P.files.includes(path)) P.files.push(path);
+      await store.write(P2.path, path, isText(path) ? new TextDecoder().decode(bytes) : bytes);
+      if (!P2.files.includes(path)) P2.files.push(path);
       texts.delete(path);
       if (team.on) team.publish(path, isText(path) ? new TextDecoder().decode(bytes) : bytes);
       added.push(path);
     }
-    P.files.sort();
+    P2.files.sort();
     for (const path of added.filter((p) => kindOf(p) === "model" && /\.(glb|gltf|obj)$/i.test(p))) {
       const m = await loadModel(path);
       if (m && $("impAdd").checked) addModelObject(base(path));
@@ -6831,10 +7547,10 @@ ${v}.stop()`)));
   $("importBtn").onclick = openImport;
   $("importModelBtn").onclick = openImport;
   document.addEventListener("dragover", (e) => {
-    if (P && e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault();
+    if (P2 && e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault();
   });
   document.addEventListener("drop", (e) => {
-    if (!P || $("importDlg").open || !e.dataTransfer || !e.dataTransfer.files.length) return;
+    if (!P2 || $("importDlg").open || !e.dataTransfer || !e.dataTransfer.files.length) return;
     e.preventDefault();
     openImport();
     addImport([...e.dataTransfer.files]);
@@ -6889,15 +7605,15 @@ ${v}.stop()`)));
   async function exportZip() {
     await saveAll(true);
     const entries = [];
-    for (const f of ["orange-project.json", "scene.json", ...P.files]) {
+    for (const f of ["orange-project.json", "scene.json", ...P2.files]) {
       try {
-        entries.push({ name: `${P.meta.name}/${f}`, bytes: await store.readBinary(P.path, f) });
+        entries.push({ name: `${P2.meta.name}/${f}`, bytes: await store.readBinary(P2.path, f) });
       } catch (e) {
       }
     }
     const a = el("a");
     a.href = URL.createObjectURL(makeZip(entries));
-    a.download = `${P.meta.name.replace(/[^\w.-]+/g, "-")}.zip`;
+    a.download = `${P2.meta.name.replace(/[^\w.-]+/g, "-")}.zip`;
     document.body.append(a);
     a.click();
     a.remove();
@@ -6926,7 +7642,7 @@ ${v}.stop()`)));
       if (!m.mine && !$("teamDlg").open) toast(`${m.name}: ${m.text}`);
     },
     onFile: async (path, data) => {
-      if (!P) return;
+      if (!P2) return;
       if (path === "scene.json") {
         scene.load(data);
         if (selected) selected = scene.byId(selected.id);
@@ -6934,10 +7650,10 @@ ${v}.stop()`)));
         renderInspector();
         return;
       }
-      await store.write(P.path, path, data);
-      if (!P.files.includes(path)) {
-        P.files.push(path);
-        P.files.sort();
+      await store.write(P2.path, path, data);
+      if (!P2.files.includes(path)) {
+        P2.files.push(path);
+        P2.files.sort();
       }
       if (typeof data === "string") {
         texts.set(path, data);
@@ -6952,10 +7668,10 @@ ${v}.stop()`)));
       renderFiles();
     },
     onRemove: async (path) => {
-      if (!P) return;
-      await store.remove(P.path, path).catch(() => {
+      if (!P2) return;
+      await store.remove(P2.path, path).catch(() => {
       });
-      P.files = P.files.filter((x) => x !== path);
+      P2.files = P2.files.filter((x) => x !== path);
       texts.delete(path);
       tabs = tabs.filter((t) => t !== path);
       if (active === path) active = tabs[0] || null;
@@ -7002,7 +7718,7 @@ ${v}.stop()`)));
   }
   async function teamFiles() {
     const out = [{ path: "scene.json", data: scene.toJSON() }];
-    for (const f of P.files) out.push({ path: f, data: isText(f) ? await readText(f) : await store.readBinary(P.path, f) });
+    for (const f of P2.files) out.push({ path: f, data: isText(f) ? await readText(f) : await store.readBinary(P2.path, f) });
     return out;
   }
   async function ensureName() {
@@ -7018,8 +7734,8 @@ ${v}.stop()`)));
     try {
       await saveAll(true);
       $("teamStatus").textContent = "Turning on Team\u2026";
-      const code = await team.create({ name: P.meta.name, language: P.meta.language }, await teamFiles());
-      P.meta.team = code;
+      const code = await team.create({ name: P2.meta.name, language: P2.meta.language }, await teamFiles());
+      P2.meta.team = code;
       await saveAll(true);
       updateTeamUI();
     } catch (e) {
@@ -7030,7 +7746,7 @@ ${v}.stop()`)));
   async function joinTeam(code) {
     try {
       await team.attach(code);
-      P.meta.team = code;
+      P2.meta.team = code;
       await saveAll(true);
       updateTeamUI();
       toast("You joined the team! Files are arriving\u2026");
@@ -7048,8 +7764,8 @@ ${v}.stop()`)));
   };
   $("teamLeave").onclick = async () => {
     await team.leave();
-    if (P) {
-      delete P.meta.team;
+    if (P2) {
+      delete P2.meta.team;
       await saveAll(true);
     }
     updateTeamUI();
@@ -7057,10 +7773,10 @@ ${v}.stop()`)));
   $("teamBtn").onclick = async () => {
     updateTeamUI();
     $("teamDlg").showModal();
-    if (!team.on && P && P.meta.team && settings.firebase) {
+    if (!team.on && P2 && P2.meta.team && settings.firebase) {
       try {
         await team.connect();
-        await joinTeam(P.meta.team);
+        await joinTeam(P2.meta.team);
       } catch (e) {
       }
     }
@@ -7125,19 +7841,235 @@ ${v}.stop()`)));
     e.stopPropagation();
     toggleMenu($("newScriptBtn"), $("newScriptMenu"));
   });
+  $("addBtn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const box = $("addModels");
+    box.textContent = "";
+    for (const f of P2.files.filter((x) => kindOf(x) === "model" && scene.models.has(base(x)))) {
+      const b = el("button");
+      b.type = "button";
+      b.setAttribute("role", "menuitem");
+      b.append(icon("cube"), document.createTextNode(base(f)));
+      b.onclick = () => {
+        closeMenus();
+        setSection(section === "script" ? "model" : section);
+        addModelObject(base(f));
+      };
+      box.append(b);
+    }
+    toggleMenu($("addBtn"), $("addMenu"));
+  });
+  var tbTab = "team";
+  function openToolbox(on = $("toolbox").hidden) {
+    $("toolbox").hidden = !on;
+    $("toolboxBtn").setAttribute("aria-pressed", String(on));
+    if (on) {
+      renderToolbox();
+      $("tbSearch").focus();
+    }
+  }
+  function renderToolbox() {
+    const q2 = $("tbSearch").value.trim().toLowerCase();
+    const items = (tbTab === "team" ? TOOLBOX : settings.toolbox || []).filter((x) => !q2 || (x.name + " " + x.note).toLowerCase().includes(q2));
+    const box = $("tbList");
+    box.textContent = "";
+    for (const t of $("tbTabs").children) {
+      const on = t.dataset.v === tbTab;
+      t.setAttribute("aria-selected", String(on));
+      t.setAttribute("aria-pressed", String(on));
+    }
+    for (const [title, kind] of [["BUILDS", "build"], ["SCRIPTS", "script"]]) {
+      const list = items.filter((x) => x.kind === kind);
+      if (!list.length) continue;
+      box.append(el("p", "label", title));
+      for (const it of list) {
+        const row = el("div", "tbitem");
+        const ic = el("span", "tbic");
+        ic.append(icon(kind === "build" ? "cube" : SCRIPT_KINDS[it.type || "script"].icon));
+        const t = el("span", "grow");
+        t.append(el("b", "", it.name), el("small", "", it.note || ""), el("small", "by", `by ${it.by || "you"}${it.lang === "plus" ? " \xB7 Orange+" : ""}`));
+        const add = el("button", "btn small");
+        add.type = "button";
+        add.textContent = "Add";
+        add.setAttribute("aria-label", "Add " + it.name);
+        add.onclick = () => useToolboxItem(it);
+        row.append(ic, t, add);
+        if (tbTab === "mine") {
+          const del = el("button", "x");
+          del.type = "button";
+          del.setAttribute("aria-label", "Remove " + it.name + " from My items");
+          del.append(icon("x"));
+          del.onclick = () => {
+            settings.toolbox = settings.toolbox.filter((x) => x !== it);
+            saveSettings();
+            renderToolbox();
+          };
+          row.append(del);
+        }
+        box.append(row);
+      }
+    }
+    if (!box.childElementCount) box.append(el("p", "tiny muted", tbTab === "mine" ? "Nothing here yet. Select an object or open a script, then use the buttons below to keep it for any project." : "Nothing matches that search."));
+    fillIcons(box);
+    $("tbSave").hidden = tbTab !== "mine";
+    $("tbNote").textContent = tbTab === "team" ? "Made by the Orange team. Everything you add is yours to change." : "My items work in every project on this computer.";
+  }
+  for (const t of $("tbTabs").children) t.onclick = () => {
+    tbTab = t.dataset.v;
+    renderToolbox();
+  };
+  $("tbSearch").addEventListener("input", renderToolbox);
+  $("tbClose").onclick = () => openToolbox(false);
+  $("toolboxBtn").onclick = () => openToolbox();
+  async function useToolboxItem(it) {
+    if (!P2) return;
+    if (it.kind === "build") {
+      if (section === "script") setSection("model");
+      const x0 = freeX();
+      let last = null;
+      for (const part of it.parts) {
+        last = scene.add(part.type, { position: [part.position[0] + x0, part.position[1], part.position[2]], rotation: part.rotation.slice(), scale: part.scale.slice(), color: part.color });
+        last.name = scene.uniqueName(part.name);
+      }
+      select(last);
+      sceneChanged();
+      toast(`Added ${it.name}`);
+      return;
+    }
+    let object = "";
+    if (it.type === "object") {
+      object = selected && selected.type !== "camera" ? selected.name : "";
+      if (!object) {
+        toast("Select the object it should belong to first (in Model), then add it again.");
+        setSection("model");
+        return;
+      }
+    }
+    await createScript(cleanName(it.name.toLowerCase().replace(/\s*\(orange\+\)/, "").replace(/[^a-z0-9]+/g, "-")).replace(/^-|-$/g, "") || "script", it.type || "script", it.lang || "orange", object, it.code);
+    toast(`Added ${it.name}${object ? " to " + object : ""}`);
+  }
+  $("tbSaveObj").onclick = () => {
+    if (!selected || selected.type === "camera" || selected.type === "model") {
+      toast(selected && selected.type === "model" ? "Models live in their project. Save shapes here." : "Select a shape in Model first");
+      return;
+    }
+    const o = selected;
+    (settings.toolbox || (settings.toolbox = [])).push({ id: "mine-" + Date.now(), kind: "build", name: o.name, by: settings.name || "you", note: `A ${o.type}`, parts: [{ type: o.type, name: o.name, position: [0, o.position[1], 0], rotation: o.rotation.slice(), scale: o.scale.slice(), color: o.color }] });
+    saveSettings();
+    renderToolbox();
+    toast(`Saved ${o.name} to My items`);
+  };
+  $("tbSaveScript").onclick = () => {
+    if (!active) {
+      toast("Open a script first");
+      return;
+    }
+    const info2 = scriptInfo(active);
+    (settings.toolbox || (settings.toolbox = [])).push({ id: "mine-" + Date.now(), kind: "script", type: info2.type, lang: langOf(active), name: base(active).replace(/\.(orange|orangeplus)$/, ""), by: settings.name || "you", note: SCRIPT_KINDS[info2.type].label, code: texts.get(active) || "" });
+    saveSettings();
+    renderToolbox();
+    toast(`Saved ${base(active)} to My items`);
+  };
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".menu")) closeMenus();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeMenus();
   });
+  function editCmd(cmd) {
+    const t = document.activeElement && (document.activeElement.tagName === "TEXTAREA" || document.activeElement.tagName === "INPUT") ? document.activeElement : section === "script" && active ? editor.ta : null;
+    if (!t) return;
+    t.focus();
+    if (cmd === "paste") {
+      navigator.clipboard.readText().then((x) => {
+        if (t === editor.ta) editor.insert(x);
+        else document.execCommand("insertText", false, x);
+      }).catch(() => toast("Use Ctrl V (\u2318 V) to paste"));
+      return;
+    }
+    if (cmd === "selectAll") {
+      t.select();
+      return;
+    }
+    document.execCommand(cmd);
+  }
   var ACTIONS = {
-    newOrange: () => newScript("orange"),
-    newPlus: () => newScript("plus"),
+    newScript: () => newScript("script"),
+    "new:script": () => newScript("script"),
+    "new:data": () => newScript("data"),
+    "new:service": () => newScript("service"),
+    "new:object": () => newScript("object"),
+    newOrange: () => newScript("script", "orange"),
+    newPlus: () => newScript("script", "plus"),
+    newProject: () => closeWork(),
+    openFolder: () => {
+      if (P2) closeWork();
+      setTimeout(() => $("openFolder").click(), 300);
+    },
+    undo: () => editCmd("undo"),
+    redo: () => editCmd("redo"),
+    cut: () => editCmd("cut"),
+    copy: () => editCmd("copy"),
+    paste: () => editCmd("paste"),
+    selectAll: () => editCmd("selectAll"),
+    comment: () => {
+      if (active) {
+        editor.ta.focus();
+        editor.toggleComment();
+      }
+    },
+    duplicate: duplicateSelected,
+    deleteObj: deleteSelected,
+    toolbox: () => openToolbox(true),
+    theme: () => {
+      settings.theme = settings.theme === "light" ? "dark" : "light";
+      saveSettings();
+    },
+    themeDark: () => {
+      settings.theme = "dark";
+      saveSettings();
+    },
+    themeLight: () => {
+      settings.theme = "light";
+      saveSettings();
+    },
+    glass: () => {
+      settings.glass = settings.glass === false;
+      saveSettings();
+    },
+    play: () => play(),
+    stop: () => runner.stop(),
+    full: () => $("fullBtn").click(),
+    newAnim: () => {
+      setSection("animate");
+      newClip();
+    },
+    "add:cube": () => {
+      if (section === "script") setSection("model");
+      addShape("cube");
+    },
+    "add:sphere": () => {
+      if (section === "script") setSection("model");
+      addShape("sphere");
+    },
+    "add:plane": () => {
+      if (section === "script") setSection("model");
+      addShape("plane");
+    },
+    "add:cylinder": () => {
+      if (section === "script") setSection("model");
+      addShape("cylinder");
+    },
+    "add:cone": () => {
+      if (section === "script") setSection("model");
+      addShape("cone");
+    },
+    scriptTypes: () => info("Kinds of scripts", "<p>Every script has a kind. Choose it when you make the script, or change it in the bar above the code.</p><table><tr><td>Script</td><td>Runs when you press Play: the one you have open.</td></tr><tr><td>DataScript</td><td>Holds values (numbers, text, lists) that every other script can use. It runs first.</td></tr><tr><td>ServiceScript</td><td>Runs the whole time, alongside your other scripts: timers, music, cameras.</td></tr><tr><td>ObjectScript</td><td>Belongs to one object. Inside it, <code>me</code> is that object.</td></tr></table><pre>// DataScript\nlives = 3\n\n// ObjectScript for Ship\nforever\n  me.turn = me.turn + lives\nend</pre>"),
+    about: () => info("About Orange Studio", `<p><b>Orange Studio ${VERSION}</b></p><p>The app for making creations with Orange and Orange+: scripts, 3D models, animations and web pages. This is an alpha: the first test version of 1.0, so some things may still change.</p><p class="tiny">${RAW_VERSION}</p>`),
     import: openImport,
     save: () => saveAll(),
     export: exportZip,
-    reveal: () => store.kind === "desktop" ? store.reveal(P.path) : toast("In a web browser, projects are kept inside the browser. Use Export as ZIP to get the files."),
+    reveal: () => store.kind === "desktop" ? store.reveal(P2.path) : toast("In a web browser, projects are kept inside the browser. Use Export as ZIP to get the files."),
     close: closeWork,
     script: () => setSection("script"),
     model: () => setSection("model"),
@@ -7148,7 +8080,7 @@ ${v}.stop()`)));
     },
     settings: openSettings,
     lessons: () => window.open(LEARN_URL, "_blank", "noopener"),
-    code3d: () => info("Using 3D from code", '<p>Every object in your scene can be moved by your scripts, in Orange and Orange+.</p><pre>ship = find("Ship")      // an object from the scene, by its name\nship.x = ship.x + 1      // x, y and z move it\nship.turn = 90           // turn, tilt and roll (degrees)\nship.size = 2            // how big\nship.color = "blue"\nship.play("fly")         // an animation\nship.stop()\nrock = Model("rock.obj") // a new copy of a model file\nclaim ship.touching(rock)\n  Write("Crash!")\nend</pre><p>The game is seen through the <b>Camera</b> object. Move it in Model to frame your scene, or move it from code with <code>find("Camera")</code>.</p>'),
+    code3d: () => info("Using 3D from code", '<p>Every object in your scene can be moved by your scripts, in Orange and Orange+. Your creation is seen through the Camera object.</p><pre>ship = find("Ship")      // an object from the scene, by its name\nship.x = ship.x + 1      // x, y and z move it\nship.turn = 90           // turn, tilt and roll (degrees)\nship.size = 2            // how big\nship.color = "blue"\nship.gravity = true      // its settings\nship.speed = 5           // its own properties\nship.play("fly")         // an animation\nship.stop()\nrock = Model("rock.obj") // a new copy of a model file\nclaim ship.touching(rock)\n  Write("Crash!")\nend</pre><p>Your creation is seen through the <b>Camera</b> object. Move it in Model to frame your scene, or move it from code with <code>find("Camera")</code>.</p>'),
     keys: () => info("Keyboard shortcuts", "<table><tr><td>Ctrl/\u2318 S</td><td>Save</td></tr><tr><td>Ctrl/\u2318 Enter</td><td>Play</td></tr><tr><td>Esc</td><td>Stop the game</td></tr><tr><td>Ctrl/\u2318 1, 2, 3</td><td>Script, Model, Animate</td></tr><tr><td>Ctrl/\u2318 /</td><td>Turn lines into comments</td></tr><tr><td>Tab, Shift Tab</td><td>Indent, unindent</td></tr><tr><td>Q W E R</td><td>Select, Move, Rotate, Scale (Model)</td></tr><tr><td>Delete</td><td>Remove the selected object</td></tr><tr><td>Double-click</td><td>Look at the selected object</td></tr></table>")
   };
   for (const b of document.querySelectorAll("[data-act]")) b.addEventListener("click", () => {
@@ -7165,6 +8097,21 @@ ${v}.stop()`)));
     if (mod && e.key.toLowerCase() === "s") {
       e.preventDefault();
       saveAll();
+    } else if (mod && e.key.toLowerCase() === "n" && !e.shiftKey) {
+      e.preventDefault();
+      newScript("script");
+    } else if (mod && e.key.toLowerCase() === "i") {
+      e.preventDefault();
+      openImport();
+    } else if (mod && e.key.toLowerCase() === "t") {
+      e.preventDefault();
+      openToolbox();
+    } else if (mod && e.key === ",") {
+      e.preventDefault();
+      openSettings();
+    } else if (mod && e.key.toLowerCase() === "d" && section !== "script") {
+      e.preventDefault();
+      duplicateSelected();
     } else if (mod && e.key === "Enter") {
       e.preventDefault();
       play();
@@ -7238,9 +8185,9 @@ ${v}.stop()`)));
     }),
     setRunning,
     soundFile: async (name) => {
-      const f = P && P.files.find((x) => base(x) === name || x === name);
+      const f = P2 && P2.files.find((x) => base(x) === name || x === name);
       if (!f) return null;
-      return URL.createObjectURL(new Blob([await store.readBinary(P.path, f)]));
+      return URL.createObjectURL(new Blob([await store.readBinary(P2.path, f)]));
     },
     show3d: (s2) => {
       playScene = s2;
@@ -7255,14 +8202,22 @@ ${v}.stop()`)));
       }
     }
   });
-  window.__studio = { renderInspector, renderAnimate, scene: () => scene, project: () => P, engine: () => engine, store, select, addShape, setSection, openWork, saveAll, anim, play, team, settings: () => settings, texts };
+  window.__studio = { renderInspector, renderAnimate, scene: () => scene, project: () => P2, engine: () => engine, store, select, addShape, setSection, openWork, saveAll, anim, play, team, settings: () => settings, texts };
   fillIcons();
   setPickLang("orange");
   loadSettings().then(async () => {
     await showHome();
+    if (window.orangeFiles && window.orangeFiles.onMenu) window.orangeFiles.onMenu((act) => {
+      const f = ACTIONS[act];
+      if (f && (P2 || ["settings", "lessons", "keys", "about", "openFolder", "scriptTypes", "code3d", "themeDark", "themeLight", "glass"].includes(act))) f();
+    });
+    if (window.orangeFiles && window.orangeFiles.platform === "darwin") {
+      $("pageMenus").hidden = true;
+      document.body.classList.add("mac");
+    }
     if (window.orangeFiles && window.orangeFiles.onOpenProject) window.orangeFiles.onOpenProject((dir) => {
-      if (P && P.path === dir) return;
-      if (P) saveAll(true).then(() => openWork(dir));
+      if (P2 && P2.path === dir) return;
+      if (P2) saveAll(true).then(() => openWork(dir));
       else openWork(dir);
     });
   });

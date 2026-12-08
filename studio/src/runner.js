@@ -22,7 +22,7 @@ export class Runner {
     this.mouse = { x: 0, y: 0, down: false, clicked: false, buttons: {} }; this.clickPending = false;
     this.pyEvents = []; this.py = null; this.pyLoading = null; this.pyRunning = false; this.stopWaiters = new Set();
     this.pressedPy = new Set(); this.clickPy = false; this.clickNowPy = false;
-    this.images = new Map(); this.textCache = new Map(); this.nodes = new Map();
+    this.images = new Map(); this.textCache = new Map(); this.nodes = new Map(); this.nodeOwner = new WeakMap(); this.progs = [];
     window.addEventListener('keydown', (e) => {
       if (!this.running || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape') { e.preventDefault(); this.stop(); return; }
@@ -42,7 +42,8 @@ export class Runner {
       const n = ev.target.closest('[data-oid]');
       if (!n) return;
       if (n.tagName === 'A' && n.getAttribute('href') === '#') ev.preventDefault();
-      if (this.prog && this.prog.hasHandlers()) { try { this.prog.fire(Number(n.dataset.oid)); } catch (err) { this.orangeError(err); } }
+      const owner = this.nodeOwner.get(n);
+      if (owner && owner.prog.hasHandlers()) { try { owner.prog.fire(Number(n.dataset.oid)); } catch (err) { this.orangeError(err, owner.sc); } }
     });
     this.pyBridge();
   }
@@ -107,8 +108,8 @@ export class Runner {
     n.dataset.oid = e.id;
     return n;
   }
-  host() {
-    const pb = this.ui.pageBox;
+  host(sc) {
+    const pb = this.ui.pageBox, ownerOf = () => (this.progs || []).find((p) => p.sc === sc);
     return {
       canvas: (w, h) => this.setCanvas(w, h),
       draw: (c) => this.draw(c),
@@ -117,9 +118,9 @@ export class Runner {
       sound: (c) => (c.op === 'beep' ? this.sound('beep', c.freq, c.seconds) : this.sound(c.name)),
       page: {
         title: (t) => { pb.hidden = false; this.ui.hint.hidden = true; let h = pb.querySelector('.ptitle'); if (!h) { h = document.createElement('h1'); h.className = 'ptitle'; pb.prepend(h); } h.textContent = t; },
-        add: (e) => { pb.hidden = false; this.ui.hint.hidden = true; const n = this.pageNode(e); this.nodes.set(e.id, n); pb.append(n); },
-        update: (id, prop, value) => { const n = this.nodes.get(id); if (!n) return; if (prop === 'text') n.textContent = value; else if (prop === 'href') n.href = value; else if (prop === 'src') n.src = value; else if (prop === 'alt') n.alt = value; },
-        style: (id, prop, value) => { const n = id === 'page' ? pb : this.nodes.get(id); if (n) n.style.setProperty(prop, value); },
+        add: (e) => { pb.hidden = false; this.ui.hint.hidden = true; const n = this.pageNode(e); this.nodes.set(sc.name + ':' + e.id, n); this.nodeOwner.set(n, { get prog() { return ownerOf().prog; }, sc }); pb.append(n); },
+        update: (id, prop, value) => { const n = this.nodes.get(sc.name + ':' + id); if (!n) return; if (prop === 'text') n.textContent = value; else if (prop === 'href') n.href = value; else if (prop === 'src') n.src = value; else if (prop === 'alt') n.alt = value; },
+        style: (id, prop, value) => { const n = id === 'page' ? pb : this.nodes.get(sc.name + ':' + id); if (n) n.style.setProperty(prop, value); },
       },
     };
   }
@@ -151,15 +152,23 @@ export class Runner {
   }
 
   // ---------------- running
-  async run({ code, lang, name, files, scene }) {
+  // scripts: [{ name, code, lang, kind: 'script' | 'data' | 'service' | 'object', object }]
+  // The first one is the script you have open. DataScripts run first and share their values with
+  // the others; ServiceScripts and ObjectScripts run alongside it the whole time.
+  async run({ scripts, files, scene }) {
     this.stop(true);
     this.reset();
     this.bindScene(scene);
     if (scene) this.ui.show3d(scene);
     this.started = performance.now();
-    this.ui.print(`> Playing ${name}…`, 'muted');
-    if (lang === 'plus') return this.runPlus(code, name, files);
-    return this.runOrange(code, name);
+    const main = scripts[0];
+    const same = scripts.filter((x) => x.lang === main.lang);
+    const others = same.filter((x) => x !== main).map((x) => x.name);
+    this.ui.print(`> Playing ${main.name}${others.length ? ` with ${others.join(', ')}` : ''}…`, 'muted');
+    const skipped = scripts.filter((x) => x.lang !== main.lang);
+    if (skipped.length) this.ui.print(`(${skipped.map((x) => x.name).join(', ')} ${skipped.length === 1 ? 'is' : 'are'} in the other language, so ${skipped.length === 1 ? 'it' : 'they'} didn't run)`, 'muted');
+    if (main.lang === 'plus') return this.runPlus(same, files);
+    return this.runOrange(same);
   }
   setRunning(on) { this.running = on; this.ui.setRunning(on); }
   finished(msg) {
@@ -171,39 +180,70 @@ export class Runner {
   stop(quiet) {
     const was = this.running;
     this.token++; clearTimeout(this.timer); cancelAnimationFrame(this.raf);
-    this.prog = null;
+    this.prog = null; this.progs = [];
     if (this.pyRunning) { window.__orangeStop = true; for (const c of [...this.stopWaiters]) { this.stopWaiters.delete(c); c(); } this.pyEvents.push(['quit', null, null, null]); }
     if (this.audio) { try { this.audio.close(); } catch (e) { /* ignore */ } this.audio = null; }
     if (!this.pyRunning) { this.setRunning(false); this.ui.stop3d(); }
     if (was && !quiet && !this.pyRunning) this.ui.print('Stopped.', 'muted');
   }
-  orangeError(err, code) {
-    if (!(err instanceof OrangeSyntaxError || err instanceof OrangeRuntimeError)) { this.ui.problem({ title: 'Something went wrong', message: String(err && err.message || err) }); return; }
-    const x = explain(err, code || '');
-    this.ui.problem({ title: x.title, message: x.message, line: x.line, tip: (x.fixes || [])[0] });
+  orangeError(err, sc) {
+    const where = sc && sc.name ? sc.name : '';
+    if (!(err instanceof OrangeSyntaxError || err instanceof OrangeRuntimeError)) { this.ui.problem({ title: 'Something went wrong' + (where ? ' in ' + where : ''), message: String(err && err.message || err), file: where }); return; }
+    const x = explain(err, (sc && sc.code) || '');
+    this.ui.problem({ title: x.title + (where ? ` (${where})` : ''), message: x.message, line: x.line, tip: (x.fixes || [])[0], file: where });
   }
-  runOrange(code, name) {
+  runOrange(scripts) {
     const my = ++this.token;
-    const globals = this.orangeGlobals();
-    delete globals.__fail;
-    try { this.prog = start(code, { out: (t, level) => this.ui.print(t, level === 'warn' ? 'warn' : ''), host: this.host(), globals, maxDepth: 400, maxSteps: 5000000, random: Math.random }); }
-    catch (e) { this.prog = null; this.orangeError(e, code); this.finished('Stopped because of a problem.'); return; }
+    const base = this.orangeGlobals(); delete base.__fail;
+    const order = [...scripts.filter((x) => x.kind === 'data'), ...scripts.filter((x) => x.kind !== 'data')];
+    let shared = {};
+    const progs = [];
+    for (const sc of order) {
+      const globals = { ...base, ...shared };
+      if (sc.kind === 'object') {
+        const o = this.scene3d && this.scene3d.byName(sc.object);
+        if (!o) { this.ui.print(`${sc.name} belongs to "${sc.object}", which isn't in the scene, so it didn't run.`, 'warn'); continue; }
+        globals.me = orangeItem(this.scene3d, o, (m) => { throw new OrangeRuntimeError(m); });
+      }
+      let prog;
+      try { prog = start(sc.code, { out: (t, level) => this.ui.print(t, level === 'warn' ? 'warn' : ''), host: this.host(sc), globals, maxDepth: 400, maxSteps: 5000000, random: Math.random }); }
+      catch (e) { this.orangeError(e, sc); this.finished('Stopped because of a problem.'); return; }
+      if (sc.kind === 'data') {
+        try {
+          for (;;) { const r = prog.next(); if (r.done) break; throw new OrangeRuntimeError('a DataScript only keeps values for other scripts, so it can\'t use Wait or forever (put those in a Script or ServiceScript)'); }
+        } catch (e) { this.orangeError(e, sc); this.finished('Stopped because of a problem.'); return; }
+        shared = { ...shared, ...prog.vars() };
+        continue;
+      }
+      progs.push({ sc, prog, wake: 0, done: false });
+    }
+    this.progs = progs;
+    this.prog = progs[0] ? progs[0].prog : null;
     this.setRunning(true);
     const step = () => {
       if (my !== this.token) return;
-      let r;
-      try { this.mouse.clicked = this.clickPending; this.clickPending = false; r = this.prog.next(); }
-      catch (e) { this.prog = null; this.setRunning(false); this.ui.stop3d(); this.orangeError(e, code); this.ui.print('Stopped because of a problem.', 'err'); return; }
-      finally { this.keysPressed.clear(); this.mouse.clicked = false; }
-      if (r.done) {
-        if (this.prog && this.prog.hasHandlers()) { this.ui.print('Waiting for clicks on your page. Press Stop to end.', 'muted'); return; }
-        // a 3D scene keeps showing (with its animations) until Stop
-        if (this.scene3d && this.scene3d.objects().length > 1) { this.ui.print('Your program finished. The 3D scene keeps playing until you press Stop.', 'muted'); return; }
+      const now = performance.now();
+      this.mouse.clicked = this.clickPending; this.clickPending = false;
+      for (const p of progs) {
+        if (p.done || p.wake > now) continue;
+        let r;
+        try { r = p.prog.next(); }
+        catch (e) { this.progs = []; this.prog = null; this.setRunning(false); this.ui.stop3d(); this.orangeError(e, p.sc); this.ui.print('Stopped because of a problem.', 'err'); return; }
+        if (r.done) p.done = true;
+        else if (r.value.type === 'wait') p.wake = now + r.value.seconds * 1000;
+      }
+      this.keysPressed.clear(); this.mouse.clicked = false;
+      const left = progs.filter((p) => !p.done);
+      if (!left.length) {
+        if (progs.some((p) => p.prog.hasHandlers())) { if (!this.waitingMsg) { this.waitingMsg = true; this.ui.print('Waiting for clicks on your page. Press Stop to end.', 'muted'); } this.raf = requestAnimationFrame(step); return; }
+        if (this.scene3d && this.scene3d.objects().length > 1) { this.ui.print('Your scripts finished. The 3D scene keeps playing until you press Stop.', 'muted'); return; }
         this.prog = null; this.finished(); return;
       }
-      if (r.value.type === 'wait') this.timer = setTimeout(step, r.value.seconds * 1000);
+      const soonest = Math.min(...left.map((p) => p.wake));
+      if (soonest > now + 20) this.timer = setTimeout(() => { this.raf = requestAnimationFrame(step); }, soonest - now);
       else this.raf = requestAnimationFrame(step);
     };
+    this.waitingMsg = false;
     step();
   }
 
@@ -279,9 +319,15 @@ export class Runner {
     try { return await this.pyLoading; } catch (e) { this.pyLoading = null; throw e; }
   }
   // files: [{ path, text } | { path, bytes }] the project's other scripts and pictures
-  async runPlus(code, name, files) {
-    const t = orangeToPython(code);
-    if (t.errors.length) { const x = t.errors[0]; this.ui.problem({ title: x.msg.replace(/`/g, ''), message: '', line: x.line }); this.finished('Stopped because of a problem.'); return; }
+  async runPlus(scripts, files) {
+    const main = scripts[0], name = main.name;
+    const tr = new Map();
+    for (const sc of scripts) {
+      const t = orangeToPython(sc.code);
+      if (t.errors.length) { const x = t.errors[0]; this.ui.problem({ title: x.msg.replace(/`/g, '') + ` (${sc.name})`, message: '', line: x.line, file: sc.name }); this.finished('Stopped because of a problem.'); return; }
+      tr.set(sc, t.code);
+    }
+    const t = { code: tr.get(main) };
     this.setRunning(true); this.pyRunning = true;
     window.__orangeStop = false; this.stopWaiters.clear(); this.pressedPy.clear(); this.clickPy = false; this.pyEvents = [];
     try {
@@ -304,8 +350,11 @@ export class Runner {
           }
         } else if (/\.orangeplus$/.test(base) && base !== name) p.FS.writeFile(dir + '/' + base.replace(/\.orangeplus$/, '.py'), orangeToPython(f.text).code);
       }
-      await p.runPythonAsync(`import os, sys\nif ${JSON.stringify(dir)} not in sys.path: sys.path.insert(0, ${JSON.stringify(dir)})\nos.chdir(${JSON.stringify(dir)})\nfor _m in [k for k, v in list(sys.modules.items()) if getattr(v, '__file__', '') and str(v.__file__).startswith(${JSON.stringify(dir)})]:\n    del sys.modules[_m]\n_orange_begin()`);
+      // DataScripts first (their values are shared), then ServiceScripts and ObjectScripts as tasks that run alongside
+      p.globals.set('__orange_side', p.toPy(scripts.filter((x) => x !== main).map((x) => ({ name: x.name, kind: x.kind, object: x.object || '', code: tr.get(x) }))));
+      await p.runPythonAsync(`import os, sys\nif ${JSON.stringify(dir)} not in sys.path: sys.path.insert(0, ${JSON.stringify(dir)})\nos.chdir(${JSON.stringify(dir)})\nfor _m in [k for k, v in list(sys.modules.items()) if getattr(v, '__file__', '') and str(v.__file__).startswith(${JSON.stringify(dir)})]:\n    del sys.modules[_m]\n_orange_begin()\nimport ast as _ast, asyncio as _asyncio\n_orange_tasks = []\nfor _s in __orange_side:\n    _code = compile(_s['code'], _s['name'], 'exec', flags=_ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)\n    if _s['kind'] == 'data':\n        _r = eval(_code, globals())\n        if _r is not None: await _r\n        continue\n    _ns = dict(globals())\n    if _s['kind'] == 'object': _ns['me'] = find(_s['object'])\n    _r = eval(_code, _ns)\n    if _r is not None: _orange_tasks.append(_asyncio.ensure_future(_r))`);
       await p.runPythonAsync(t.code);
+      if (scripts.length > 1) await p.runPythonAsync('for _t in _orange_tasks:\n    try:\n        await _t\n    except Exception as _e:\n        raise _e');
       this.pyRunning = false;
       if (this.scene3d && this.scene3d.objects().length > 1 && this.running) { this.ui.print('Your program finished. The 3D scene keeps playing until you press Stop.', 'muted'); return; }
       this.finished(); this.ui.stop3d();

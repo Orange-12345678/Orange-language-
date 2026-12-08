@@ -7,8 +7,12 @@ import { Scene, SHAPE_TYPES } from './scene.js';
 import { Runner } from './runner.js';
 import { Team, colorOf, formatCode, cleanCode } from './team.js';
 import { ICONS } from './icons.js';
+import { TOOLBOX, SCRIPT_KINDS, starter } from './toolbox.js';
+import { SETTINGS as OBJ_SETTINGS, defaultSettings } from './scene.js';
 
-const VERSION = '__VERSION__';
+const RAW_VERSION = '__VERSION__';
+// 1.0.0-alpha is shown as v1.0 alpha
+const VERSION = (() => { const m = /^(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)\.?(\d*))?/.exec(RAW_VERSION); if (!m) return RAW_VERSION; return `v${m[1]}.${m[2]}${m[3] !== '0' ? '.' + m[3] : ''}${m[4] ? ' ' + m[4] + (m[5] ? ' ' + m[5] : '') : ''}`; })();
 const LEARN_URL = 'https://orange-12345678.github.io/Orange-language-/learn.html';
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -22,7 +26,7 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = fals
 
 // ------------------------------------------------------------------ settings and appearance
 const ACCENTS = { orange: '#c84a05', blue: '#2563eb', green: '#15803d', purple: '#7c3aed', pink: '#be185d' };
-let settings = { theme: 'dark', accent: 'orange', font: 14, zoom: 100, lines: true, grid: true, autosave: true, name: '', firebase: '', parent: null };
+let settings = { theme: 'dark', accent: 'orange', font: 14, zoom: 100, lines: true, grid: true, autosave: true, glass: true, name: '', firebase: '', parent: null, toolbox: [] };
 async function loadSettings() { try { settings = { ...settings, ...(await store.getSettings()) }; } catch (e) { /* defaults */ } applySettings(); }
 function saveSettings() { store.setSettings(settings).catch(() => {}); applySettings(); }
 function applySettings() {
@@ -30,6 +34,7 @@ function applySettings() {
   b.classList.toggle('light', settings.theme === 'light');
   for (const a of Object.keys(ACCENTS)) b.classList.toggle('acc-' + a, settings.accent === a && a !== 'orange');
   b.classList.toggle('nolines', !settings.lines);
+  b.classList.toggle('glass', settings.glass !== false);
   document.documentElement.style.setProperty('--code-size', settings.font + 'px');
   document.documentElement.style.zoom = settings.zoom === 100 ? '' : settings.zoom + '%';
   if (engine) engine.showGrid = settings.grid;
@@ -46,15 +51,16 @@ function openSettings() {
   }
   $('setFont').value = settings.font; $('fontVal').textContent = settings.font;
   $('setZoom').value = settings.zoom; $('zoomVal').textContent = settings.zoom + '%';
-  $('setLines').checked = settings.lines; $('setGrid').checked = settings.grid; $('setAutosave').checked = settings.autosave;
+  $('setLines').checked = settings.lines; $('setGrid').checked = settings.grid; $('setAutosave').checked = settings.autosave; $('setGlass').checked = settings.glass !== false;
   $('setName').value = settings.name; $('setFirebase').value = settings.firebase;
-  $('aboutText').textContent = `Orange Studio ${VERSION}. Projects are saved in ${store.where}. Orange and Orange+ are free for everyone.`;
+  $('aboutText').textContent = `Orange Studio ${VERSION} (${RAW_VERSION}). Projects are saved in ${store.where}. Orange and Orange+ are free for everyone.`;
   if (!d.open) d.showModal();
 }
 $('setFont').oninput = (e) => { settings.font = +e.target.value; $('fontVal').textContent = settings.font; saveSettings(); if (editor) editor.paint(); };
 $('setZoom').onchange = (e) => { settings.zoom = +e.target.value; $('zoomVal').textContent = settings.zoom + '%'; saveSettings(); };
 $('setZoom').oninput = (e) => { $('zoomVal').textContent = e.target.value + '%'; };
 $('setLines').onchange = (e) => { settings.lines = e.target.checked; saveSettings(); };
+$('setGlass').onchange = (e) => { settings.glass = e.target.checked; saveSettings(); };
 $('setGrid').onchange = (e) => { settings.grid = e.target.checked; saveSettings(); };
 $('setAutosave').onchange = (e) => { settings.autosave = e.target.checked; saveSettings(); };
 $('setName').onchange = (e) => { settings.name = e.target.value.trim().slice(0, 24); saveSettings(); };
@@ -192,6 +198,28 @@ function closeWork() {
   saveAll(true).then(() => { P = null; document.title = 'Orange Studio'; showHome(); });
 }
 
+// ---- kinds of scripts (Script, DataScript, ServiceScript, ObjectScript), kept in orange-project.json
+function scriptInfo(path) { const x = (P && P.meta.scripts && P.meta.scripts[path]) || {}; return { type: x.type || 'script', object: x.object || '', enabled: x.enabled !== false }; }
+function setScriptInfo(path, info) { P.meta.scripts ||= {}; P.meta.scripts[path] = { ...scriptInfo(path), ...info }; markDirty('orange-project.json'); renderFiles(); showPropBar(); }
+function showPropBar() {
+  const bar = $('propBar');
+  if (!active || kindOf(active) !== 'script') { bar.hidden = true; return; }
+  const info = scriptInfo(active);
+  bar.hidden = false;
+  $('pbKind').value = info.type;
+  const sel = $('pbObj'); sel.textContent = '';
+  for (const o of scene.objects()) { const op = el('option', '', o.name); op.value = o.name; sel.append(op); }
+  if (info.object && !scene.byName(info.object)) { const op = el('option', '', info.object + ' (not in the scene)'); op.value = info.object; sel.append(op); }
+  sel.value = info.object;
+  $('pbObjBox').hidden = info.type !== 'object';
+  $('pbOn').checked = info.enabled;
+  $('pbOn').parentElement.hidden = info.type === 'script';
+  $('pbNote').textContent = SCRIPT_KINDS[info.type].note;
+}
+$('pbKind').onchange = (e) => { const t = e.target.value; setScriptInfo(active, { type: t, object: t === 'object' ? (scriptInfo(active).object || (selected && selected.type !== 'camera' ? selected.name : (scene.objects()[1] || {}).name || '')) : '' }); };
+$('pbObj').onchange = (e) => setScriptInfo(active, { object: e.target.value });
+$('pbOn').onchange = (e) => setScriptInfo(active, { enabled: e.target.checked });
+
 // ---- the project's files
 const GROUPS = [['script', 'SCRIPTS', 'code'], ['model', 'MODELS', 'cube'], ['animation', 'ANIMATIONS', 'film'], ['image', '2D', 'image'], ['sound', 'SOUNDS', 'sound'], ['other', 'OTHER', 'folder']];
 function renderFiles() {
@@ -205,7 +233,9 @@ function renderFiles() {
     for (const f of files) {
       const row = el('div', 'frow2 k-' + (kind === 'script' && langOf(f) === 'plus' ? 'plus' : kind) + (f === active ? ' on' : ''));
       row.setAttribute('role', 'button'); row.tabIndex = 0; row.title = f;
-      row.append(icon(ic), el('span', 'n', base(f)));
+      const sinfo = kind === 'script' ? scriptInfo(f) : null;
+      row.append(icon(sinfo ? SCRIPT_KINDS[sinfo.type].icon : ic), el('span', 'n', base(f)));
+      if (sinfo && sinfo.type !== 'script') { const badge = el('span', 'badge b-' + sinfo.type, sinfo.type === 'object' ? sinfo.object || 'object' : SCRIPT_KINDS[sinfo.type].label.replace('Script', '')); badge.title = SCRIPT_KINDS[sinfo.type].label; row.append(badge); }
       for (const [uid, m] of Object.entries(team.members)) if (uid !== team.uid && m.cursor && m.cursor.path === f) { const w = el('span', 'who', (m.name || '?')[0].toUpperCase()); w.style.background = colorOf(uid); w.title = m.name + ' is here'; row.append(w); }
       const more = el('button', 'more'); more.type = 'button'; more.setAttribute('aria-label', 'Rename or delete ' + base(f)); more.textContent = '⋯';
       more.addEventListener('click', (e) => { e.stopPropagation(); fileMenu(f); });
@@ -273,7 +303,7 @@ function renderTabs() {
   }
 }
 function showActive() {
-  renderTabs(); renderFiles();
+  renderTabs(); renderFiles(); showPropBar();
   const has = !!active;
   $('noScript').hidden = has; $('area').hidden = !has; $('gutter').hidden = !has;
   if (has) { editor.set(texts.get(active) ?? '', langOf(active)); checkProblems(); }
@@ -289,16 +319,52 @@ function checkProblems() {
   $('probCount').textContent = String(list.length); $('probCount').className = list.length ? 'badc' : 'okc';
   editor.showError(list.length ? list[0].line : 0);
 }
-async function newScript(lang) {
+let ns = { kind: 'script', lang: 'orange' };
+function newScript(kind = 'script', lang) {
+  if (!P) return;
+  ns = { kind, lang: lang || (active ? langOf(active) : P.meta.language) || 'orange' };
+  const box = $('nsKinds'); box.textContent = '';
+  for (const [k, v] of Object.entries(SCRIPT_KINDS)) {
+    const b = el('button', 'kind'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.k = k;
+    b.append(icon(v.icon)); const t = el('span'); t.append(el('b', '', v.label), el('small', '', v.note)); b.append(t);
+    b.onclick = () => { ns.kind = k; drawNew(); };
+    box.append(b);
+  }
+  for (const b of $('nsLang').children) b.onclick = () => { ns.lang = b.dataset.v; drawNew(); };
+  const sel = $('nsObj'); sel.textContent = '';
+  for (const o of scene.objects()) { const op = el('option', '', o.name); op.value = o.name; sel.append(op); }
+  if (selected) sel.value = selected.name; else if (scene.objects()[1]) sel.value = scene.objects()[1].name;
+  $('nsName').value = '';
+  drawNew(); fillIcons($('newDlg'));
+  $('newDlg').showModal(); $('nsName').focus();
+}
+function drawNew() {
+  for (const b of $('nsKinds').children) b.setAttribute('aria-checked', String(b.dataset.k === ns.kind));
+  for (const b of $('nsLang').children) b.setAttribute('aria-checked', String(b.dataset.v === ns.lang));
+  $('nsObjBox').hidden = ns.kind !== 'object';
+  $('nsName').placeholder = { script: 'level1', data: 'settings', service: 'music', object: ($('nsObj').value || 'ship').toLowerCase() + '-mover' }[ns.kind];
+  $('nsNote').textContent = `It will be saved as scripts/${$('nsName').value.trim() || $('nsName').placeholder}${ns.lang === 'plus' ? '.orangeplus' : '.orange'}`;
+  $('nsGo').textContent = `Create ${SCRIPT_KINDS[ns.kind].label}`;
+}
+$('nsName').addEventListener('input', drawNew);
+$('nsObj').addEventListener('change', drawNew);
+$('newScriptForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = cleanName($('nsName').value.trim() || $('nsName').placeholder).replace(/\.(orange|orangeplus)$/i, '');
+  if (ns.kind === 'object' && !$('nsObj').value) { toast('Add an object to the scene first'); return; }
+  const ok = await createScript(name, ns.kind, ns.lang, ns.kind === 'object' ? $('nsObj').value : '', starter(ns.kind, ns.lang, $('nsObj').value));
+  if (ok) $('newDlg').close();
+});
+async function createScript(name, kind, lang, object, code) {
   const ext = lang === 'plus' ? '.orangeplus' : '.orange';
-  const name = await ask(lang === 'plus' ? 'New Orange+ script' : 'New Orange script', 'Name', '', `It will be saved as scripts/<name>${ext}`);
-  if (!name) return;
-  let file = 'scripts/' + cleanName(name).replace(/\.(orange|orangeplus)$/i, '') + ext;
-  if (P.files.includes(file)) { toast('There is already a script called ' + base(file)); return; }
-  await store.write(P.path, file, ''); texts.set(file, '');
+  let file = 'scripts/' + name + ext, n = 2;
+  while (P.files.includes(file)) file = `scripts/${name}-${n++}${ext}`;
+  await store.write(P.path, file, code); texts.set(file, code);
   P.files.push(file); P.files.sort();
-  if (team.on) team.publish(file, '');
+  if (kind !== 'script' || object) { P.meta.scripts ||= {}; P.meta.scripts[file] = { type: kind, object, enabled: true }; markDirty('orange-project.json'); }
+  if (team.on) team.publish(file, code);
   await openTab(file); setSection('script'); editor.ta.focus();
+  return true;
 }
 
 // ---- output and problems in the bottom panel
@@ -334,7 +400,7 @@ function setupEngine() {
     if (P && engine) try {
       const c = $('view3d');
       if (c.parentElement !== document.body) {
-        if (playScene) { playScene.update(dt); engine.render(playScene.drawables({ forGame: true }), { camera: playScene.cameraView() }); }
+        if (playScene) { playScene.update(dt, { physics: true }); engine.render(playScene.drawables({ forGame: true }), { camera: playScene.cameraView() }); }
         else {
           if (anim.playing) { anim.time += dt; const len = currentClip() ? currentClip().length : 2; if (anim.time > len) anim.time = currentClip() && currentClip().loop === false ? (anim.playing = false, len) : anim.time % len; updatePreview(); drawPlayhead(); }
           scene.update(dt);
@@ -383,6 +449,12 @@ function renderTree() {
   if (P) $('stCounts').textContent = `${P.files.filter((f) => kindOf(f) === 'script').length} scripts · ${P.files.filter((f) => kindOf(f) === 'model').length} models · ${scene.objects().length - 1} objects`;
 }
 function select(o) { selected = o; renderTree(); renderInspector(); if (section === 'animate') renderAnimate(); }
+function duplicateSelected() {
+  if (!selected || selected.type === 'camera') return;
+  const copy = JSON.parse(JSON.stringify(selected)); delete copy.id; delete copy.name;
+  const o = scene.add(selected.type, { ...copy, position: [selected.position[0] + 1.5, selected.position[1], selected.position[2]] });
+  o.name = scene.uniqueName(selected.name.replace(/ \d+$/, '')); select(o); sceneChanged();
+}
 function deleteSelected() { if (!selected || selected.type === 'camera') return; const n = selected.name; scene.remove(selected.id); selected = null; sceneChanged(); toast(`Removed ${n}`); }
 // new things go to the first free spot near the middle: 0, 1.5, -1.5, 3, -3, ...
 function freeX() { for (let i = 0; i < 20; i++) { const x = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.5; if (!scene.objects().some((o) => o.type !== 'camera' && Math.abs(o.position[0] - x) < 1 && Math.abs(o.position[2]) < 1)) return x; } return 0; }
@@ -438,6 +510,44 @@ function renderInspector(modelFile) {
     if (!clips.length) chips.append(el('span', 'tiny muted', 'None yet. Make one in Animate.'));
     box.append(isec('ANIMATIONS', chips));
   } else box.append(isec('CAMERA', el('p', 'tiny muted', 'When you press Play, the game is seen through this camera. Move and turn it to frame your scene.')));
+  if (o.type !== 'camera') {
+    // its own settings
+    o.settings = { ...defaultSettings(), ...(o.settings || {}) };
+    const sets = [];
+    for (const [k, d] of Object.entries(OBJ_SETTINGS)) {
+      const l = el('label', 'check'); const c = el('input'); c.type = 'checkbox'; c.checked = !!o.settings[k];
+      c.onchange = () => { o.settings[k] = c.checked; if (k === 'gravity' && c.checked) o.settings.anchored = false; sceneChanged(); };
+      const t = el('span'); t.append(el('b', '', d.label), el('small', 'muted', ' · ' + d.note)); l.append(c, t); sets.push(l);
+    }
+    box.append(isec('SETTINGS', ...sets));
+    // its own properties: name = value (numbers, text, true/false), readable from code
+    o.props ||= {};
+    const rows = [];
+    for (const [k, val] of Object.entries(o.props)) {
+      const r = el('div', 'proprow');
+      const name = el('code', '', k);
+      const inp = el('input'); inp.value = String(val); inp.setAttribute('aria-label', 'Value of ' + k);
+      inp.onchange = () => { const t = inp.value.trim(); o.props[k] = t === 'true' ? true : t === 'false' ? false : t !== '' && !Number.isNaN(Number(t)) ? Number(t) : t; sceneChanged(); };
+      const del = el('button', 'x'); del.type = 'button'; del.setAttribute('aria-label', 'Remove ' + k); del.append(icon('x')); del.onclick = () => { delete o.props[k]; sceneChanged(); };
+      r.append(name, inp, del); rows.push(r);
+    }
+    const add = el('button', 'btn small'); add.type = 'button'; add.append(icon('plus'), document.createTextNode('Add property'));
+    add.onclick = async () => {
+      const n = await ask('New property', 'Name (like speed, health or team)', '', 'Your scripts can read and change it, like ship.speed');
+      if (!n) return;
+      const key = n.replace(/[^A-Za-z0-9_]/g, '_').replace(/^[0-9]/, '_$&');
+      if (['x', 'y', 'z', 'turn', 'tilt', 'roll', 'size', 'color', 'visible', 'name', 'play', 'stop', 'distance', 'touching', 'remove', ...Object.keys(OBJ_SETTINGS)].includes(key)) { toast(`${key} is already a word objects use`); return; }
+      o.props[key] = 0; sceneChanged();
+    };
+    box.append(isec('PROPERTIES', ...(rows.length ? rows : [el('p', 'tiny muted', 'Give it your own values, like speed = 5 or team = red.')]), add));
+    // scripts that belong to it
+    const mine = P.files.filter((f) => kindOf(f) === 'script' && scriptInfo(f).type === 'object' && scriptInfo(f).object === o.name);
+    const list = mine.map((f) => { const b = el('button', 'chip'); b.type = 'button'; b.textContent = base(f); b.onclick = () => openFile(f); return b; });
+    const addS = el('button', 'btn small'); addS.type = 'button'; addS.append(icon('plus'), document.createTextNode('Add ObjectScript'));
+    addS.onclick = () => { newScript('object'); $('nsObj').value = o.name; drawNew(); };
+    const chipsBox = el('div', 'chips'); chipsBox.append(...list);
+    box.append(isec('SCRIPTS', ...(list.length ? [chipsBox] : [el('p', 'tiny muted', 'An ObjectScript makes this object do things. Inside it, me is this object.')]), addS));
+  }
   const v = o.name.replace(/[^A-Za-z0-9_]/g, '').replace(/^[0-9]+/, '').toLowerCase() || 'thing';
   box.append(isec('USE IT IN YOUR CODE', el('pre', 'snip', `${v} = find("${o.name}")\n${v}.x = ${v}.x + 1\n${v}.turn = ${v}.turn + 5${scene.clipsFor(o)[0] ? `\n${v}.play("${scene.clipsFor(o)[0].name}")` : ''}`)));
   if (o.type !== 'camera') { const del = el('button', 'btn danger small', 'Remove from scene'); del.type = 'button'; del.onclick = deleteSelected; box.append(del); }
@@ -638,7 +748,7 @@ $('tDelKey').onclick = () => {
 function setRunning(on) {
   $('playLabel').textContent = on ? 'Playing…' : 'Play';
   $('stop').disabled = !on;
-  $('gameState').textContent = on ? 'running' : 'not running';
+  $('gameState').textContent = on ? 'playing' : 'not playing';
 }
 async function play() {
   if (!P) return;
@@ -648,13 +758,21 @@ async function play() {
   if (dirty.size) await saveAll(true);
   setSection('script');
   $('out').textContent = ''; showBtab('out'); editor.showError(0);
-  const code = await readText(f);
+  const scripts = [{ name: base(f), code: await readText(f), lang: langOf(f), kind: scriptInfo(f).type === 'script' ? 'script' : scriptInfo(f).type, object: scriptInfo(f).object }];
+  // DataScripts, ServiceScripts and ObjectScripts run with it (unless turned off)
+  for (const x of P.files) {
+    if (x === f || kindOf(x) !== 'script') continue;
+    const info = scriptInfo(x);
+    if (info.type === 'script' || !info.enabled) continue;
+    scripts.push({ name: base(x), code: await readText(x), lang: langOf(x), kind: info.type, object: info.object });
+  }
+  if (scripts[0].kind !== 'script' && scripts[0].kind !== 'object') scripts[0].kind = 'script';
   const files = [];
   if (langOf(f) === 'plus') for (const x of P.files) {
     if (kindOf(x) === 'script' && langOf(x) === 'plus') files.push({ path: x, text: await readText(x) });
     else if (['image', 'sound', 'other'].includes(kindOf(x))) { try { files.push({ path: x, bytes: await store.readBinary(P.path, x) }); } catch (e) { /* skip */ } }
   }
-  runner.run({ code, lang: langOf(f), name: base(f), files, scene: scene.objects().length > 1 ? scene.clone() : null });
+  runner.run({ scripts, files, scene: scene.objects().length > 1 ? scene.clone() : null });
 }
 $('play').onclick = play;
 $('stop').onclick = () => runner.stop();
@@ -820,15 +938,111 @@ function toggleMenu(btn, panel) { const open = panel.hidden; closeMenus(panel); 
 for (const b of document.querySelectorAll('.mbtn')) b.addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(b, document.querySelector(`[data-panel="${b.dataset.menu}"]`)); });
 $('newFileBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleMenu($('newFileBtn'), $('newFileMenu')); });
 $('newScriptBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleMenu($('newScriptBtn'), $('newScriptMenu')); });
+$('addBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  // the project's models, ready to add
+  const box = $('addModels'); box.textContent = '';
+  for (const f of P.files.filter((x) => kindOf(x) === 'model' && scene.models.has(base(x)))) {
+    const b = el('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.append(icon('cube'), document.createTextNode(base(f)));
+    b.onclick = () => { closeMenus(); setSection(section === 'script' ? 'model' : section); addModelObject(base(f)); };
+    box.append(b);
+  }
+  toggleMenu($('addBtn'), $('addMenu'));
+});
+
+// ------------------------------------------------------------------ the Toolbox
+let tbTab = 'team';
+function openToolbox(on = $('toolbox').hidden) {
+  $('toolbox').hidden = !on; $('toolboxBtn').setAttribute('aria-pressed', String(on));
+  if (on) { renderToolbox(); $('tbSearch').focus(); }
+}
+function renderToolbox() {
+  const q = $('tbSearch').value.trim().toLowerCase();
+  const items = (tbTab === 'team' ? TOOLBOX : settings.toolbox || []).filter((x) => !q || (x.name + ' ' + x.note).toLowerCase().includes(q));
+  const box = $('tbList'); box.textContent = '';
+  for (const t of $('tbTabs').children) { const on = t.dataset.v === tbTab; t.setAttribute('aria-selected', String(on)); t.setAttribute('aria-pressed', String(on)); }
+  for (const [title, kind] of [['BUILDS', 'build'], ['SCRIPTS', 'script']]) {
+    const list = items.filter((x) => x.kind === kind);
+    if (!list.length) continue;
+    box.append(el('p', 'label', title));
+    for (const it of list) {
+      const row = el('div', 'tbitem');
+      const ic = el('span', 'tbic'); ic.append(icon(kind === 'build' ? 'cube' : SCRIPT_KINDS[it.type || 'script'].icon));
+      const t = el('span', 'grow'); t.append(el('b', '', it.name), el('small', '', it.note || ''), el('small', 'by', `by ${it.by || 'you'}${it.lang === 'plus' ? ' · Orange+' : ''}`));
+      const add = el('button', 'btn small'); add.type = 'button'; add.textContent = 'Add'; add.setAttribute('aria-label', 'Add ' + it.name); add.onclick = () => useToolboxItem(it);
+      row.append(ic, t, add);
+      if (tbTab === 'mine') { const del = el('button', 'x'); del.type = 'button'; del.setAttribute('aria-label', 'Remove ' + it.name + ' from My items'); del.append(icon('x')); del.onclick = () => { settings.toolbox = settings.toolbox.filter((x) => x !== it); saveSettings(); renderToolbox(); }; row.append(del); }
+      box.append(row);
+    }
+  }
+  if (!box.childElementCount) box.append(el('p', 'tiny muted', tbTab === 'mine' ? 'Nothing here yet. Select an object or open a script, then use the buttons below to keep it for any project.' : 'Nothing matches that search.'));
+  fillIcons(box);
+  $('tbSave').hidden = tbTab !== 'mine';
+  $('tbNote').textContent = tbTab === 'team' ? 'Made by the Orange team. Everything you add is yours to change.' : 'My items work in every project on this computer.';
+}
+for (const t of $('tbTabs').children) t.onclick = () => { tbTab = t.dataset.v; renderToolbox(); };
+$('tbSearch').addEventListener('input', renderToolbox);
+$('tbClose').onclick = () => openToolbox(false);
+$('toolboxBtn').onclick = () => openToolbox();
+async function useToolboxItem(it) {
+  if (!P) return;
+  if (it.kind === 'build') {
+    if (section === 'script') setSection('model');
+    const x0 = freeX(); let last = null;
+    for (const part of it.parts) { last = scene.add(part.type, { position: [part.position[0] + x0, part.position[1], part.position[2]], rotation: part.rotation.slice(), scale: part.scale.slice(), color: part.color }); last.name = scene.uniqueName(part.name); }
+    select(last); sceneChanged(); toast(`Added ${it.name}`);
+    return;
+  }
+  let object = '';
+  if (it.type === 'object') {
+    object = selected && selected.type !== 'camera' ? selected.name : '';
+    if (!object) { toast('Select the object it should belong to first (in Model), then add it again.'); setSection('model'); return; }
+  }
+  await createScript(cleanName(it.name.toLowerCase().replace(/\s*\(orange\+\)/, '').replace(/[^a-z0-9]+/g, '-')).replace(/^-|-$/g, '') || 'script', it.type || 'script', it.lang || 'orange', object, it.code);
+  toast(`Added ${it.name}${object ? ' to ' + object : ''}`);
+}
+$('tbSaveObj').onclick = () => {
+  if (!selected || selected.type === 'camera' || selected.type === 'model') { toast(selected && selected.type === 'model' ? 'Models live in their project. Save shapes here.' : 'Select a shape in Model first'); return; }
+  const o = selected;
+  (settings.toolbox ||= []).push({ id: 'mine-' + Date.now(), kind: 'build', name: o.name, by: settings.name || 'you', note: `A ${o.type}`, parts: [{ type: o.type, name: o.name, position: [0, o.position[1], 0], rotation: o.rotation.slice(), scale: o.scale.slice(), color: o.color }] });
+  saveSettings(); renderToolbox(); toast(`Saved ${o.name} to My items`);
+};
+$('tbSaveScript').onclick = () => {
+  if (!active) { toast('Open a script first'); return; }
+  const info = scriptInfo(active);
+  (settings.toolbox ||= []).push({ id: 'mine-' + Date.now(), kind: 'script', type: info.type, lang: langOf(active), name: base(active).replace(/\.(orange|orangeplus)$/, ''), by: settings.name || 'you', note: SCRIPT_KINDS[info.type].label, code: texts.get(active) || '' });
+  saveSettings(); renderToolbox(); toast(`Saved ${base(active)} to My items`);
+};
 document.addEventListener('click', (e) => { if (!e.target.closest('.menu')) closeMenus(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus(); });
+function editCmd(cmd) {
+  const t = document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT') ? document.activeElement : (section === 'script' && active ? editor.ta : null);
+  if (!t) return;
+  t.focus();
+  if (cmd === 'paste') { navigator.clipboard.readText().then((x) => { if (t === editor.ta) editor.insert(x); else document.execCommand('insertText', false, x); }).catch(() => toast('Use Ctrl V (⌘ V) to paste')); return; }
+  if (cmd === 'selectAll') { t.select(); return; }
+  document.execCommand(cmd);
+}
 const ACTIONS = {
-  newOrange: () => newScript('orange'), newPlus: () => newScript('plus'), import: openImport, save: () => saveAll(), export: exportZip,
+  newScript: () => newScript('script'), 'new:script': () => newScript('script'), 'new:data': () => newScript('data'), 'new:service': () => newScript('service'), 'new:object': () => newScript('object'),
+  newOrange: () => newScript('script', 'orange'), newPlus: () => newScript('script', 'plus'),
+  newProject: () => closeWork(), openFolder: () => { if (P) closeWork(); setTimeout(() => $('openFolder').click(), 300); },
+  undo: () => editCmd('undo'), redo: () => editCmd('redo'), cut: () => editCmd('cut'), copy: () => editCmd('copy'), paste: () => editCmd('paste'), selectAll: () => editCmd('selectAll'),
+  comment: () => { if (active) { editor.ta.focus(); editor.toggleComment(); } }, duplicate: duplicateSelected, deleteObj: deleteSelected,
+  toolbox: () => openToolbox(true), theme: () => { settings.theme = settings.theme === 'light' ? 'dark' : 'light'; saveSettings(); }, themeDark: () => { settings.theme = 'dark'; saveSettings(); }, themeLight: () => { settings.theme = 'light'; saveSettings(); },
+  glass: () => { settings.glass = settings.glass === false; saveSettings(); },
+  play: () => play(), stop: () => runner.stop(), full: () => $('fullBtn').click(),
+  newAnim: () => { setSection('animate'); newClip(); },
+  'add:cube': () => { if (section === 'script') setSection('model'); addShape('cube'); }, 'add:sphere': () => { if (section === 'script') setSection('model'); addShape('sphere'); }, 'add:plane': () => { if (section === 'script') setSection('model'); addShape('plane'); },
+  'add:cylinder': () => { if (section === 'script') setSection('model'); addShape('cylinder'); }, 'add:cone': () => { if (section === 'script') setSection('model'); addShape('cone'); },
+  scriptTypes: () => info('Kinds of scripts', '<p>Every script has a kind. Choose it when you make the script, or change it in the bar above the code.</p><table><tr><td>Script</td><td>Runs when you press Play: the one you have open.</td></tr><tr><td>DataScript</td><td>Holds values (numbers, text, lists) that every other script can use. It runs first.</td></tr><tr><td>ServiceScript</td><td>Runs the whole time, alongside your other scripts: timers, music, cameras.</td></tr><tr><td>ObjectScript</td><td>Belongs to one object. Inside it, <code>me</code> is that object.</td></tr></table><pre>// DataScript\nlives = 3\n\n// ObjectScript for Ship\nforever\n  me.turn = me.turn + lives\nend</pre>'),
+  about: () => info('About Orange Studio', `<p><b>Orange Studio ${VERSION}</b></p><p>The app for making creations with Orange and Orange+: scripts, 3D models, animations and web pages. This is an alpha: the first test version of 1.0, so some things may still change.</p><p class="tiny">${RAW_VERSION}</p>`),
+  import: openImport, save: () => saveAll(), export: exportZip,
   reveal: () => (store.kind === 'desktop' ? store.reveal(P.path) : toast('In a web browser, projects are kept inside the browser. Use Export as ZIP to get the files.')),
   close: closeWork, script: () => setSection('script'), model: () => setSection('model'), animate: () => setSection('animate'),
   grid: () => { settings.grid = !settings.grid; saveSettings(); }, settings: openSettings,
   lessons: () => window.open(LEARN_URL, '_blank', 'noopener'),
-  code3d: () => info('Using 3D from code', '<p>Every object in your scene can be moved by your scripts, in Orange and Orange+.</p><pre>ship = find("Ship")      // an object from the scene, by its name\nship.x = ship.x + 1      // x, y and z move it\nship.turn = 90           // turn, tilt and roll (degrees)\nship.size = 2            // how big\nship.color = "blue"\nship.play("fly")         // an animation\nship.stop()\nrock = Model("rock.obj") // a new copy of a model file\nclaim ship.touching(rock)\n  Write("Crash!")\nend</pre><p>The game is seen through the <b>Camera</b> object. Move it in Model to frame your scene, or move it from code with <code>find("Camera")</code>.</p>'),
+  code3d: () => info('Using 3D from code', '<p>Every object in your scene can be moved by your scripts, in Orange and Orange+. Your creation is seen through the Camera object.</p><pre>ship = find("Ship")      // an object from the scene, by its name\nship.x = ship.x + 1      // x, y and z move it\nship.turn = 90           // turn, tilt and roll (degrees)\nship.size = 2            // how big\nship.color = "blue"\nship.gravity = true      // its settings\nship.speed = 5           // its own properties\nship.play("fly")         // an animation\nship.stop()\nrock = Model("rock.obj") // a new copy of a model file\nclaim ship.touching(rock)\n  Write("Crash!")\nend</pre><p>Your creation is seen through the <b>Camera</b> object. Move it in Model to frame your scene, or move it from code with <code>find("Camera")</code>.</p>'),
   keys: () => info('Keyboard shortcuts', '<table><tr><td>Ctrl/⌘ S</td><td>Save</td></tr><tr><td>Ctrl/⌘ Enter</td><td>Play</td></tr><tr><td>Esc</td><td>Stop the game</td></tr><tr><td>Ctrl/⌘ 1, 2, 3</td><td>Script, Model, Animate</td></tr><tr><td>Ctrl/⌘ /</td><td>Turn lines into comments</td></tr><tr><td>Tab, Shift Tab</td><td>Indent, unindent</td></tr><tr><td>Q W E R</td><td>Select, Move, Rotate, Scale (Model)</td></tr><tr><td>Delete</td><td>Remove the selected object</td></tr><tr><td>Double-click</td><td>Look at the selected object</td></tr></table>'),
 };
 for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => { closeMenus(); const f = ACTIONS[b.dataset.act]; if (f) f(); });
@@ -839,6 +1053,11 @@ document.addEventListener('keydown', (e) => {
   if ($('work').hidden) return;
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveAll(); }
+  else if (mod && e.key.toLowerCase() === 'n' && !e.shiftKey) { e.preventDefault(); newScript('script'); }
+  else if (mod && e.key.toLowerCase() === 'i') { e.preventDefault(); openImport(); }
+  else if (mod && e.key.toLowerCase() === 't') { e.preventDefault(); openToolbox(); }
+  else if (mod && e.key === ',') { e.preventDefault(); openSettings(); }
+  else if (mod && e.key.toLowerCase() === 'd' && section !== 'script') { e.preventDefault(); duplicateSelected(); }
   else if (mod && e.key === 'Enter') { e.preventDefault(); play(); }
   else if (mod && ['1', '2', '3'].includes(e.key)) { e.preventDefault(); setSection(['script', 'model', 'animate'][+e.key - 1]); }
   else if (!mod && section === 'model' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && !document.querySelector('dialog[open]')) {
@@ -879,5 +1098,7 @@ setPickLang('orange');
 loadSettings().then(async () => {
   await showHome();
   // desktop app: a project folder or .orange file opened from the computer
+  if (window.orangeFiles && window.orangeFiles.onMenu) window.orangeFiles.onMenu((act) => { const f = ACTIONS[act]; if (f && (P || ['settings', 'lessons', 'keys', 'about', 'openFolder', 'scriptTypes', 'code3d', 'themeDark', 'themeLight', 'glass'].includes(act))) f(); });
+  if (window.orangeFiles && window.orangeFiles.platform === 'darwin') { $('pageMenus').hidden = true; document.body.classList.add('mac'); }
   if (window.orangeFiles && window.orangeFiles.onOpenProject) window.orangeFiles.onOpenProject((dir) => { if (P && P.path === dir) return; if (P) saveAll(true).then(() => openWork(dir)); else openWork(dir); });
 });

@@ -147,6 +147,66 @@ ipcMain.on('page-ready', (event) => {
   while (waiting.length) mainWindow.webContents.send('open-project', waiting.shift());
 });
 
+// ------------------------------------------------------------------ the menu bar (at the top of the Mac screen)
+const send = (act) => () => { if (mainWindow) mainWindow.webContents.send('menu', act); };
+function buildMenu() {
+  const mac = process.platform === 'darwin';
+  const item = (label, act, accelerator) => ({ label, click: send(act), ...(accelerator ? { accelerator } : {}) });
+  const template = [
+    ...(mac ? [{ label: 'Orange Studio', submenu: [
+      item('About Orange Studio', 'about'), { type: 'separator' },
+      item('Settings…', 'settings', 'Cmd+,'), { type: 'separator' },
+      { role: 'services' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' },
+    ] }] : []),
+    { label: 'File', submenu: [
+      item('New Project…', 'newProject', 'CmdOrCtrl+Shift+N'),
+      item('Open Project Folder…', 'openFolder', 'CmdOrCtrl+O'),
+      { type: 'separator' },
+      item('New Script…', 'new:script', 'CmdOrCtrl+N'),
+      item('New DataScript…', 'new:data'),
+      item('New ServiceScript…', 'new:service'),
+      item('New ObjectScript…', 'new:object'),
+      { type: 'separator' },
+      item('Import Files…', 'import', 'CmdOrCtrl+I'),
+      item('Save', 'save', 'CmdOrCtrl+S'),
+      item('Export as ZIP…', 'export', 'CmdOrCtrl+E'),
+      item('Show Project Folder', 'reveal'),
+      { type: 'separator' },
+      item('Close Project', 'close', 'CmdOrCtrl+Shift+W'),
+      ...(mac ? [] : [{ type: 'separator' }, item('Settings…', 'settings', 'Ctrl+,'), { role: 'quit' }]),
+    ] },
+    { label: 'Edit', submenu: [
+      { role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' },
+      { type: 'separator' },
+      item('Turn Lines into Comments', 'comment', 'CmdOrCtrl+/'),
+      item('Duplicate Object', 'duplicate', 'CmdOrCtrl+D'),
+      item('Delete Object', 'deleteObj'),
+    ] },
+    { label: 'View', submenu: [
+      item('Script', 'script', 'CmdOrCtrl+1'), item('Model', 'model', 'CmdOrCtrl+2'), item('Animate', 'animate', 'CmdOrCtrl+3'),
+      { type: 'separator' },
+      item('Toolbox', 'toolbox', 'CmdOrCtrl+T'), item('Show or Hide the Grid', 'grid'),
+      { label: 'Appearance', submenu: [item('Dark', 'themeDark'), item('Light', 'themeLight'), item('Glass Buttons On or Off', 'glass')] },
+      { type: 'separator' },
+      { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' },
+    ] },
+    { label: 'Insert', submenu: [
+      item('Cube', 'add:cube'), item('Sphere', 'add:sphere'), item('Plane', 'add:plane'), item('Cylinder', 'add:cylinder'), item('Cone', 'add:cone'),
+      { type: 'separator' },
+      item('Model or File…', 'import'), item('From the Toolbox…', 'toolbox'),
+      { type: 'separator' },
+      item('Script…', 'new:script'), item('Animation…', 'newAnim'),
+    ] },
+    { label: 'Run', submenu: [item('Play', 'play', 'CmdOrCtrl+Return'), item('Stop', 'stop', 'CmdOrCtrl+.'), item('Full Screen Creation', 'full')] },
+    { role: 'windowMenu' },
+    { role: 'help', submenu: [
+      item('Orange Lessons', 'lessons'), item('Kinds of Scripts', 'scriptTypes'), item('Using 3D from Code', 'code3d'), item('Keyboard Shortcuts', 'keys'),
+      { type: 'separator' }, { label: 'Orange Website', click: () => shell.openExternal('https://orange-12345678.github.io/Orange-language-/') },
+    ] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 900, minHeight: 600,
@@ -178,7 +238,8 @@ app.whenReady().then(async () => {
       return type ? new Response(res.body, { status: res.status, headers: { 'content-type': type } }) : res;
     } catch (e) { return new Response('Not found', { status: 404 }); }
   });
-  if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
+  // the Mac gets the full menu bar; Windows and Linux use the menus inside the window
+  if (process.platform === 'darwin') buildMenu(); else Menu.setApplicationMenu(null);
   pathsIn(process.argv).forEach(openPath);
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

@@ -10,8 +10,15 @@ const UNIT_BOX = [[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]];
 export const SHAPE_TYPES = ['cube', 'sphere', 'plane', 'cylinder', 'cone'];
 const round = (v) => Math.round(v * 1000) / 1000;
 
+// every object's own settings (shown in the Inspector, and readable from code)
+export const SETTINGS = {
+  anchored: { label: 'Anchored', note: 'Stays where it is, even with gravity', def: true },
+  gravity: { label: 'Gravity', note: 'Falls down when you press Play (if not anchored)', def: false },
+  solid: { label: 'Solid', note: 'Counts for touching()', def: true },
+};
+export const defaultSettings = () => Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.def]));
 export function emptyScene() {
-  return { version: 1, objects: [{ id: 'camera', name: 'Camera', type: 'camera', position: [0, 3, 8], rotation: [-15, 0, 0], scale: [1, 1, 1], color: null, visible: true }] };
+  return { version: 1, objects: [{ id: 'camera', name: 'Camera', type: 'camera', position: [0, 3, 8], rotation: [-15, 0, 0], scale: [1, 1, 1], color: null, visible: true, settings: defaultSettings(), props: {} }] };
 }
 
 function boxOf(prims, matrices) {
@@ -51,7 +58,7 @@ export class Scene {
   }
   add(type, extra = {}) {
     const base = type === 'model' ? String(extra.src || 'Model').replace(/\.[a-z0-9]+$/i, '').replace(/^.*\//, '') : type[0].toUpperCase() + type.slice(1);
-    const o = { id: this.newId(), name: this.uniqueName(base.charAt(0).toUpperCase() + base.slice(1)), type, src: null, position: [0, type === 'plane' ? 0 : 0.5, 0], rotation: [0, 0, 0], scale: type === 'plane' ? [6, 1, 6] : [1, 1, 1], color: null, visible: true, ...extra };
+    const o = { id: this.newId(), name: this.uniqueName(base.charAt(0).toUpperCase() + base.slice(1)), type, src: null, position: [0, type === 'plane' ? 0 : 0.5, 0], rotation: [0, 0, 0], scale: type === 'plane' ? [6, 1, 6] : [1, 1, 1], color: null, visible: true, settings: defaultSettings(), props: {}, ...extra };
     this.data.objects.push(o);
     return o;
   }
@@ -70,7 +77,25 @@ export class Scene {
     return true;
   }
   stop(o) { this.playing.delete(o.id); }
-  update(dt) {
+  // physics while playing: objects with gravity that aren't anchored fall until they land
+  physics(dt) {
+    for (const o of this.data.objects) {
+      const st = o.settings || {};
+      if (o.type === 'camera' || !st.gravity || st.anchored) continue;
+      o.__vy = (o.__vy || 0) - 9.8 * dt;
+      o.position[1] += o.__vy * dt;
+      const d = this.drawables().find((x) => x.obj === o);
+      let floor = 0;
+      if (d && d.box) for (const other of this.drawables()) {
+        if (other.obj === o || !other.box || !(other.obj.settings || {}).solid) continue;
+        const [a, b] = d.box, [c, e] = other.box;
+        if (a[0] < e[0] && b[0] > c[0] && a[2] < e[2] && b[2] > c[2] && e[1] <= a[1] + 0.3) floor = Math.max(floor, e[1]);
+      }
+      if (d && d.box && d.box[0][1] < floor) { o.position[1] += floor - d.box[0][1]; o.__vy = 0; }
+    }
+  }
+  update(dt, { physics = false } = {}) {
+    if (physics) this.physics(dt);
     for (const [id, a] of this.playing) {
       a.time += dt * a.speed;
       if (a.time > a.length) { if (a.loop) a.time %= a.length; else { a.time = a.length; this.playing.delete(id); } }
@@ -128,7 +153,12 @@ export class Scene {
   load(json) {
     try {
       const d = typeof json === 'string' ? JSON.parse(json) : json;
-      if (d && Array.isArray(d.objects)) { this.data = d; if (!d.objects.some((o) => o.type === 'camera')) d.objects.unshift(emptyScene().objects[0]); return; }
+      if (d && Array.isArray(d.objects)) {
+        this.data = d;
+        if (!d.objects.some((o) => o.type === 'camera')) d.objects.unshift(emptyScene().objects[0]);
+        for (const o of d.objects) { o.settings = { ...defaultSettings(), ...(o.settings || {}) }; o.props ||= {}; }
+        return;
+      }
     } catch (e) { /* a damaged scene file starts empty */ }
     this.data = emptyScene();
   }
@@ -154,7 +184,11 @@ export function makeHandle(scene, o, fail) {
     play(name) { if (!scene.play(o, name)) fail(`${o.name} has no animation called "${name}" (it has: ${scene.clipsFor(o).map((c) => c.name).join(', ') || 'none yet'})`); },
     stop() { scene.stop(o); },
     distance(other) { const p = other.__obj ? other.__obj.position : [other.x, other.y, other.z]; return round(Math.hypot(o.position[0] - p[0], o.position[1] - p[1], o.position[2] - p[2])); },
+    get anchored() { return !!(o.settings || {}).anchored; }, set anchored(v) { (o.settings ||= {}).anchored = Boolean(v); },
+    get gravity() { return !!(o.settings || {}).gravity; }, set gravity(v) { (o.settings ||= {}).gravity = Boolean(v); if (v) o.__vy = 0; },
+    get solid() { return !!(o.settings || {}).solid; }, set solid(v) { (o.settings ||= {}).solid = Boolean(v); },
     touching(other) {
+      if (!(o.settings || {}).solid || !((other.__obj && other.__obj.settings) || {}).solid) return false;
       const a = box(), b = other.__obj ? scene.drawables().find((x) => x.obj === other.__obj)?.box : null;
       if (!a || !b) return false;
       return a[0].every((v, i) => v <= b[1][i]) && b[0].every((v, i) => v <= a[1][i]);
@@ -162,10 +196,15 @@ export function makeHandle(scene, o, fail) {
     remove() { scene.remove(o.id); },
     get __obj() { return o; },
   };
-  return h;
+  // your own properties (Inspector → Properties), like ship.speed or ship.health
+  return new Proxy(h, {
+    get(t, k) { if (k in t || typeof k === 'symbol') return t[k]; return o.props && Object.hasOwn(o.props, k) ? o.props[k] : undefined; },
+    set(t, k, v) { if (k in t) { t[k] = v; return true; } (o.props ||= {})[k] = v; return true; },
+    has(t, k) { return k in t || !!(o.props && Object.hasOwn(o.props, k)); },
+  });
 }
 
-const PROP_NAMES = ['name', 'x', 'y', 'z', 'turn', 'tilt', 'roll', 'size', 'color', 'visible'];
+const PROP_NAMES = ['name', 'x', 'y', 'z', 'turn', 'tilt', 'roll', 'size', 'color', 'visible', 'anchored', 'gravity', 'solid'];
 const METHOD_ARITY = { play: 1, stop: 0, distance: 1, touching: 1, remove: 0 };
 
 // An Orange item whose properties are the 3D object's: ship.x = ship.x + 1, ship.play("fly")
@@ -179,12 +218,17 @@ export function orangeItem(scene, o, fail) {
       return r === undefined ? null : r;
     } };
   }
+  const own = () => Object.keys(o.props || {});
   class Props extends Map {
-    get(k) { return Object.hasOwn(methods, k) ? methods[k] : PROP_NAMES.includes(k) ? h[k] : undefined; }
-    has(k) { return PROP_NAMES.includes(k) || Object.hasOwn(methods, k); }
-    set(k, v) { if (!PROP_NAMES.includes(k) || k === 'name') fail(`a 3D object has no \`${k}\` to change (it has: ${PROP_NAMES.slice(1).join(', ')})`); h[k] = v; return this; }
-    keys() { return PROP_NAMES[Symbol.iterator](); }
-    *entries() { for (const k of PROP_NAMES) yield [k, h[k]]; }
+    get(k) { return Object.hasOwn(methods, k) ? methods[k] : PROP_NAMES.includes(k) ? h[k] : o.props && Object.hasOwn(o.props, k) ? o.props[k] : undefined; }
+    has(k) { return PROP_NAMES.includes(k) || Object.hasOwn(methods, k) || own().includes(k); }
+    set(k, v) {
+      if (k === 'name' || Object.hasOwn(methods, k)) fail(`you can't change ${o.name}.${k}`);
+      if (PROP_NAMES.includes(k)) h[k] = v; else (o.props ||= {})[k] = v; // a new name becomes one of its own properties
+      return this;
+    }
+    keys() { return [...PROP_NAMES, ...own()][Symbol.iterator](); }
+    *entries() { for (const k of [...PROP_NAMES, ...own()]) yield [k, this.get(k)]; }
     [Symbol.iterator]() { return this.entries(); }
   }
   return { kind: 'item', name: o.name, props: new Props(), __handle: h };

@@ -66,18 +66,32 @@
 <div id="work" class="work" hidden>
   <header class="wtop">
     <button type="button" class="brand" id="backHome" title="Back to your projects"><svg><use href="#logo"/></svg>Orange Studio</button>
-    <nav class="menus" aria-label="Menu">
+    <nav class="menus" id="pageMenus" aria-label="Menu">
       <div class="menu"><button type="button" class="mbtn" data-menu="file" aria-haspopup="menu" aria-expanded="false">File</button>
         <div class="mpanel" role="menu" data-panel="file" hidden>
-          <button type="button" role="menuitem" data-act="newOrange">New Orange script</button>
-          <button type="button" role="menuitem" data-act="newPlus">New Orange+ script</button>
-          <button type="button" role="menuitem" data-act="import">Import files…</button>
+          <button type="button" role="menuitem" data-act="newScript">New script…<kbd>Ctrl N</kbd></button>
+          <button type="button" role="menuitem" data-act="import">Import files…<kbd>Ctrl I</kbd></button>
           <hr>
           <button type="button" role="menuitem" data-act="save">Save<kbd>Ctrl S</kbd></button>
           <button type="button" role="menuitem" data-act="export">Export as ZIP</button>
           <button type="button" role="menuitem" data-act="reveal">Show project folder</button>
           <hr>
-          <button type="button" role="menuitem" data-act="close">Close project</button>
+          <button type="button" role="menuitem" data-act="settings">Settings…<kbd>Ctrl ,</kbd></button>
+          <button type="button" role="menuitem" data-act="close">Close project<kbd>Ctrl W</kbd></button>
+        </div></div>
+      <div class="menu"><button type="button" class="mbtn" data-menu="edit" aria-haspopup="menu" aria-expanded="false">Edit</button>
+        <div class="mpanel" role="menu" data-panel="edit" hidden>
+          <button type="button" role="menuitem" data-act="undo">Undo<kbd>Ctrl Z</kbd></button>
+          <button type="button" role="menuitem" data-act="redo">Redo<kbd>Ctrl Shift Z</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" data-act="cut">Cut<kbd>Ctrl X</kbd></button>
+          <button type="button" role="menuitem" data-act="copy">Copy<kbd>Ctrl C</kbd></button>
+          <button type="button" role="menuitem" data-act="paste">Paste<kbd>Ctrl V</kbd></button>
+          <button type="button" role="menuitem" data-act="selectAll">Select all<kbd>Ctrl A</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" data-act="comment">Turn lines into comments<kbd>Ctrl /</kbd></button>
+          <button type="button" role="menuitem" data-act="duplicate">Duplicate object<kbd>Ctrl D</kbd></button>
+          <button type="button" role="menuitem" data-act="deleteObj">Delete object<kbd>Del</kbd></button>
         </div></div>
       <div class="menu"><button type="button" class="mbtn" data-menu="view" aria-haspopup="menu" aria-expanded="false">View</button>
         <div class="mpanel" role="menu" data-panel="view" hidden>
@@ -85,14 +99,38 @@
           <button type="button" role="menuitem" data-act="model">Model<kbd>Ctrl 2</kbd></button>
           <button type="button" role="menuitem" data-act="animate">Animate<kbd>Ctrl 3</kbd></button>
           <hr>
+          <button type="button" role="menuitem" data-act="toolbox">Toolbox<kbd>Ctrl T</kbd></button>
           <button type="button" role="menuitem" data-act="grid">Show or hide the grid</button>
-          <button type="button" role="menuitem" data-act="settings">Settings and appearance…</button>
+          <button type="button" role="menuitem" data-act="theme">Switch light and dark</button>
+          <button type="button" role="menuitem" data-act="glass">Glass buttons on or off</button>
+        </div></div>
+      <div class="menu"><button type="button" class="mbtn" data-menu="insert" aria-haspopup="menu" aria-expanded="false">Insert</button>
+        <div class="mpanel" role="menu" data-panel="insert" hidden>
+          <button type="button" role="menuitem" data-act="add:cube">Cube</button>
+          <button type="button" role="menuitem" data-act="add:sphere">Sphere</button>
+          <button type="button" role="menuitem" data-act="add:plane">Plane</button>
+          <button type="button" role="menuitem" data-act="add:cylinder">Cylinder</button>
+          <button type="button" role="menuitem" data-act="add:cone">Cone</button>
+          <hr>
+          <button type="button" role="menuitem" data-act="import">Model or file from the computer…</button>
+          <button type="button" role="menuitem" data-act="toolbox">Something from the Toolbox…</button>
+          <hr>
+          <button type="button" role="menuitem" data-act="newScript">Script…</button>
+          <button type="button" role="menuitem" data-act="newAnim">Animation for the selected object…</button>
+        </div></div>
+      <div class="menu"><button type="button" class="mbtn" data-menu="run" aria-haspopup="menu" aria-expanded="false">Run</button>
+        <div class="mpanel" role="menu" data-panel="run" hidden>
+          <button type="button" role="menuitem" data-act="play">Play<kbd>Ctrl Enter</kbd></button>
+          <button type="button" role="menuitem" data-act="stop">Stop<kbd>Esc</kbd></button>
+          <button type="button" role="menuitem" data-act="full">Full screen creation</button>
         </div></div>
       <div class="menu"><button type="button" class="mbtn" data-menu="help" aria-haspopup="menu" aria-expanded="false">Help</button>
         <div class="mpanel" role="menu" data-panel="help" hidden>
           <button type="button" role="menuitem" data-act="lessons">Orange lessons</button>
+          <button type="button" role="menuitem" data-act="scriptTypes">Kinds of scripts</button>
           <button type="button" role="menuitem" data-act="code3d">Using 3D from code</button>
           <button type="button" role="menuitem" data-act="keys">Keyboard shortcuts</button>
+          <button type="button" role="menuitem" data-act="about">About Orange Studio</button>
         </div></div>
     </nav>
     <span class="sep"></span>
@@ -105,24 +143,37 @@
     </nav>
     <span class="grow"></span>
     <span class="avatars" id="avatars"></span>
-    <button type="button" class="btn" id="teamBtn"><i data-i="team"></i>Team<span class="dot" id="teamDot" hidden></span></button>
-    <button type="button" class="btn accent" id="play" title="Plays the script you have open (Ctrl Enter)"><i data-i="play"></i><span id="playLabel">Play</span></button>
-    <button type="button" class="btn" id="stop" disabled><i data-i="stop"></i>Stop</button>
-    <button type="button" class="btn" id="saveBtn"><i data-i="save"></i>Save</button>
+    <button type="button" class="btn" id="toolboxBtn" aria-pressed="false" aria-label="Toolbox" title="Toolbox (Ctrl T)"><i data-i="box"></i><span class="bl">Toolbox</span></button>
+    <button type="button" class="btn" id="teamBtn" aria-label="Team" title="Team"><i data-i="team"></i><span class="bl">Team</span><span class="dot" id="teamDot" hidden></span></button>
+    <button type="button" class="btn accent" id="play" title="Plays your creation: the script you have open, with your DataScripts, ServiceScripts and ObjectScripts (Ctrl Enter)"><i data-i="play"></i><span id="playLabel">Play</span></button>
+    <button type="button" class="btn" id="stop" aria-label="Stop" title="Stop" disabled><i data-i="stop"></i><span class="bl">Stop</span></button>
+    <button type="button" class="btn" id="saveBtn" aria-label="Save" title="Save (Ctrl S)"><i data-i="save"></i><span class="bl">Save</span></button>
     <button type="button" class="btn icon" id="settingsBtn" aria-label="Settings and appearance"><i data-i="gear"></i></button>
   </header>
 
   <div class="wbody">
     <nav class="wleft" aria-label="Scene and project files">
       <div id="sceneBox" class="col" hidden>
-        <p class="label">SCENE</p>
+        <div class="prow"><p class="label grow">SCENE</p>
+          <div class="menu"><button type="button" class="btn small" id="addBtn" aria-haspopup="menu" aria-expanded="false"><i data-i="plus"></i>Add</button>
+            <div class="mpanel" role="menu" id="addMenu" hidden>
+              <button type="button" role="menuitem" data-act="add:cube"><i data-i="cube"></i>Cube</button>
+              <button type="button" role="menuitem" data-act="add:sphere"><i data-i="cube"></i>Sphere</button>
+              <button type="button" role="menuitem" data-act="add:plane"><i data-i="cube"></i>Plane</button>
+              <button type="button" role="menuitem" data-act="add:cylinder"><i data-i="cube"></i>Cylinder</button>
+              <button type="button" role="menuitem" data-act="add:cone"><i data-i="cube"></i>Cone</button>
+              <hr><div id="addModels"></div>
+              <button type="button" role="menuitem" data-act="import"><i data-i="import"></i>Import a model…</button>
+              <button type="button" role="menuitem" data-act="toolbox"><i data-i="box"></i>From the Toolbox…</button>
+            </div></div>
+        </div>
         <div id="sceneTree" class="tree"></div>
       </div>
       <div class="prow"><p class="label grow">PROJECT</p>
         <div class="menu"><button type="button" class="btn icon small" id="newFileBtn" aria-label="New script" aria-haspopup="menu" aria-expanded="false"><i data-i="plus"></i></button>
           <div class="mpanel" role="menu" id="newFileMenu" hidden>
-            <button type="button" role="menuitem" data-act="newOrange">New Orange script</button>
-            <button type="button" role="menuitem" data-act="newPlus">New Orange+ script</button>
+            <button type="button" role="menuitem" data-act="newScript">New script…</button>
+            <button type="button" role="menuitem" data-act="import">Import files…</button>
           </div></div>
       </div>
       <button type="button" class="btn wide" id="importBtn"><i data-i="import"></i>Import files…</button>
@@ -137,9 +188,17 @@
           <div class="menu"><button type="button" class="tabplus" id="newScriptBtn" aria-label="New script" aria-haspopup="menu" aria-expanded="false"><i data-i="plus"></i><i data-i="down"></i></button>
             <div class="mpanel left" role="menu" id="newScriptMenu" hidden>
               <p class="label">NEW SCRIPT</p>
-              <button type="button" role="menuitem" class="mbig" data-act="newOrange"><i data-i="code" class="o"></i><span><b>Orange script</b><code>.orange · simple words</code></span></button>
-              <button type="button" role="menuitem" class="mbig" data-act="newPlus"><i data-i="code" class="p"></i><span><b>Orange+ script</b><code>.orangeplus · Orange + Python</code></span></button>
+              <button type="button" role="menuitem" class="mbig" data-act="new:script"><i data-i="code" class="o"></i><span><b>Script</b><code>runs when you press Play</code></span></button>
+              <button type="button" role="menuitem" class="mbig" data-act="new:data"><i data-i="data" class="v"></i><span><b>DataScript</b><code>values every script can use</code></span></button>
+              <button type="button" role="menuitem" class="mbig" data-act="new:service"><i data-i="gear" class="c"></i><span><b>ServiceScript</b><code>runs the whole time, alongside</code></span></button>
+              <button type="button" role="menuitem" class="mbig" data-act="new:object"><i data-i="cube" class="g"></i><span><b>ObjectScript</b><code>belongs to an object: me</code></span></button>
             </div></div>
+        </div>
+        <div class="propbar" id="propBar" hidden>
+          <label>Kind <select id="pbKind"><option value="script">Script</option><option value="data">DataScript</option><option value="service">ServiceScript</option><option value="object">ObjectScript</option></select></label>
+          <label id="pbObjBox">Belongs to <select id="pbObj"></select></label>
+          <label class="check"><input type="checkbox" id="pbOn"> Runs when you press Play</label>
+          <span class="grow"></span><span class="tiny muted" id="pbNote"></span>
         </div>
         <div class="editor" id="editorBox">
           <pre class="gutter" id="gutter" aria-hidden="true"></pre>
@@ -161,13 +220,13 @@
           <form class="inputform" id="inputForm" hidden><label class="sr" for="inputBox">Answer</label><input id="inputBox" autocomplete="off" placeholder="Type an answer and press Enter"><button class="btn small" type="submit">Send</button></form>
         </div>
       </main>
-      <aside class="sgame" aria-label="Game">
-        <div class="prow"><p class="label grow">GAME</p><span class="mono tiny muted" id="gameState">not running</span></div>
+      <aside class="sgame" aria-label="Creation">
+        <div class="prow"><p class="label grow">CREATION</p><span class="mono tiny muted" id="gameState">not running</span></div>
         <div class="gamebox" id="gameBox">
           <div class="slot3d" id="gameSlot"></div>
-          <canvas id="screen2d" width="480" height="360" tabindex="0" aria-label="Game screen" hidden></canvas>
+          <canvas id="screen2d" width="480" height="360" tabindex="0" aria-label="Your creation" hidden></canvas>
           <div class="pagebox" id="pageBox" hidden></div>
-          <p class="ghint" id="gameHint">Press <b>Play</b> to run your script. Games, 3D scenes and web pages show up here.</p>
+          <p class="ghint" id="gameHint">Press <b>Play</b> to see your creation here: 3D scenes, drawings and web pages.</p>
         </div>
         <div class="row"><button type="button" class="btn small" id="fullBtn">Full screen</button></div>
         <p class="label">HELP</p>
@@ -242,6 +301,7 @@
       <div class="field">Accent colour<div class="swatches" role="radiogroup" aria-label="Accent colour" id="setAccent"></div></div>
       <label class="field">Code text size <span class="mono" id="fontVal">14</span><input type="range" id="setFont" min="11" max="24" step="1"></label>
       <label class="field">Interface size <span class="mono" id="zoomVal">100%</span><input type="range" id="setZoom" min="80" max="130" step="5"></label>
+      <label class="check"><input type="checkbox" id="setGlass"> Glass buttons (see-through, with a soft shine)</label>
       <label class="check"><input type="checkbox" id="setLines"> Show line numbers</label>
       <label class="check"><input type="checkbox" id="setGrid"> Show the 3D grid</label>
       <label class="check"><input type="checkbox" id="setAutosave"> Save automatically while I work</label>
@@ -315,6 +375,33 @@
   <div class="dhead"><h2 id="infoTitle">Help</h2><button type="button" class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
   <div class="dbody" id="infoBody"></div>
 </dialog>
+
+<dialog id="newDlg" class="dlg" aria-labelledby="newDlgTitle">
+  <form method="dialog" id="newScriptForm">
+    <div class="dhead"><h2 id="newDlgTitle">New script</h2><button type="button" class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+    <div class="dbody col">
+      <div class="kinds2" role="radiogroup" aria-label="Kind of script" id="nsKinds"></div>
+      <div class="frow">
+        <label class="field grow">Name<input id="nsName" maxlength="40" autocomplete="off" placeholder="player"></label>
+        <div class="field">Language<div class="seg" role="radiogroup" aria-label="Language" id="nsLang"><button type="button" role="radio" data-v="orange" aria-checked="true">Orange</button><button type="button" role="radio" data-v="plus" aria-checked="false">Orange+</button></div></div>
+      </div>
+      <label class="field" id="nsObjBox">Belongs to<select id="nsObj"></select></label>
+      <p class="tiny muted" id="nsNote"></p>
+    </div>
+    <div class="dfoot"><span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button class="btn accent" id="nsGo">Create</button></div>
+  </form>
+</dialog>
+
+<aside class="toolbox" id="toolbox" aria-label="Toolbox" hidden>
+  <div class="dhead"><i data-i="box" class="o"></i><h2>Toolbox</h2><button type="button" class="x" id="tbClose" aria-label="Close the Toolbox"><i data-i="x"></i></button></div>
+  <div class="tbbody">
+    <label class="search"><i data-i="search"></i><span class="sr">Search the Toolbox</span><input id="tbSearch" type="search" placeholder="Search the Toolbox"></label>
+    <div class="seg" role="tablist" aria-label="Whose items" id="tbTabs"><button type="button" role="tab" data-v="team" aria-selected="true" aria-pressed="true">Orange team</button><button type="button" role="tab" data-v="mine" aria-selected="false" aria-pressed="false">My items</button></div>
+    <div id="tbList" class="tblist"></div>
+    <div class="row wrap" id="tbSave"><button type="button" class="btn small" id="tbSaveObj">Save selected object</button><button type="button" class="btn small" id="tbSaveScript">Save open script</button></div>
+    <p class="tiny muted" id="tbNote"></p>
+  </div>
+</aside>
 
 <div class="toast" id="toast" role="status" hidden></div>
 <script>/*__JS__*/</script>

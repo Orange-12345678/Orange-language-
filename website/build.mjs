@@ -6,7 +6,9 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { learnPage } from './learn.mjs';
 
 const root = new URL('../', import.meta.url);
-const version = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).version;
+const rawVersion = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).version;
+// 1.0.0-alpha is shown as 1.0 alpha
+const version = rawVersion.replace(/^(\d+)\.(\d+)\.0(?=$|-)/, '$1.$2').replace(/-([a-z]+)\.?/, ' $1 ').trim();
 const docs = new URL('docs/', root);
 // The website's own address, used in the install commands it shows. Leave ORANGE_SITE unset and the
 // page fills in whatever address it is opened from, so the same folder works on any host or domain.

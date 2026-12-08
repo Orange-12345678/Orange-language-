@@ -229,3 +229,58 @@ button.chip{cursor:pointer}button.chip.on{border-color:#f9c74f;color:#f9c74f}
 #infoBody{font-size:14px;line-height:1.55}#infoBody pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13px/1.6 var(--mono);white-space:pre-wrap;margin:0}
 #infoBody table{border-collapse:collapse;width:100%}#infoBody td{padding:5px 8px;border-bottom:1px solid var(--line)}#infoBody td:first-child{font-family:var(--mono);white-space:nowrap}
 @media (max-width:900px){.wleft{flex-basis:190px}.sgame,.inspector{display:none}.hside{display:none}.hmain{padding:24px}}
+
+/* ---------- glass look (Settings → Glass buttons) ---------- */
+body.glass{--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.12);--glassline:rgba(255,255,255,.16);--glasshi:rgba(255,255,255,.28);--panelglass:rgba(18,25,34,.72)}
+body.glass.light{--glass:rgba(255,255,255,.55);--glass2:rgba(255,255,255,.8);--glassline:rgba(20,32,46,.12);--glasshi:rgba(255,255,255,.95);--panelglass:rgba(255,255,255,.66)}
+body.glass .work,body.glass .home{background:radial-gradient(1100px 620px at 8% -12%,color-mix(in srgb,var(--acc) 28%,transparent),transparent 62%),radial-gradient(900px 540px at 108% 6%,rgba(80,120,255,.22),transparent 60%),radial-gradient(700px 500px at 60% 120%,rgba(46,180,120,.14),transparent 60%),var(--bg)}
+body.glass .wtop,body.glass .wleft,body.glass .inspector,body.glass .sgame,body.glass .tabs,body.glass .toolbar,body.glass .bottom,body.glass .wstatus,body.glass .timeline,body.glass .hside,body.glass .card,body.glass .propbar{background:var(--panelglass);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%)}
+body.glass .smain,body.glass .vmain{background:transparent}
+body.glass .editor{background:color-mix(in srgb,var(--bg) 82%,transparent)}
+body.glass .btn,body.glass .tabplus,body.glass .sections,body.glass .seg,body.glass .search{background:linear-gradient(180deg,var(--glass2),var(--glass));border:1px solid var(--glassline);box-shadow:inset 0 1px 0 var(--glasshi),inset 0 -1px 0 rgba(0,0,0,.12),0 6px 18px rgba(0,0,0,.18);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%)}
+body.glass .btn{border-radius:12px;transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
+body.glass .btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:inset 0 1px 0 var(--glasshi),inset 0 -1px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.24)}
+body.glass .btn:active:not(:disabled){transform:translateY(0) scale(.98)}
+body.glass .btn.accent{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 72%,#fff),var(--acc) 55%,color-mix(in srgb,var(--acc) 88%,#000));border-color:color-mix(in srgb,var(--acc) 60%,#fff);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+body.glass .secbtn.on,body.glass .seg button[aria-pressed=true],body.glass .seg button[aria-checked=true]{background:linear-gradient(180deg,var(--glasshi),var(--glass2));color:var(--ink);box-shadow:inset 0 1px 0 var(--glasshi),0 2px 8px rgba(0,0,0,.18)}
+body.glass.light .secbtn.on,body.glass.light .seg button[aria-pressed=true],body.glass.light .seg button[aria-checked=true]{background:#fff}
+body.glass .secbtn.on{box-shadow:inset 0 1px 0 var(--glasshi),inset 0 -2px 0 var(--acc-text),0 2px 8px rgba(0,0,0,.18)}
+body.glass .mpanel,body.glass .dlg,body.glass .pop,body.glass .toolbox{background:var(--panelglass);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);border-color:var(--glassline)}
+body.glass .pcard,body.glass .lang{background:linear-gradient(180deg,var(--glass2),var(--glass));backdrop-filter:blur(14px);border-color:var(--glassline)}
+body.glass .lang[aria-checked=true]{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 30%,transparent),color-mix(in srgb,var(--acc) 12%,transparent));border-color:var(--acc)}
+body.glass .viewport{background:radial-gradient(circle at 50% 40%,#132033,#070b12 75%)}
+body.mac .wtop{padding-left:16px}
+
+/* ---------- script kinds, properties and the Toolbox ---------- */
+.badge{font:600 10px var(--display);letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:1px 7px;border:1px solid currentColor;white-space:nowrap;max-width:80px;overflow:hidden;text-overflow:ellipsis}
+.badge.b-data{color:#c4a7ff}.badge.b-service{color:#7dd3fc}.badge.b-object{color:#6ee7a0}
+body.light .badge.b-data{color:#6d28d9}body.light .badge.b-service{color:#0369a1}body.light .badge.b-object{color:#15803d}
+.propbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 14px;background:var(--panel);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.propbar label{display:flex;align-items:center;gap:6px}
+.propbar select{border:1px solid var(--line2);border-radius:7px;padding:4px 8px;background:var(--bg);color:var(--ink);font-size:13px}
+.propbar .check{font-size:12.5px}.propbar .check input{width:15px;height:15px}
+.kinds2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kind{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);cursor:pointer;color:var(--ink)}
+.kind span{display:flex;flex-direction:column;gap:3px}.kind b{font-size:14px}.kind small{font-size:12px;color:var(--muted);line-height:1.4}
+.kind[aria-checked=true]{border-color:var(--acc);background:var(--acc-soft)}
+.kind i svg{width:20px;height:20px}
+.isec .check{font-size:13px;align-items:flex-start}.isec .check small{font-weight:400}
+.proprow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
+.proprow code{font-size:13px;color:var(--acc-text)}
+.proprow input{min-width:0;border:1px solid var(--line2);border-radius:7px;padding:5px 8px;background:var(--bg);color:var(--ink);font:13px var(--mono)}
+.toolbox{position:fixed;right:14px;top:64px;bottom:40px;width:340px;z-index:45;border:1px solid var(--line2);border-radius:16px;background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden}
+.toolbox .dhead{padding:12px 16px}.toolbox .dhead h2{font-size:18px}
+.tbbody{padding:12px 14px;display:flex;flex-direction:column;gap:10px;overflow:auto;flex:1}
+.tbbody .search{min-width:0}.tbbody .seg{align-self:flex-start}
+.tblist{display:flex;flex-direction:column;gap:6px}
+.tblist .label{margin-top:6px}
+.tbitem{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.tbitem b{display:block;font-size:14px}.tbitem small{display:block;font-size:12px;color:var(--muted);line-height:1.35}.tbitem small.by{color:var(--acc-text)}
+.tbic{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--panel2);color:var(--acc-text)}
+/* blurred panels each make their own layer, so lift the ones whose menus open over other panels */
+body.glass .wtop{position:relative;z-index:40}
+body.glass .wleft,body.glass .inspector,body.glass .toolbar,body.glass .tabs{position:relative;z-index:20}
+/* keep the top bar on one line: on smaller windows the buttons show just their icons */
+.wtop{flex-wrap:nowrap;min-width:0}.wtop>*{flex-shrink:0}.wtop .grow{flex-shrink:1}
+@media (max-width:1560px){.wtop .bl{display:none}.wtop #toolboxBtn,.wtop #teamBtn,.wtop #stop,.wtop #saveBtn{padding-left:10px;padding-right:10px}}
+@media (max-width:1180px){.wtop .menus{display:none}}
