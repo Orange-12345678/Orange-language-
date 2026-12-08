@@ -19,6 +19,12 @@ for (const f of ['install.sh', 'install.ps1']) writeFileSync(new URL(f, docs), r
 // The VS Code extension, downloadable straight from the website (made by scripts/build-vscode.mjs)
 await import('../scripts/build-vscode.mjs');
 writeFileSync(new URL('orange.vsix', docs), readFileSync(new URL('vscode-dist/orange.vsix', root)));
+// Orange Studio in the web browser (the same app; projects are saved in the browser there)
+{
+  const studio = new URL('studio/dist/index.html', root);
+  try { mkdirSync(new URL('studio/', docs), { recursive: true }); writeFileSync(new URL('studio/index.html', docs), readFileSync(studio)); }
+  catch (e) { console.warn('website: Orange Studio is not built yet (node studio/build.mjs), so docs/studio/ was left out'); }
+}
 // Learn Orange: the lessons, with their real output
 writeFileSync(new URL('learn.html', docs), await learnPage(version));
 // (Orange Studio is set aside for now; its code is still in app/ and desktop/, and website/studio/ has its web-app files.)

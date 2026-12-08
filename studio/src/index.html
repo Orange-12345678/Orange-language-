@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orange Studio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='13' fill='%23f26a1b'/%3E%3Cpath d='M16 4c2-3 6-3 7-2-1 3-4 4-7 2z' fill='%2316a34a'/%3E%3C/svg%3E">
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 32 32"><circle cx="16" cy="17" r="13" fill="#f26a1b"/><path d="M16 4c2-3 6-3 7-2-1 3-4 4-7 2z" fill="#16a34a"/></symbol>
+</svg>
+
+<!-- ============ the first screen: projects ============ -->
+<div id="home" class="home">
+  <nav class="hside" aria-label="Orange Studio">
+    <span class="brand big"><svg><use href="#logo"/></svg>Orange Studio</span>
+    <button type="button" class="hnav on" id="navProjects"><i data-i="grid"></i>Projects</button>
+    <button type="button" class="hnav" id="navLearn"><i data-i="book"></i>Learn Orange</button>
+    <button type="button" class="hnav" id="navSettings"><i data-i="gear"></i>Settings</button>
+    <div class="hbox"><b id="versionText">Orange Studio</b><br><span id="whereText">Your projects are saved on this computer.</span></div>
+  </nav>
+  <main class="hmain">
+    <div class="hhead">
+      <div class="grow"><h1>Welcome</h1><p class="muted">Open a project, start a new one, or join a friend.</p></div>
+      <label class="search"><i data-i="search"></i><span class="sr">Search projects</span><input id="search" type="search" placeholder="Search projects"></label>
+      <button type="button" class="btn" id="openFolder"><i data-i="folder"></i>Open from computer…</button>
+    </div>
+    <div class="hrow">
+      <section class="card grow3" aria-labelledby="newTitle">
+        <h2 id="newTitle">New project</h2>
+        <p class="muted">Starts empty: everything in it is yours to make.</p>
+        <div class="langs" role="radiogroup" aria-label="Language">
+          <button type="button" role="radio" aria-checked="true" class="lang" data-lang="orange"><span class="lrow"><b>Orange</b><code>.orange</code></span><span>Simple words like Write, claim and repeat. The best place to start.</span></button>
+          <button type="button" role="radio" aria-checked="false" class="lang plus" data-lang="plus"><span class="lrow"><b>Orange+</b><code>.orangeplus</code></span><span>All the Orange words plus the whole Python language, for bigger projects.</span></button>
+        </div>
+        <p class="tiny muted">You can add scripts in the other language later.</p>
+        <form class="frow" id="newForm">
+          <label class="field">Name<input id="newName" placeholder="My project" maxlength="60" autocomplete="off"></label>
+          <label class="field" id="saveInBox">Save in<span class="pathbox"><i data-i="folder"></i><span id="saveIn">Documents/Orange Projects</span></span></label>
+          <button type="button" class="btn" id="changeFolder">Change…</button>
+          <span class="grow"></span>
+          <button type="submit" class="btn accent" id="createBtn">Create Orange project</button>
+        </form>
+      </section>
+      <section class="card teamcard grow2" aria-labelledby="joinTitle">
+        <h2 id="joinTitle"><i data-i="team"></i>Work with a friend</h2>
+        <p>Got a team code from a friend? Type it to join their project. You'll both see the same files and each other typing, live.</p>
+        <form id="joinForm" class="col">
+          <label class="field">Team code<input id="joinCode" class="codeinput" placeholder="ABCD 2345" maxlength="9" autocomplete="off"></label>
+          <button type="submit" class="btn green"><i data-i="team"></i>Join team project</button>
+        </form>
+        <p class="tiny muted">To invite someone to your own project, open it and press <b>Team</b>.</p>
+      </section>
+    </div>
+    <section aria-labelledby="yoursTitle" class="col">
+      <h2 id="yoursTitle">Your projects</h2>
+      <div class="pgrid" id="projectGrid"></div>
+      <p class="muted" id="noProjects" hidden>No projects yet. Make your first one above!</p>
+    </section>
+  </main>
+</div>
+
+<!-- ============ inside a project ============ -->
+<div id="work" class="work" hidden>
+  <header class="wtop">
+    <button type="button" class="brand" id="backHome" title="Back to your projects"><svg><use href="#logo"/></svg>Orange Studio</button>
+    <nav class="menus" aria-label="Menu">
+      <div class="menu"><button type="button" class="mbtn" data-menu="file" aria-haspopup="menu" aria-expanded="false">File</button>
+        <div class="mpanel" role="menu" data-panel="file" hidden>
+          <button type="button" role="menuitem" data-act="newOrange">New Orange script</button>
+          <button type="button" role="menuitem" data-act="newPlus">New Orange+ script</button>
+          <button type="button" role="menuitem" data-act="import">Import files…</button>
+          <hr>
+          <button type="button" role="menuitem" data-act="save">Save<kbd>Ctrl S</kbd></button>
+          <button type="button" role="menuitem" data-act="export">Export as ZIP</button>
+          <button type="button" role="menuitem" data-act="reveal">Show project folder</button>
+          <hr>
+          <button type="button" role="menuitem" data-act="close">Close project</button>
+        </div></div>
+      <div class="menu"><button type="button" class="mbtn" data-menu="view" aria-haspopup="menu" aria-expanded="false">View</button>
+        <div class="mpanel" role="menu" data-panel="view" hidden>
+          <button type="button" role="menuitem" data-act="script">Script<kbd>Ctrl 1</kbd></button>
+          <button type="button" role="menuitem" data-act="model">Model<kbd>Ctrl 2</kbd></button>
+          <button type="button" role="menuitem" data-act="animate">Animate<kbd>Ctrl 3</kbd></button>
+          <hr>
+          <button type="button" role="menuitem" data-act="grid">Show or hide the grid</button>
+          <button type="button" role="menuitem" data-act="settings">Settings and appearance…</button>
+        </div></div>
+      <div class="menu"><button type="button" class="mbtn" data-menu="help" aria-haspopup="menu" aria-expanded="false">Help</button>
+        <div class="mpanel" role="menu" data-panel="help" hidden>
+          <button type="button" role="menuitem" data-act="lessons">Orange lessons</button>
+          <button type="button" role="menuitem" data-act="code3d">Using 3D from code</button>
+          <button type="button" role="menuitem" data-act="keys">Keyboard shortcuts</button>
+        </div></div>
+    </nav>
+    <span class="sep"></span>
+    <div class="pinfo"><b id="projName">Project</b><span id="saveState" class="mono tiny"><i data-i="check"></i> Saved to your computer</span></div>
+    <span class="grow"></span>
+    <nav class="sections" aria-label="Studio sections">
+      <button type="button" class="secbtn on" data-sec="script" aria-current="page"><i data-i="code"></i>Script</button>
+      <button type="button" class="secbtn" data-sec="model"><i data-i="cube"></i>Model</button>
+      <button type="button" class="secbtn" data-sec="animate"><i data-i="film"></i>Animate</button>
+    </nav>
+    <span class="grow"></span>
+    <span class="avatars" id="avatars"></span>
+    <button type="button" class="btn" id="teamBtn"><i data-i="team"></i>Team<span class="dot" id="teamDot" hidden></span></button>
+    <button type="button" class="btn accent" id="play" title="Plays the script you have open (Ctrl Enter)"><i data-i="play"></i><span id="playLabel">Play</span></button>
+    <button type="button" class="btn" id="stop" disabled><i data-i="stop"></i>Stop</button>
+    <button type="button" class="btn" id="saveBtn"><i data-i="save"></i>Save</button>
+    <button type="button" class="btn icon" id="settingsBtn" aria-label="Settings and appearance"><i data-i="gear"></i></button>
+  </header>
+
+  <div class="wbody">
+    <nav class="wleft" aria-label="Scene and project files">
+      <div id="sceneBox" class="col" hidden>
+        <p class="label">SCENE</p>
+        <div id="sceneTree" class="tree"></div>
+      </div>
+      <div class="prow"><p class="label grow">PROJECT</p>
+        <div class="menu"><button type="button" class="btn icon small" id="newFileBtn" aria-label="New script" aria-haspopup="menu" aria-expanded="false"><i data-i="plus"></i></button>
+          <div class="mpanel" role="menu" id="newFileMenu" hidden>
+            <button type="button" role="menuitem" data-act="newOrange">New Orange script</button>
+            <button type="button" role="menuitem" data-act="newPlus">New Orange+ script</button>
+          </div></div>
+      </div>
+      <button type="button" class="btn wide" id="importBtn"><i data-i="import"></i>Import files…</button>
+      <div id="fileGroups" class="col"></div>
+    </nav>
+
+    <!-- Script -->
+    <section class="sec" id="secScript">
+      <main class="smain">
+        <div class="tabs" id="tabsRow">
+          <div role="tablist" aria-label="Open scripts" id="tabs" class="tablist"></div>
+          <div class="menu"><button type="button" class="tabplus" id="newScriptBtn" aria-label="New script" aria-haspopup="menu" aria-expanded="false"><i data-i="plus"></i><i data-i="down"></i></button>
+            <div class="mpanel left" role="menu" id="newScriptMenu" hidden>
+              <p class="label">NEW SCRIPT</p>
+              <button type="button" role="menuitem" class="mbig" data-act="newOrange"><i data-i="code" class="o"></i><span><b>Orange script</b><code>.orange · simple words</code></span></button>
+              <button type="button" role="menuitem" class="mbig" data-act="newPlus"><i data-i="code" class="p"></i><span><b>Orange+ script</b><code>.orangeplus · Orange + Python</code></span></button>
+            </div></div>
+        </div>
+        <div class="editor" id="editorBox">
+          <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+          <div class="area" id="area">
+            <pre class="hl" id="hl" aria-hidden="true"></pre>
+            <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code"></textarea>
+            <ul class="pop" id="pop" role="listbox" aria-label="Suggestions" hidden></ul>
+            <div class="cursors" id="cursors" aria-hidden="true"></div>
+          </div>
+          <div class="empty" id="noScript" hidden><p>Open a script from the project list, or make a new one with <b>+</b>.</p></div>
+        </div>
+        <div class="bottom">
+          <div class="btabs" role="tablist" aria-label="Results">
+            <button type="button" role="tab" class="btab on" data-btab="out" aria-selected="true">Output</button>
+            <button type="button" role="tab" class="btab" data-btab="problems" aria-selected="false">Problems <span id="probCount" class="okc">0</span></button>
+          </div>
+          <div class="out mono" id="out" role="log" aria-live="polite"></div>
+          <div class="problems" id="problems" hidden></div>
+          <form class="inputform" id="inputForm" hidden><label class="sr" for="inputBox">Answer</label><input id="inputBox" autocomplete="off" placeholder="Type an answer and press Enter"><button class="btn small" type="submit">Send</button></form>
+        </div>
+      </main>
+      <aside class="sgame" aria-label="Game">
+        <div class="prow"><p class="label grow">GAME</p><span class="mono tiny muted" id="gameState">not running</span></div>
+        <div class="gamebox" id="gameBox">
+          <div class="slot3d" id="gameSlot"></div>
+          <canvas id="screen2d" width="480" height="360" tabindex="0" aria-label="Game screen" hidden></canvas>
+          <div class="pagebox" id="pageBox" hidden></div>
+          <p class="ghint" id="gameHint">Press <b>Play</b> to run your script. Games, 3D scenes and web pages show up here.</p>
+        </div>
+        <div class="row"><button type="button" class="btn small" id="fullBtn">Full screen</button></div>
+        <p class="label">HELP</p>
+        <p class="tiny muted" id="helpText">Type a word to see suggestions. Your 3D objects can be moved from code: <code>ship = find("Ship")</code> then <code>ship.x = ship.x + 1</code>.</p>
+      </aside>
+    </section>
+
+    <!-- Model -->
+    <section class="sec" id="secModel" hidden>
+      <main class="vmain">
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Tools" id="toolSeg">
+            <button type="button" data-tool="select" aria-pressed="false" title="Select (Q)">Select</button>
+            <button type="button" data-tool="move" aria-pressed="true" title="Move (W). Hold Shift to move up and down">Move</button>
+            <button type="button" data-tool="rotate" aria-pressed="false" title="Rotate (E)">Rotate</button>
+            <button type="button" data-tool="scale" aria-pressed="false" title="Scale (R)">Scale</button>
+          </div>
+          <span class="sep"></span>
+          <span class="tiny muted">Add</span>
+          <button type="button" class="btn small" data-add="cube"><i data-i="cube"></i>Cube</button>
+          <button type="button" class="btn small" data-add="sphere">Sphere</button>
+          <button type="button" class="btn small" data-add="plane">Plane</button>
+          <button type="button" class="btn small" data-add="cylinder">Cylinder</button>
+          <button type="button" class="btn small" data-add="cone">Cone</button>
+          <span class="grow"></span>
+          <button type="button" class="btn small" id="importModelBtn"><i data-i="import"></i>Import model</button>
+        </div>
+        <div class="viewport" id="modelSlot">
+          <span class="vlabel" id="vlabel">Perspective</span>
+          <span class="vhelp">Drag empty space to look around · scroll to zoom · Shift+drag to slide the view</span>
+        </div>
+      </main>
+      <aside class="inspector" id="inspector" aria-label="Inspector"></aside>
+    </section>
+
+    <!-- Animate -->
+    <section class="sec" id="secAnimate" hidden>
+      <main class="vmain">
+        <div class="viewport anim" id="animSlot"><span class="vlabel" id="alabel">Pick an object in the scene list</span></div>
+        <section class="timeline" aria-label="Timeline">
+          <div class="toolbar">
+            <button type="button" class="btn small" id="tStart" aria-label="Back to the start"><i data-i="back"></i></button>
+            <button type="button" class="btn small accent" id="tPlay"><i data-i="play"></i><span>Play</span></button>
+            <button type="button" class="btn small rec" id="tRecord" aria-pressed="false"><i data-i="record"></i>Record</button>
+            <button type="button" class="btn small" id="tKey"><i data-i="key"></i>Add keyframe</button>
+            <button type="button" class="btn small" id="tDelKey" disabled>Delete keyframe</button>
+            <span class="mono tiny" id="tFrame">Frame 0 / 60</span>
+            <span class="grow"></span>
+            <span class="mono tiny muted">30 fps</span>
+          </div>
+          <div class="tgrid" id="tGrid">
+            <div class="tnames"><div class="thead label">TRACKS</div><div id="tNames"></div></div>
+            <div class="ttracks" id="tTracks"><div class="ruler" id="ruler"></div><div id="tRows"></div><div class="playhead" id="playhead"></div></div>
+          </div>
+        </section>
+      </main>
+      <aside class="inspector" id="clipPanel" aria-label="Animations"></aside>
+    </section>
+  </div>
+  <footer class="wstatus mono"><span class="acc" id="stVersion">Orange</span><span id="stProject"></span><span id="stCounts"></span><span class="grow"></span><span id="stInfo"></span></footer>
+</div>
+
+<canvas id="view3d" class="view3d" aria-label="3D view"></canvas>
+
+<!-- ============ windows ============ -->
+<dialog id="settingsDlg" class="dlg" aria-labelledby="setTitle">
+  <div class="dhead"><h2 id="setTitle">Settings</h2><button type="button" class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="dbody">
+    <section class="col"><h3 class="label">APPEARANCE</h3>
+      <div class="field">Theme<div class="seg" role="radiogroup" aria-label="Theme" id="setTheme">
+        <button type="button" role="radio" data-v="dark" aria-checked="true">Dark</button><button type="button" role="radio" data-v="light" aria-checked="false">Light</button></div></div>
+      <div class="field">Accent colour<div class="swatches" role="radiogroup" aria-label="Accent colour" id="setAccent"></div></div>
+      <label class="field">Code text size <span class="mono" id="fontVal">14</span><input type="range" id="setFont" min="11" max="24" step="1"></label>
+      <label class="field">Interface size <span class="mono" id="zoomVal">100%</span><input type="range" id="setZoom" min="80" max="130" step="5"></label>
+      <label class="check"><input type="checkbox" id="setLines"> Show line numbers</label>
+      <label class="check"><input type="checkbox" id="setGrid"> Show the 3D grid</label>
+      <label class="check"><input type="checkbox" id="setAutosave"> Save automatically while I work</label>
+    </section>
+    <section class="col"><h3 class="label">TEAM</h3>
+      <label class="field">Your name (what friends see)<input id="setName" maxlength="24" placeholder="Your name"></label>
+      <details class="setup"><summary>Team server (Firebase) settings</summary>
+        <p class="tiny muted">Team coding sends your changes through a free Firebase Realtime Database. Paste your Firebase web app settings (the firebaseConfig object) here once. Everyone on a team uses the same settings.</p>
+        <label class="field"><span class="sr">Firebase settings</span><textarea id="setFirebase" rows="5" spellcheck="false" placeholder='{"apiKey":"…","authDomain":"…","databaseURL":"…","projectId":"…","appId":"…"}'></textarea></label>
+      </details>
+    </section>
+    <section class="col"><h3 class="label">ABOUT</h3><p class="tiny muted" id="aboutText"></p></section>
+  </div>
+</dialog>
+
+<dialog id="importDlg" class="dlg wide" aria-labelledby="impTitle">
+  <div class="dhead"><h2 id="impTitle">Import files</h2><button type="button" class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="dbody row wrap">
+    <div class="col grow">
+      <div class="drop" id="drop"><i data-i="drop" class="big o"></i><b>Drop files here</b><span class="muted tiny">or</span><button type="button" class="btn" id="chooseFiles">Choose files…</button><input type="file" id="fileInput" multiple hidden></div>
+      <ul class="implist" id="impList" aria-label="Files to import"></ul>
+    </div>
+    <aside class="card kinds"><p class="label">WHAT YOU CAN IMPORT</p>
+      <p><i data-i="cube" class="g"></i><b>3D models</b><br><code>.glb .gltf .obj</code></p>
+      <p><i data-i="film" class="y"></i><b>Animations</b><br><code>inside .glb/.gltf models, or made in Animate</code></p>
+      <p><i data-i="image" class="v"></i><b>2D pictures</b><br><code>.png .jpg .svg .gif .webp</code></p>
+      <p><i data-i="sound" class="c"></i><b>Sounds</b><br><code>.mp3 .wav .ogg</code></p>
+      <p><i data-i="code" class="o"></i><b>Scripts</b><br><code>.orange .orangeplus</code></p>
+      <p class="tiny muted">Files are copied into your project folder, so it keeps working if you move or share it.</p>
+    </aside>
+  </div>
+  <div class="dfoot"><label class="check"><input type="checkbox" id="impAdd" checked> Add 3D models to the scene</label><span class="grow"></span><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn accent" id="impGo" disabled><i data-i="import"></i>Import</button></div>
+</dialog>
+
+<dialog id="teamDlg" class="dlg wide" aria-labelledby="teamTitle">
+  <div class="dhead"><i data-i="team" class="g"></i><h2 id="teamTitle">Team</h2><span class="tiny" id="teamOn"></span><button type="button" class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="dbody row wrap">
+    <div class="col grow">
+      <section class="card col" id="teamStart">
+        <h3 class="label">WORK WITH A FRIEND</h3>
+        <p>Turn on Team to get a code. Send it to your friend: they choose <b>Join team project</b> in Orange Studio and type it in. You'll share every change live.</p>
+        <button type="button" class="btn green" id="teamCreate"><i data-i="team"></i>Turn on Team for this project</button>
+      </section>
+      <section class="card col" id="teamInvite" hidden>
+        <h3 class="label">INVITE A FRIEND</h3>
+        <div class="row wrap"><span class="bigcode mono" id="teamCode">—</span><button type="button" class="btn" id="teamCopy"><i data-i="copy"></i>Copy code</button></div>
+        <p class="tiny">Send this code to your friend. They open Orange Studio, choose <b>Join team project</b>, and type it in.</p>
+        <div class="row"><button type="button" class="btn danger" id="teamLeave">Leave team</button></div>
+      </section>
+      <section class="col"><h3 class="label">WHO'S IN THIS PROJECT</h3><ul class="members" id="members"><li class="muted">Just you, until Team is on.</li></ul></section>
+      <p class="tstatus" id="teamStatus" role="status"></p>
+    </div>
+    <aside class="card col chat" aria-labelledby="chatTitle">
+      <h3 class="label" id="chatTitle">TEAM CHAT</h3>
+      <div class="chatlog" id="chatLog" aria-live="polite"><p class="tiny muted">Messages to your team show up here.</p></div>
+      <form class="row" id="chatForm"><label class="sr" for="chatInput">Message</label><input id="chatInput" placeholder="Message your team" maxlength="300" autocomplete="off"><button type="submit" class="btn icon" aria-label="Send"><i data-i="send"></i></button></form>
+      <p class="tiny muted">Only share your code with people you know. Leaving the team keeps everything on your computer.</p>
+    </aside>
+  </div>
+</dialog>
+
+<dialog id="askDlg" class="dlg small" aria-labelledby="askTitle">
+  <form method="dialog" id="askForm">
+    <div class="dhead"><h2 id="askTitle">Name</h2></div>
+    <div class="dbody col"><label class="field"><span id="askLabel">Name</span><input id="askInput" autocomplete="off" maxlength="60"></label><p class="tiny muted" id="askNote"></p></div>
+    <div class="dfoot"><span class="grow"></span><button type="button" class="btn" value="cancel" id="askCancel">Cancel</button><button class="btn accent" value="ok" id="askOk">OK</button></div>
+  </form>
+</dialog>
+
+<dialog id="infoDlg" class="dlg" aria-labelledby="infoTitle">
+  <div class="dhead"><h2 id="infoTitle">Help</h2><button type="button" class="x" data-close aria-label="Close"><i data-i="x"></i></button></div>
+  <div class="dbody" id="infoBody"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script>/*__JS__*/</script>
+</body>
+</html>

@@ -13,7 +13,7 @@ Two friendly programming languages and an app to write them in:
 
 - **Orange**: the simple language. `end` closes every block (except items), `claim` / `reason` is if / else, and `Write(...)` shows a message. Files end in `.orange`.
 - **Orange+**: every Orange keyword plus all of Python. Files end in `.orangeplus`.
-- **Orange Studio** is set aside for now (its code is still in `app/` and `desktop/`). It will come back later for making games.
+- **Orange Studio**: the app for making games (Mac, Windows, Linux, and in a web browser). Projects are folders with scripts, 3D models, animations, pictures and sounds; there are Script, Model and Animate sections, importing, Team coding with a friend, and Settings for the look.
 
 ```orange
 function double(n)
@@ -36,9 +36,10 @@ Write(double(4))
 | Folder | What it is |
 | --- | --- |
 | `src/` | The Orange language itself, the Orange+ translator, help, lessons and Ask Orange (details below). `orange-cli.js` is the `orange` command. |
-| `app/` | **Orange Studio**. `src/` has its layout (`app.html`), look (`app.css`) and logic (`app.js`); `python/` has the Python side of Orange+ (keywords, the pygame-style game layer, and the terminal runner). `node app/build.mjs` makes one page: `app/dist/index.html`. |
+| `app/` | The first Orange Studio page; the `orange` command uses it to open game windows. `python/` has the Python side of Orange+ (keywords, the pygame-style game layer, the terminal runner), which Orange Studio uses too. |
 | `desktop/` | The desktop app: a window that shows Orange Studio, with Python included so it works offline (Electron). |
 | `vscode/` | The Orange extension for VS Code (colours, hover help, suggestions, Run button). `node scripts/build-vscode.mjs` makes `vscode-dist/orange.vsix`. |
+| `studio/` | Orange Studio: `src/app.js` (screens), `editor.js`, `runner.js` (runs Orange/Orange+), `engine3d.js` (the 3D engine and model loaders), `scene.js` (objects, animations, `find("Ship")` for code), `storage.js` (project folders), `team.js`. `node studio/build.mjs` makes `studio/dist/index.html` (needs esbuild). |
 | `website/` | The download page and the install scripts (`install.sh`, `install.ps1`). `node website/build.mjs` writes the website into `docs/`. |
 | `docs/` | The published website (built, don't edit by hand). GitHub Pages serves it. |
 | `.github/workflows/release.yml` | Builds the `orange` program and Orange Studio for Mac, Windows and Linux on GitHub, tests them, signs the Mac files, and publishes them as a release. |

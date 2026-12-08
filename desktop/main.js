@@ -1,106 +1,187 @@
-// Orange Studio desktop app: shows the Orange Studio page (app/dist/index.html) in its own window.
-// Python for Orange+ (Pyodide) is included next to it, so everything works offline.
-const { app, BrowserWindow, protocol, net, shell, Menu, ipcMain } = require('electron');
+// Orange Studio desktop app: shows the Orange Studio page (studio/dist/index.html) in its own window,
+// and saves projects as real folders on the computer (Documents/Orange Projects/<name>).
+// Python for Orange+ (Pyodide) is included next to the page, so everything works offline.
+//
+// The page can only reach project folders: the Orange Projects folder, and folders the person picked
+// themselves with "Open from computer…" or "Change…". Every path is checked here before it is used.
+const { app, BrowserWindow, protocol, net, shell, Menu, ipcMain, dialog } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const fsp = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, 'app'); // index.html and pyodide/ are copied here when the app is built
+const PROJECTS = path.join(app.getPath('documents'), 'Orange Projects');
+const SETTINGS = path.join(app.getPath('userData'), 'settings.json');
 
-// The page is served from app://studio/ instead of file://, so Python's files load like on a website.
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
 ]);
-
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.zip': 'application/zip', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
-// ---- opening .orange and .orangeplus files (double-click, "Open with", or `Orange Studio file.orange`)
-const PROGRAM = /\.(orange|orangeplus)$/i;
-let mainWindow = null;
-let pageReady = false;
-const waiting = []; // files to give the page once it has loaded
-function readProgram(file) {
-  try {
-    const full = path.resolve(file);
-    if (!PROGRAM.test(full) || fs.statSync(full).size > 2 * 1024 * 1024) return null;
-    return { name: path.basename(full), lang: /\.orangeplus$/i.test(full) ? 'plus' : 'orange', content: fs.readFileSync(full, 'utf8') };
-  } catch (e) {
-    return null;
-  }
+// ------------------------------------------------------------------ settings (and the folders the person picked)
+let settings = {};
+try { settings = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); } catch (e) { settings = {}; }
+settings.folders = Array.isArray(settings.folders) ? settings.folders.filter((f) => typeof f === 'string') : [];
+function saveSettings() { try { fs.mkdirSync(path.dirname(SETTINGS), { recursive: true }); fs.writeFileSync(SETTINGS, JSON.stringify(settings, null, 2)); } catch (e) { /* ignore */ } }
+const allowedRoots = () => [PROJECTS, ...(settings.parent ? [settings.parent] : []), ...settings.folders];
+const inside = (child, parent) => { const rel = path.relative(parent, child); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); };
+function projectDir(p) {
+  if (typeof p !== 'string' || !path.isAbsolute(p)) throw new Error('not a project folder');
+  const full = path.resolve(p);
+  if (!allowedRoots().some((r) => inside(full, path.resolve(r)))) throw new Error('Orange Studio can only open project folders you picked');
+  return full;
 }
-function openProgram(file) {
-  const prog = readProgram(file);
-  if (!prog) return;
-  if (mainWindow && pageReady) {
-    mainWindow.webContents.send('open-file', prog);
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-  } else waiting.push(prog);
+function fileIn(project, rel) {
+  const dir = projectDir(project);
+  if (typeof rel !== 'string' || !rel || path.isAbsolute(rel) || rel.split(/[\\/]/).some((x) => x === '..' || x === '')) throw new Error('bad file name');
+  const full = path.resolve(dir, rel);
+  if (!inside(full, dir) || full === dir) throw new Error('bad file name');
+  return full;
 }
-const filesIn = (argv) => argv.slice(1).filter((a) => PROGRAM.test(a) && !a.startsWith('-'));
+const remember = (dir) => { if (!settings.folders.includes(dir)) { settings.folders.unshift(dir); settings.folders = settings.folders.slice(0, 50); saveSettings(); } };
 
-// one window: opening another file sends it to the Studio that is already open
+// ------------------------------------------------------------------ the file calls the page can make
+const handlers = {
+  async listProjects() {
+    const out = [], seen = new Set();
+    const consider = async (dir, where) => {
+      if (seen.has(dir)) return;
+      seen.add(dir);
+      try {
+        const meta = JSON.parse(await fsp.readFile(path.join(dir, 'orange-project.json'), 'utf8'));
+        out.push({ path: dir, name: meta.name || path.basename(dir), language: meta.language || 'orange', modified: meta.modified || meta.created || 0, where });
+      } catch (e) { /* not a project */ }
+    };
+    for (const root of [PROJECTS, ...(settings.parent ? [settings.parent] : [])]) {
+      let names = [];
+      try { names = await fsp.readdir(root, { withFileTypes: true }); } catch (e) { continue; }
+      for (const d of names) if (d.isDirectory() && !d.name.startsWith('.')) await consider(path.join(root, d.name), root === PROJECTS ? 'Documents/Orange Projects' : root);
+    }
+    for (const f of settings.folders) await consider(f, f);
+    return out.sort((a, b) => b.modified - a.modified);
+  },
+  async createProject(name, parent) {
+    const root = parent ? projectDir(parent) : PROJECTS;
+    await fsp.mkdir(root, { recursive: true });
+    const base = String(name).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').replace(/^\.+/, '').trim().slice(0, 60) || 'My project';
+    let dir = path.join(root, base), n = 2;
+    while (fs.existsSync(dir)) dir = path.join(root, `${base} ${n++}`);
+    await fsp.mkdir(dir, { recursive: true });
+    return dir;
+  },
+  async list(project) {
+    const dir = projectDir(project), out = [];
+    const walk = async (d, prefix, depth) => {
+      if (depth > 6 || out.length > 3000) return;
+      for (const e of await fsp.readdir(d, { withFileTypes: true })) {
+        if (e.name.startsWith('.') || e.name === 'node_modules') continue;
+        const rel = prefix ? prefix + '/' + e.name : e.name;
+        if (e.isDirectory()) await walk(path.join(d, e.name), rel, depth + 1);
+        else if (e.isFile()) out.push(rel);
+      }
+    };
+    await walk(dir, '', 0);
+    return out;
+  },
+  readText: (project, rel) => fsp.readFile(fileIn(project, rel), 'utf8'),
+  async readBinary(project, rel) { return new Uint8Array(await fsp.readFile(fileIn(project, rel))); },
+  async write(project, rel, data) {
+    const f = fileIn(project, rel);
+    await fsp.mkdir(path.dirname(f), { recursive: true });
+    await fsp.writeFile(f, typeof data === 'string' ? data : Buffer.from(data));
+  },
+  async remove(project, rel) { const f = fileIn(project, rel); if ((await fsp.stat(f)).isFile()) await shell.trashItem(f).catch(() => fsp.unlink(f)); },
+  async rename(project, from, to) { const a = fileIn(project, from), b = fileIn(project, to); await fsp.mkdir(path.dirname(b), { recursive: true }); await fsp.rename(a, b); },
+  async getSettings() { const { folders, ...rest } = settings; return rest; },
+  async setSettings(v) {
+    if (!v || typeof v !== 'object') return;
+    const folders = settings.folders;
+    settings = { ...v, folders };
+    // "Save in" may only be a folder the person picked themselves
+    if (settings.parent && !(typeof settings.parent === 'string' && folders.includes(path.resolve(settings.parent)))) delete settings.parent;
+    saveSettings();
+  },
+  async chooseFolder() {
+    const r = await dialog.showOpenDialog(mainWindow, { title: 'Choose a folder', properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const dir = path.resolve(r.filePaths[0]);
+    remember(dir);
+    return dir;
+  },
+  async reveal(project) { await shell.openPath(projectDir(project)); },
+};
+for (const [name, fn] of Object.entries(handlers)) {
+  ipcMain.handle('orange:' + name, (event, ...args) => {
+    if (!event.senderFrame || !String(event.senderFrame.url).startsWith('app://')) throw new Error('not allowed');
+    return fn(...args);
+  });
+}
+
+// ------------------------------------------------------------------ opening .orange files and project folders
+const PROGRAM = /\.(orange|orangeplus)$/i;
+let mainWindow = null, pageReady = false;
+const waiting = [];
+function projectFor(file) {
+  try {
+    let dir = path.dirname(path.resolve(file));
+    for (let i = 0; i < 4; i++) { if (fs.existsSync(path.join(dir, 'orange-project.json'))) return dir; const up = path.dirname(dir); if (up === dir) break; dir = up; }
+    return path.dirname(path.resolve(file));
+  } catch (e) { return null; }
+}
+function openPath(p) {
+  let dir = null;
+  try { dir = fs.statSync(p).isDirectory() ? path.resolve(p) : PROGRAM.test(p) ? projectFor(p) : null; } catch (e) { dir = null; }
+  if (!dir) return;
+  remember(dir);
+  if (mainWindow && pageReady) { mainWindow.webContents.send('open-project', dir); if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); }
+  else waiting.push(dir);
+}
+const pathsIn = (argv) => argv.slice(1).filter((a) => !a.startsWith('-') && (PROGRAM.test(a) || (fs.existsSync(a) && fs.statSync(a).isDirectory() && fs.existsSync(path.join(a, 'orange-project.json')))));
 if (!app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', (_event, argv) => {
-  filesIn(argv).forEach(openProgram);
-  if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); }
-});
-app.on('open-file', (event, file) => { event.preventDefault(); openProgram(file); }); // macOS
+app.on('second-instance', (_e, argv) => { pathsIn(argv).forEach(openPath); if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); } });
+app.on('open-file', (event, file) => { event.preventDefault(); openPath(file); }); // macOS
 ipcMain.on('page-ready', (event) => {
   if (!mainWindow || event.sender !== mainWindow.webContents) return;
   pageReady = true;
-  while (waiting.length) mainWindow.webContents.send('open-file', waiting.shift());
+  while (waiting.length) mainWindow.webContents.send('open-project', waiting.shift());
 });
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 760,
-    minHeight: 520,
-    title: 'Orange Studio',
-    backgroundColor: '#eef1f5',
+    width: 1440, height: 900, minWidth: 900, minHeight: 600,
+    title: 'Orange Studio', backgroundColor: '#0f141b',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
+      contextIsolation: true, nodeIntegration: false, sandbox: true,
+      additionalArguments: ['--orange-projects=' + PROJECTS],
     },
   });
-  // links to websites open in the normal web browser, never inside the app
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url)) shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  win.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith('app://')) {
-      event.preventDefault();
-      if (/^https?:\/\//.test(url)) shell.openExternal(url);
-    }
-  });
-  mainWindow = win;
-  pageReady = false;
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (event, url) => { if (!url.startsWith('app://')) { event.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url); } });
+  // Export as ZIP: ask where to save it
+  win.webContents.session.on('will-download', (_e, item) => { item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('downloads'), item.getFilename()) }); });
+  mainWindow = win; pageReady = false;
   win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
   win.loadURL('app://studio/index.html');
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await fsp.mkdir(PROJECTS, { recursive: true }).catch(() => {});
   protocol.handle('app', async (request) => {
     const { pathname } = new URL(request.url);
     const file = path.normalize(path.join(ROOT, decodeURIComponent(pathname)));
-    if (!file.startsWith(ROOT + path.sep)) return new Response('Not found', { status: 404 }); // stay inside the app folder
+    if (!file.startsWith(ROOT + path.sep)) return new Response('Not found', { status: 404 });
     try {
       const res = await net.fetch(pathToFileURL(file).toString());
       const type = TYPES[path.extname(file).toLowerCase()];
       return type ? new Response(res.body, { status: res.status, headers: { 'content-type': type } }) : res;
-    } catch (e) {
-      return new Response('Not found', { status: 404 });
-    }
+    } catch (e) { return new Response('Not found', { status: 404 }); }
   });
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
-  filesIn(process.argv).forEach(openProgram);
+  pathsIn(process.argv).forEach(openPath);
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
-
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+module.exports = { handlers, projectDir, fileIn }; // for tests

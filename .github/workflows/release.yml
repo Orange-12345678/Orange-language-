@@ -2,7 +2,7 @@
 #   the Orange language (the `orange` command) for macOS, Windows and Linux: no Node.js needed,
 #   as installers (Orange.pkg, Orange-Setup.exe, .deb) and as plain programs,
 #   install.sh / install.ps1, and the source code (orange.zip, orange-plus.zip).
-# (Orange Studio is set aside for now. Its build is in git history: commit dccea48.)
+#   and Orange Studio, the app for making games: Orange-Studio.dmg, Orange-Studio-Setup.exe, Orange-Studio.AppImage
 # Publish a release with a tag like v0.6.0 on the Releases page (or push the tag) to build it.
 # "Run workflow" on the Actions tab builds everything without publishing (files are on the run's page).
 #
@@ -260,9 +260,76 @@ jobs:
           & "$env:LOCALAPPDATA\Orange\bin\orange.exe" --version
           if ($LASTEXITCODE -ne 0) { throw 'install.ps1 did not install orange' }
 
+  # ---- Orange Studio (the app for making games)
+  studio:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: --mac
+          - os: windows-latest
+            target: --win
+          - os: ubuntu-latest
+            target: --linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build the Orange Studio page
+        run: |
+          npm install --no-save --no-audit --no-fund esbuild
+          node studio/build.mjs
+      - name: Put the page and Python (Pyodide) into the app
+        shell: bash
+        run: |
+          mkdir -p desktop/app
+          cp studio/dist/index.html desktop/app/index.html
+          curl -fsSL -o pyodide.tar.bz2 "https://github.com/pyodide/pyodide/releases/download/${PYODIDE_VERSION}/pyodide-core-${PYODIDE_VERSION}.tar.bz2"
+          tar -xjf pyodide.tar.bz2 -C desktop/app
+          test -f desktop/app/pyodide/pyodide.js
+      - name: Build the installer
+        working-directory: desktop
+        shell: bash
+        env:
+          MAC_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          npm install --no-audit --no-fund
+          extra=""
+          if [ "${{ matrix.target }}" = "--mac" ] && [ -n "$MAC_CERTIFICATE" ]; then
+            export CSC_LINK="$MAC_CERTIFICATE" CSC_KEY_PASSWORD="$MAC_CERTIFICATE_PASSWORD"
+            export APPLE_APP_SPECIFIC_PASSWORD="$APPLE_APP_PASSWORD"
+            extra="-c.mac.notarize=true"
+          else
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            unset APPLE_ID APPLE_TEAM_ID
+            extra="-c.mac.identity=null"
+          fi
+          npx electron-builder ${{ matrix.target }} --publish never $extra
+      - name: Check the Mac app's signature
+        if: matrix.target == '--mac'
+        run: |
+          mkdir mnt && hdiutil attach -nobrowse -quiet -mountpoint mnt desktop/dist/Orange-Studio.dmg
+          codesign --verify --deep --strict --verbose=2 "mnt/Orange Studio.app"
+          hdiutil detach -quiet mnt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-${{ matrix.os }}
+          path: |
+            desktop/dist/Orange-Studio.dmg
+            desktop/dist/Orange-Studio-Setup.exe
+            desktop/dist/Orange-Studio.AppImage
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name != 'workflow_dispatch'
-    needs: [test, language, language-mac, language-windows-check]
+    needs: [test, language, language-mac, language-windows-check, studio]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -277,4 +344,4 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --clobber
             exit 0
           fi
-          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "Orange $GITHUB_REF_NAME" --notes "Orange $GITHUB_REF_NAME: Orange and Orange+ for everyone. Download Orange.pkg (Mac), Orange-Setup.exe (Windows) or orange-linux-x64.deb (Linux), write code in any text editor, and run it with: orange hello.orange. Free lessons are on the Orange website. Your computer may ask you to allow the download the first time, because it is not signed by Apple or Microsoft yet."
+          gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "Orange $GITHUB_REF_NAME" --notes "Orange $GITHUB_REF_NAME. The language: Orange.pkg (Mac), Orange-Setup.exe (Windows) or orange-linux-x64.deb (Linux); write code in any text editor and run it with: orange hello.orange. Orange Studio, the app for making games with scripts, 3D models and animations: Orange-Studio.dmg, Orange-Studio-Setup.exe, Orange-Studio.AppImage. Your computer may ask you to allow a download the first time, because it is not signed by Apple or Microsoft yet."

@@ -1,6 +1,6 @@
 {
   "name": "orange",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Orange and Orange+: friendly programming languages, with Orange Studio to write and run them.",
   "type": "module",
   "bin": {
@@ -12,7 +12,8 @@
     "build": "node playground/build.js && node app/build.mjs && node website/build.mjs",
     "run": "node src/orange-cli.js run",
     "run-plus": "node src/orange-cli.js run",
-    "build:cli": "node scripts/build-cli.mjs"
+    "build:cli": "node scripts/build-cli.mjs",
+    "build:studio": "node studio/build.mjs"
   },
   "engines": {
     "node": ">=20"

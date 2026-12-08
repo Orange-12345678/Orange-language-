@@ -66,8 +66,9 @@ function calleeName(c) {
 const PROPS_NEEDING_TEXT = ['colors', 'material', 'texture'];
 
 class Interpreter {
-  constructor({ out, maxDepth, maxSteps, random, host }) {
+  constructor({ out, maxDepth, maxSteps, random, host, globals }) {
     this.out = out;
+    this.globals = globals || null; // extra names a host gives every program (Orange Studio: find, Model)
     this.maxDepth = maxDepth;
     this.maxSteps = maxSteps;
     this.random = random;
@@ -101,6 +102,7 @@ class Interpreter {
   // ----- running a whole program (a generator: it can pause for Wait and forever) -----
   *main(program) {
     const env = new Env();
+    if (this.globals) for (const [name, value] of Object.entries(this.globals)) env.define(name, value);
     if (program.important) {
       try {
         this.runBlock(program.important, env);
@@ -531,8 +533,8 @@ class Interpreter {
 
 const defaultOut = (text, level) => console.log(level === 'warn' ? `warning: ${text}` : text);
 
-export function createInterpreter({ out = defaultOut, maxDepth = 500, maxSteps = Infinity, random = Math.random, host = {} } = {}) {
-  return new Interpreter({ out, maxDepth, maxSteps, random, host });
+export function createInterpreter({ out = defaultOut, maxDepth = 500, maxSteps = Infinity, random = Math.random, host = {}, globals = null } = {}) {
+  return new Interpreter({ out, maxDepth, maxSteps, random, host, globals });
 }
 
 // A JavaScript stack overflow means the Orange program nested too deeply.

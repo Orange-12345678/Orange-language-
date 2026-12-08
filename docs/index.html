@@ -35,6 +35,9 @@ h1{margin:0 0 18px;font-size:clamp(40px,6vw,60px);line-height:1.02;font-weight:8
 .seg{display:inline-flex;padding:4px;border-radius:12px;background:#1b2836;margin-bottom:16px;flex-wrap:wrap}
 .seg button{border:0;border-radius:9px;padding:9px 16px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:transparent;color:#b9c6d3}
 .seg button[aria-pressed=true]{background:#f26a1b;color:#fff}
+.studiogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.feat{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid #e2e7ee;border-radius:14px;background:#fff;font-size:15px;line-height:1.5;color:#3c4b5c}.feat b{font-size:18px;color:#14202e}
+.steps2{margin:18px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.55;max-width:760px;color:#3c4b5c}
 .macsteps{margin:18px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:14px;font-size:17px;line-height:1.55;color:#d7e0e9;max-width:640px}
 .macsteps b{color:#fff}
 kbd{font:600 13px 'DM Mono',monospace;background:#22344a;border:1px solid #2f4560;border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#fff}
@@ -90,7 +93,7 @@ footer .wrap{padding-top:32px;padding-bottom:32px;display:flex;flex-wrap:wrap;ga
 <header>
 <nav class="wrap" aria-label="Main">
 <a class="logo" href="#top"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#f26a1b"/><path d="M16 4c2-3 6-3 7-2-1 3-4 4-7 2z" fill="#16a34a"/></svg>Orange</a>
-<div class="links"><a href="#start">Get started</a><a href="learn.html">Learn</a><a href="#languages">Languages</a><a href="https://github.com/Orange-12345678/Orange-language-">GitHub</a></div>
+<div class="links"><a href="#start">Get started</a><a href="learn.html">Learn</a><a href="#studio">Orange Studio</a><a href="#languages">Languages</a><a href="https://github.com/Orange-12345678/Orange-language-">GitHub</a></div>
 <a class="pill" href="#top">Download Orange</a>
 </nav>
 </header>
@@ -108,7 +111,7 @@ footer .wrap{padding-top:32px;padding-bottom:32px;display:flex;flex-wrap:wrap;ga
 <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
 <a class="big" id="bigDownload" href="#download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Download Orange for <span id="osName2">macOS</span></span></a>
 </div>
-<p class="small"><span id="langFile">Orange.pkg</span> · Version <span class="version">0.7.1</span> · Orange and Orange+ · Free</p>
+<p class="small"><span id="langFile">Orange.pkg</span> · Version <span class="version">0.8.0</span> · Orange and Orange+ · Free</p>
 <ol class="macsteps" id="openSteps" aria-label="How to install"></ol>
 <details class="howto" style="margin-top:18px"><summary style="cursor:pointer;color:#ff9a55;font-weight:700">Or install with one command (no warning)</summary>
 <p class="howto" id="howto">Open <b>Terminal</b> and paste this:</p>
@@ -176,9 +179,27 @@ x = 40
 </div>
 </section>
 
+<section class="wrap block" id="studio">
+<p class="mono" style="margin:0 0 10px;font-size:13px;color:#c84a05">THE APP FOR MAKING GAMES</p>
+<h2>Orange Studio</h2>
+<p class="lead" style="margin-bottom:24px">Write scripts in tabs, build 3D scenes, import models, animate them on a timeline, and make it all move with Orange or Orange+ code. Work on a project with a friend, live.</p>
+<div class="studiogrid">
+<div class="feat"><b>Script</b><span>Tabs for every script, colours and suggestions as you type, and a Play button.</span></div>
+<div class="feat"><b>Model</b><span>Add shapes, import .glb, .gltf and .obj models, then move, turn and resize them.</span></div>
+<div class="feat"><b>Animate</b><span>Keyframes on a timeline. Play them from code: <code class="inline">ship.play("fly")</code></span></div>
+<div class="feat"><b>Team</b><span>Share a code with a friend and build the same project together, with chat.</span></div>
+</div>
+<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:26px">
+<a class="btn" id="studioDownload" style="background:#c84a05;margin-top:0" href="#download">Download Orange Studio for <span id="studioOs">macOS</span></a>
+<a href="studio/" style="font-weight:700">or try it in your web browser</a>
+</div>
+<ol class="steps2" id="studioSteps" aria-label="How to install Orange Studio"></ol>
+<p class="small" style="color:#5b6b7c">Your projects are saved as folders in Documents/Orange Projects. The app includes Orange, Orange+ and Python, so it works without the internet.</p>
+</section>
+
 <section class="wrap block" id="download">
 <h2>Downloads</h2>
-<p class="lead" style="margin-bottom:24px">Version <span class="version">0.7.1</span>. Orange and Orange+ come in one download. Everything is free.</p>
+<p class="lead" style="margin-bottom:24px">Version <span class="version">0.8.0</span>. Orange and Orange+ come in one download. Everything is free.</p>
 <div class="tablebox">
 <table>
 <thead><tr><th scope="col">Download</th><th scope="col">Computer</th><th scope="col">File</th><th scope="col"><span class="sr">Link</span></th></tr></thead>
@@ -186,6 +207,9 @@ x = 40
 <tr data-os="mac"><td>Orange</td><td>macOS (Apple silicon and Intel)</td><td class="mono" style="font-size:13px">Orange.pkg</td><td style="text-align:right"><a data-file="Orange.pkg" href="#">Download</a></td></tr>
 <tr data-os="win"><td>Orange</td><td>Windows 10 and 11</td><td class="mono" style="font-size:13px">Orange-Setup.exe</td><td style="text-align:right"><a data-file="Orange-Setup.exe" href="#">Download</a></td></tr>
 <tr data-os="linux"><td>Orange</td><td>Linux: Ubuntu, Debian, Mint… (x64, ARM)</td><td class="mono" style="font-size:13px">orange-linux-x64.deb</td><td style="text-align:right"><a data-file="orange-linux-x64.deb" href="#">x64</a> · <a data-file="orange-linux-arm64.deb" href="#">ARM</a></td></tr>
+<tr data-os="mac"><td>Orange Studio</td><td>macOS (Apple silicon and Intel)</td><td class="mono" style="font-size:13px">Orange-Studio.dmg</td><td style="text-align:right"><a data-file="Orange-Studio.dmg" href="#">Download</a></td></tr>
+<tr data-os="win"><td>Orange Studio</td><td>Windows 10 and 11</td><td class="mono" style="font-size:13px">Orange-Studio-Setup.exe</td><td style="text-align:right"><a data-file="Orange-Studio-Setup.exe" href="#">Download</a></td></tr>
+<tr data-os="linux"><td>Orange Studio</td><td>Linux</td><td class="mono" style="font-size:13px">Orange-Studio.AppImage</td><td style="text-align:right"><a data-file="Orange-Studio.AppImage" href="#">Download</a></td></tr>
 <tr><td>Orange for VS Code</td><td>Colours, help and a Run button in VS Code (any computer)</td><td class="mono" style="font-size:13px">orange.vsix</td><td style="text-align:right"><a href="orange.vsix" download>Download</a></td></tr>
 <tr><td>Just the orange program</td><td>For other Linux computers, or to put it somewhere yourself</td><td class="mono" style="font-size:13px">orange-macos · orange-windows-x64.exe · orange-linux-x64</td><td style="text-align:right"><a data-file="orange-macos" href="#">Mac</a> · <a data-file="orange-windows-x64.exe" href="#">Win</a> · <a data-file="orange-linux-x64" href="#">Linux</a></td></tr>
 <tr><td>Source code</td><td>For people who want to change Orange (needs Node.js)</td><td class="mono" style="font-size:13px">orange.zip · orange-plus.zip</td><td style="text-align:right"><a data-file="orange.zip" href="#">Orange</a> · <a data-file="orange-plus.zip" href="#">Orange+</a></td></tr>
@@ -201,7 +225,7 @@ x = 40
 <ol class="steps">
 <li><span class="num">1</span><h3>Install Orange</h3><p>Download Orange from the <a href="#top">top of this page</a> and open it. (Or paste the one-line install command.)</p></li>
 <li><span class="num">2</span><h3>Write a program</h3><p>Make a file called <code class="inline">hello.orange</code> in TextEdit, Notepad or VS Code (<a href="learn.html#editors">see how</a>) and type <code class="inline">Write("Hello!")</code>. Use <code class="inline">.orangeplus</code> for Orange+.</p></li>
-<li><span class="num">3</span><h3>Run it</h3><p>Type <code class="inline">orange hello.orange</code>, then try the <a href="learn.html">lessons</a>.</p></li>
+<li><span class="num">3</span><h3>Run it</h3><p>Type <code class="inline">orange hello.orange</code>, then try the <a href="learn.html">lessons</a>. Ready to make games? Get <a href="#studio">Orange Studio</a>.</p></li>
 </ol>
 </section>
 </main>
@@ -221,9 +245,9 @@ x = 40
   if (/^https?:/.test(SITE)) for (const c of document.querySelectorAll('code')) if (c.textContent.includes('__SITE__')) c.textContent = c.textContent.split('__SITE__').join(SITE);
   const RELEASES = 'https://github.com/Orange-12345678/Orange-language-/releases/latest/download/';
   const OS = {
-    mac: ['macOS', '', 'Open <b>Terminal</b> and paste this:', `curl -fsSL ${SITE}install.sh | sh`, 'Orange.pkg'],
-    win: ['Windows', '', 'Open <b>PowerShell</b> (search for it in the Start menu) and paste this:', `irm ${SITE}install.ps1 | iex`, 'Orange-Setup.exe'],
-    linux: ['Linux', '', 'Open a <b>terminal</b> and paste this:', `curl -fsSL ${SITE}install.sh | sh`, 'orange-linux-x64.deb'],
+    mac: ['macOS', 'Orange-Studio.dmg', 'Open <b>Terminal</b> and paste this:', `curl -fsSL ${SITE}install.sh | sh`, 'Orange.pkg'],
+    win: ['Windows', 'Orange-Studio-Setup.exe', 'Open <b>PowerShell</b> (search for it in the Start menu) and paste this:', `irm ${SITE}install.ps1 | iex`, 'Orange-Setup.exe'],
+    linux: ['Linux', 'Orange-Studio.AppImage', 'Open a <b>terminal</b> and paste this:', `curl -fsSL ${SITE}install.sh | sh`, 'orange-linux-x64.deb'],
   };
   const TRY = 'then type <code class="inline" style="background:#1b2836;color:#e6edf4">orange new hello</code> and <code class="inline" style="background:#1b2836;color:#e6edf4">orange hello.orange</code>';
   // how to open the download (it isn't certified by Apple or Microsoft yet, so the computer asks first)
@@ -247,9 +271,17 @@ x = 40
       'Open a terminal, ' + TRY + '.',
     ],
   };
+  const STUDIO_STEPS = {
+    mac: ['Open <b>Orange-Studio.dmg</b> and drag <b>Orange Studio</b> into <b>Applications</b>.', 'Open it. The first time, your Mac says it can\'t verify it: click <b>Done</b> (not Move to Trash), then go to <b>System Settings → Privacy &amp; Security</b>, click <b>Open Anyway</b> and enter your password.', 'From then on it opens like any other app.'],
+    win: ['Open <b>Orange-Studio-Setup.exe</b>.', 'If Windows says “Windows protected your PC”, click <b>More info</b>, then <b>Run anyway</b>.', 'Orange Studio opens when it is installed, and is in your Start menu.'],
+    linux: ['Download <b>Orange-Studio.AppImage</b>.', 'Right-click it, choose <b>Properties → Permissions</b> and allow it to run as a program (or run <code class="inline">chmod +x Orange-Studio.AppImage</code>).', 'Double-click it to open Orange Studio.'],
+  };
   for (const a of document.querySelectorAll('a[data-file]')) a.href = RELEASES + a.dataset.file;
   const pickOS = (os) => {
-    const [name, , how, cmd, lang] = OS[os];
+    const [name, studioFile, how, cmd, lang] = OS[os];
+    document.getElementById('studioOs').textContent = name;
+    document.getElementById('studioDownload').href = RELEASES + studioFile;
+    document.getElementById('studioSteps').innerHTML = STUDIO_STEPS[os].map((t) => `<li>${t}</li>`).join('');
     document.getElementById('osName2').textContent = name;
     document.getElementById('langFile').textContent = lang;
     document.getElementById('bigDownload').href = RELEASES + lang;
