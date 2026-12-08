@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('orangeFiles', {
   remove: call('remove'),
   rename: call('rename'),
   getSettings: call('getSettings'),
+  checkUpdate: call('checkUpdate'),
+  openDownload: call('openDownload'),
   setSettings: call('setSettings'),
   chooseFolder: call('chooseFolder'),
   reveal: call('reveal'),

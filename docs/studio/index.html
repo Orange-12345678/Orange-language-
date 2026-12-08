@@ -291,6 +291,9 @@ body.glass .wleft,body.glass .inspector,body.glass .toolbar,body.glass .tabs{pos
 .wtop{flex-wrap:nowrap;min-width:0}.wtop>*{flex-shrink:0}.wtop .grow{flex-shrink:1}
 @media (max-width:1560px){.wtop .bl{display:none}.wtop #toolboxBtn,.wtop #teamBtn,.wtop #stop,.wtop #saveBtn{padding-left:10px;padding-right:10px}}
 @media (max-width:1180px){.wtop .menus{display:none}}
+.updatebar{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(720px,calc(100vw - 28px));padding:12px 14px 12px 18px;border-radius:16px;border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line2));background:var(--panel);box-shadow:0 18px 48px rgba(0,0,0,.4);color:var(--ink);font-size:13.5px;line-height:1.45}
+.updatebar small{color:var(--muted);font-size:12.5px}
+body.glass .updatebar{background:var(--panelglass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%)}
 </style>
 </head>
 <body>
@@ -416,6 +419,7 @@ body.glass .wleft,body.glass .inspector,body.glass .toolbar,body.glass .tabs{pos
           <button type="button" role="menuitem" data-act="scriptTypes">Kinds of scripts</button>
           <button type="button" role="menuitem" data-act="code3d">Using 3D from code</button>
           <button type="button" role="menuitem" data-act="keys">Keyboard shortcuts</button>
+          <button type="button" role="menuitem" data-act="updates">Check for updates</button>
           <button type="button" role="menuitem" data-act="about">About Orange Studio</button>
         </div></div>
     </nav>
@@ -587,6 +591,7 @@ body.glass .wleft,body.glass .inspector,body.glass .toolbar,body.glass .tabs{pos
       <div class="field">Accent colour<div class="swatches" role="radiogroup" aria-label="Accent colour" id="setAccent"></div></div>
       <label class="field">Code text size <span class="mono" id="fontVal">14</span><input type="range" id="setFont" min="11" max="24" step="1"></label>
       <label class="field">Interface size <span class="mono" id="zoomVal">100%</span><input type="range" id="setZoom" min="80" max="130" step="5"></label>
+      <label class="check"><input type="checkbox" id="setUpdates"> Tell me when a new version is out (desktop app)</label>
       <label class="check"><input type="checkbox" id="setGlass"> Glass buttons (see-through, with a soft shine)</label>
       <label class="check"><input type="checkbox" id="setLines"> Show line numbers</label>
       <label class="check"><input type="checkbox" id="setGrid"> Show the 3D grid</label>
@@ -6027,7 +6032,7 @@ end
     }, 2600);
   }
   var ACCENTS = { orange: "#c84a05", blue: "#2563eb", green: "#15803d", purple: "#7c3aed", pink: "#be185d" };
-  var settings = { theme: "dark", accent: "orange", font: 14, zoom: 100, lines: true, grid: true, autosave: true, glass: true, name: "", firebase: "", parent: null, toolbox: [] };
+  var settings = { theme: "dark", accent: "orange", font: 14, zoom: 100, lines: true, grid: true, autosave: true, glass: true, updates: true, name: "", firebase: "", parent: null, toolbox: [] };
   async function loadSettings() {
     try {
       settings = { ...settings, ...await store.getSettings() };
@@ -6085,6 +6090,7 @@ end
     $("setGrid").checked = settings.grid;
     $("setAutosave").checked = settings.autosave;
     $("setGlass").checked = settings.glass !== false;
+    if ($("setUpdates")) $("setUpdates").checked = settings.updates !== false;
     $("setName").value = settings.name;
     $("setFirebase").value = settings.firebase;
     $("aboutText").textContent = `Orange Studio ${VERSION} (${RAW_VERSION}). Projects are saved in ${store.where}. Orange and Orange+ are free for everyone.`;
@@ -6112,6 +6118,46 @@ end
     settings.glass = e.target.checked;
     saveSettings();
   };
+  if ($("setUpdates")) $("setUpdates").onchange = (e) => {
+    settings.updates = e.target.checked;
+    saveSettings();
+  };
+  function showUpdate(u) {
+    let bar = $("updateBar");
+    if (!bar) {
+      bar = el("div", "updatebar");
+      bar.id = "updateBar";
+      bar.setAttribute("role", "status");
+      document.body.append(bar);
+    }
+    bar.textContent = "";
+    const pretty = (v) => v.replace(/^(\d+)\.(\d+)\.0(?=$|-)/, "$1.$2").replace(/-([a-z]+)\.?/, " $1 ").trim();
+    const t = el("span", "grow");
+    t.append(el("b", "", `Orange Studio v${pretty(u.latest)} is out!`), el("small", "", ` You have v${pretty(u.current)}. Download it, then replace the old app. Your projects stay safe in Documents/Orange Projects.`));
+    const go = el("button", "btn small accent", "Download");
+    go.type = "button";
+    go.onclick = () => window.orangeFiles.openDownload();
+    const later = el("button", "x");
+    later.type = "button";
+    later.setAttribute("aria-label", "Later");
+    later.append(icon("x"));
+    later.onclick = () => bar.remove();
+    bar.append(t, go, later);
+    fillIcons(bar);
+  }
+  async function checkUpdates(byHand = false) {
+    if (!window.orangeFiles || !window.orangeFiles.checkUpdate) {
+      if (byHand) info("Updates", "<p>In your web browser you always get the newest Orange Studio. The app checks for updates by itself.</p>");
+      return;
+    }
+    try {
+      const u = await window.orangeFiles.checkUpdate();
+      if (u.newer) showUpdate(u);
+      else if (byHand) toast(`You have the newest Orange Studio (${VERSION})`);
+    } catch (err) {
+      if (byHand) toast("Could not check for updates. Are you online?");
+    }
+  }
   $("setGrid").onchange = (e) => {
     settings.grid = e.target.checked;
     saveSettings();
@@ -8033,6 +8079,7 @@ ${v}.stop()`)));
       settings.theme = "light";
       saveSettings();
     },
+    updates: () => checkUpdates(true),
     glass: () => {
       settings.glass = settings.glass === false;
       saveSettings();
@@ -8209,8 +8256,9 @@ ${v}.stop()`)));
     await showHome();
     if (window.orangeFiles && window.orangeFiles.onMenu) window.orangeFiles.onMenu((act) => {
       const f = ACTIONS[act];
-      if (f && (P2 || ["settings", "lessons", "keys", "about", "openFolder", "scriptTypes", "code3d", "themeDark", "themeLight", "glass"].includes(act))) f();
+      if (f && (P2 || ["settings", "lessons", "keys", "about", "openFolder", "scriptTypes", "code3d", "themeDark", "themeLight", "glass", "updates"].includes(act))) f();
     });
+    if (window.orangeFiles && window.orangeFiles.checkUpdate && settings.updates !== false) setTimeout(() => checkUpdates(false), 2500);
     if (window.orangeFiles && window.orangeFiles.platform === "darwin") {
       $("pageMenus").hidden = true;
       document.body.classList.add("mac");

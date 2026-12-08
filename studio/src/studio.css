@@ -284,3 +284,6 @@ body.glass .wleft,body.glass .inspector,body.glass .toolbar,body.glass .tabs{pos
 .wtop{flex-wrap:nowrap;min-width:0}.wtop>*{flex-shrink:0}.wtop .grow{flex-shrink:1}
 @media (max-width:1560px){.wtop .bl{display:none}.wtop #toolboxBtn,.wtop #teamBtn,.wtop #stop,.wtop #saveBtn{padding-left:10px;padding-right:10px}}
 @media (max-width:1180px){.wtop .menus{display:none}}
+.updatebar{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(720px,calc(100vw - 28px));padding:12px 14px 12px 18px;border-radius:16px;border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line2));background:var(--panel);box-shadow:0 18px 48px rgba(0,0,0,.4);color:var(--ink);font-size:13.5px;line-height:1.45}
+.updatebar small{color:var(--muted);font-size:12.5px}
+body.glass .updatebar{background:var(--panelglass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%)}

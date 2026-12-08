@@ -110,7 +110,29 @@ const handlers = {
     return dir;
   },
   async reveal(project) { await shell.openPath(projectDir(project)); },
+  // ---- updates: asks GitHub for the newest release and compares it with this app's version
+  async checkUpdate() {
+    const current = app.getVersion();
+    const res = await net.fetch('https://api.github.com/repos/Orange-12345678/Orange-language-/releases/latest', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Orange-Studio' } });
+    if (!res.ok) throw new Error('Could not reach GitHub (' + res.status + ')');
+    const r = await res.json();
+    const latest = String(r.tag_name || '').replace(/^v/, '');
+    return { current, latest, newer: newerVersion(latest, current), name: String(r.name || '') };
+  },
+  // opens the download part of the Orange website in the web browser (always this one address)
+  async openDownload() { await shell.openExternal('https://orange-12345678.github.io/Orange-language-/#studio'); },
 };
+// is a newer than b? 1.0.0-alpha < 1.0.0-beta < 1.0.0 < 1.0.1
+function newerVersion(a, b) {
+  const parse = (v) => { const m = /^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/.exec(v); return m ? { n: [+m[1], +m[2], +m[3]], pre: m[4] || '' } : null; };
+  const x = parse(a), y = parse(b);
+  if (!x || !y) return false;
+  for (let i = 0; i < 3; i++) if (x.n[i] !== y.n[i]) return x.n[i] > y.n[i];
+  if (x.pre === y.pre) return false;
+  if (!x.pre) return true;
+  if (!y.pre) return false;
+  return x.pre.localeCompare(y.pre, 'en', { numeric: true }) > 0;
+}
 for (const [name, fn] of Object.entries(handlers)) {
   ipcMain.handle('orange:' + name, (event, ...args) => {
     if (!event.senderFrame || !String(event.senderFrame.url).startsWith('app://')) throw new Error('not allowed');
@@ -154,7 +176,7 @@ function buildMenu() {
   const item = (label, act, accelerator) => ({ label, click: send(act), ...(accelerator ? { accelerator } : {}) });
   const template = [
     ...(mac ? [{ label: 'Orange Studio', submenu: [
-      item('About Orange Studio', 'about'), { type: 'separator' },
+      item('About Orange Studio', 'about'), item('Check for Updates…', 'updates'), { type: 'separator' },
       item('Settings…', 'settings', 'Cmd+,'), { type: 'separator' },
       { role: 'services' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' },
     ] }] : []),
@@ -201,6 +223,7 @@ function buildMenu() {
     { role: 'windowMenu' },
     { role: 'help', submenu: [
       item('Orange Lessons', 'lessons'), item('Kinds of Scripts', 'scriptTypes'), item('Using 3D from Code', 'code3d'), item('Keyboard Shortcuts', 'keys'),
+      item('Check for Updates…', 'updates'),
       { type: 'separator' }, { label: 'Orange Website', click: () => shell.openExternal('https://orange-12345678.github.io/Orange-language-/') },
     ] },
   ];
@@ -245,4 +268,4 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-module.exports = { handlers, projectDir, fileIn }; // for tests
+module.exports = { handlers, projectDir, fileIn, newerVersion }; // for tests

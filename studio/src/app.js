@@ -26,7 +26,7 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = fals
 
 // ------------------------------------------------------------------ settings and appearance
 const ACCENTS = { orange: '#c84a05', blue: '#2563eb', green: '#15803d', purple: '#7c3aed', pink: '#be185d' };
-let settings = { theme: 'dark', accent: 'orange', font: 14, zoom: 100, lines: true, grid: true, autosave: true, glass: true, name: '', firebase: '', parent: null, toolbox: [] };
+let settings = { theme: 'dark', accent: 'orange', font: 14, zoom: 100, lines: true, grid: true, autosave: true, glass: true, updates: true, name: '', firebase: '', parent: null, toolbox: [] };
 async function loadSettings() { try { settings = { ...settings, ...(await store.getSettings()) }; } catch (e) { /* defaults */ } applySettings(); }
 function saveSettings() { store.setSettings(settings).catch(() => {}); applySettings(); }
 function applySettings() {
@@ -51,7 +51,7 @@ function openSettings() {
   }
   $('setFont').value = settings.font; $('fontVal').textContent = settings.font;
   $('setZoom').value = settings.zoom; $('zoomVal').textContent = settings.zoom + '%';
-  $('setLines').checked = settings.lines; $('setGrid').checked = settings.grid; $('setAutosave').checked = settings.autosave; $('setGlass').checked = settings.glass !== false;
+  $('setLines').checked = settings.lines; $('setGrid').checked = settings.grid; $('setAutosave').checked = settings.autosave; $('setGlass').checked = settings.glass !== false; if ($('setUpdates')) $('setUpdates').checked = settings.updates !== false;
   $('setName').value = settings.name; $('setFirebase').value = settings.firebase;
   $('aboutText').textContent = `Orange Studio ${VERSION} (${RAW_VERSION}). Projects are saved in ${store.where}. Orange and Orange+ are free for everyone.`;
   if (!d.open) d.showModal();
@@ -61,6 +61,30 @@ $('setZoom').onchange = (e) => { settings.zoom = +e.target.value; $('zoomVal').t
 $('setZoom').oninput = (e) => { $('zoomVal').textContent = e.target.value + '%'; };
 $('setLines').onchange = (e) => { settings.lines = e.target.checked; saveSettings(); };
 $('setGlass').onchange = (e) => { settings.glass = e.target.checked; saveSettings(); };
+if ($('setUpdates')) $('setUpdates').onchange = (e) => { settings.updates = e.target.checked; saveSettings(); };
+
+// ---- updates (desktop app): a banner when a newer Orange Studio is on GitHub
+function showUpdate(u) {
+  let bar = $('updateBar');
+  if (!bar) {
+    bar = el('div', 'updatebar'); bar.id = 'updateBar'; bar.setAttribute('role', 'status');
+    document.body.append(bar);
+  }
+  bar.textContent = '';
+  const pretty = (v) => v.replace(/^(\d+)\.(\d+)\.0(?=$|-)/, '$1.$2').replace(/-([a-z]+)\.?/, ' $1 ').trim();
+  const t = el('span', 'grow'); t.append(el('b', '', `Orange Studio v${pretty(u.latest)} is out!`), el('small', '', ` You have v${pretty(u.current)}. Download it, then replace the old app. Your projects stay safe in Documents/Orange Projects.`));
+  const go = el('button', 'btn small accent', 'Download'); go.type = 'button'; go.onclick = () => window.orangeFiles.openDownload();
+  const later = el('button', 'x'); later.type = 'button'; later.setAttribute('aria-label', 'Later'); later.append(icon('x')); later.onclick = () => bar.remove();
+  bar.append(t, go, later); fillIcons(bar);
+}
+async function checkUpdates(byHand = false) {
+  if (!window.orangeFiles || !window.orangeFiles.checkUpdate) { if (byHand) info('Updates', '<p>In your web browser you always get the newest Orange Studio. The app checks for updates by itself.</p>'); return; }
+  try {
+    const u = await window.orangeFiles.checkUpdate();
+    if (u.newer) showUpdate(u);
+    else if (byHand) toast(`You have the newest Orange Studio (${VERSION})`);
+  } catch (err) { if (byHand) toast('Could not check for updates. Are you online?'); }
+}
 $('setGrid').onchange = (e) => { settings.grid = e.target.checked; saveSettings(); };
 $('setAutosave').onchange = (e) => { settings.autosave = e.target.checked; saveSettings(); };
 $('setName').onchange = (e) => { settings.name = e.target.value.trim().slice(0, 24); saveSettings(); };
@@ -1030,6 +1054,7 @@ const ACTIONS = {
   undo: () => editCmd('undo'), redo: () => editCmd('redo'), cut: () => editCmd('cut'), copy: () => editCmd('copy'), paste: () => editCmd('paste'), selectAll: () => editCmd('selectAll'),
   comment: () => { if (active) { editor.ta.focus(); editor.toggleComment(); } }, duplicate: duplicateSelected, deleteObj: deleteSelected,
   toolbox: () => openToolbox(true), theme: () => { settings.theme = settings.theme === 'light' ? 'dark' : 'light'; saveSettings(); }, themeDark: () => { settings.theme = 'dark'; saveSettings(); }, themeLight: () => { settings.theme = 'light'; saveSettings(); },
+  updates: () => checkUpdates(true),
   glass: () => { settings.glass = settings.glass === false; saveSettings(); },
   play: () => play(), stop: () => runner.stop(), full: () => $('fullBtn').click(),
   newAnim: () => { setSection('animate'); newClip(); },
@@ -1098,7 +1123,8 @@ setPickLang('orange');
 loadSettings().then(async () => {
   await showHome();
   // desktop app: a project folder or .orange file opened from the computer
-  if (window.orangeFiles && window.orangeFiles.onMenu) window.orangeFiles.onMenu((act) => { const f = ACTIONS[act]; if (f && (P || ['settings', 'lessons', 'keys', 'about', 'openFolder', 'scriptTypes', 'code3d', 'themeDark', 'themeLight', 'glass'].includes(act))) f(); });
+  if (window.orangeFiles && window.orangeFiles.onMenu) window.orangeFiles.onMenu((act) => { const f = ACTIONS[act]; if (f && (P || ['settings', 'lessons', 'keys', 'about', 'openFolder', 'scriptTypes', 'code3d', 'themeDark', 'themeLight', 'glass', 'updates'].includes(act))) f(); });
+  if (window.orangeFiles && window.orangeFiles.checkUpdate && settings.updates !== false) setTimeout(() => checkUpdates(false), 2500);
   if (window.orangeFiles && window.orangeFiles.platform === 'darwin') { $('pageMenus').hidden = true; document.body.classList.add('mac'); }
   if (window.orangeFiles && window.orangeFiles.onOpenProject) window.orangeFiles.onOpenProject((dir) => { if (P && P.path === dir) return; if (P) saveAll(true).then(() => openWork(dir)); else openWork(dir); });
 });
