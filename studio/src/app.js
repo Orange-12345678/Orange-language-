@@ -1249,7 +1249,11 @@ async function useToolboxItem(it) {
   if (!P) return;
   if (it.kind === 'build') {
     if (section === 'script') setSection('model');
-    const x0 = freeX(); let last = null;
+    // put it to the right of everything already there, with a gap
+    let right = -Infinity;
+    for (const o of scene.objects()) if (o.type !== 'camera' && o.type !== 'plane') right = Math.max(right, o.position[0] + Math.abs(o.scale[0]) / 2);
+    const half = Math.max(...it.parts.map((x) => Math.abs(x.position[0]) + Math.abs(x.scale[0]) / 2));
+    const x0 = Number.isFinite(right) ? Math.round((right + 1 + half) * 2) / 2 : 0; let last = null;
     for (const part of it.parts) { last = scene.add(part.type, { position: [part.position[0] + x0, part.position[1], part.position[2]], rotation: part.rotation.slice(), scale: part.scale.slice(), color: part.color }); last.name = scene.uniqueName(part.name); }
     select(last); sceneChanged(); toast(`Added ${it.name}`);
     return;

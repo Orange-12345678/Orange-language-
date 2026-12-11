@@ -72,10 +72,26 @@ function slerp(a, b, t) {
 
 // ------------------------------------------------------------------ colours
 const NAMED = { orange: '#f26a1b', red: '#e5484d', green: '#2fb36b', blue: '#3b82f6', yellow: '#facc15', purple: '#8b5cf6', pink: '#ec4899', white: '#ffffff', black: '#111111', gray: '#8a94a3', grey: '#8a94a3', brown: '#8b5a2b', gold: '#f5b301', silver: '#c0c6cf', cyan: '#22d3ee', navy: '#1e3a8a', lime: '#84cc16', teal: '#14b8a6', midnightblue: '#191970' };
+// the browser already knows every standard colour name; ask it, and remember the answer
+const nameCache = new Map();
+let nameCtx = null;
+function cssName(name) {
+  if (nameCache.has(name)) return nameCache.get(name);
+  let hex = null;
+  try {
+    nameCtx ||= document.createElement('canvas').getContext('2d');
+    nameCtx.fillStyle = '#000000'; nameCtx.fillStyle = name; const a = nameCtx.fillStyle;
+    nameCtx.fillStyle = '#ffffff'; nameCtx.fillStyle = name; const b = nameCtx.fillStyle;
+    if (a === b && /^#[0-9a-f]{6}$/.test(a)) hex = a; // both agree, so the name is real
+  } catch (e) { hex = null; }
+  nameCache.set(name, hex);
+  return hex;
+}
 export function parseColor(c, fallback = [0.6, 0.6, 0.6, 1]) {
   if (Array.isArray(c)) return [c[0], c[1], c[2], c[3] ?? 1];
   let s = String(c || '').trim().toLowerCase();
   if (NAMED[s]) s = NAMED[s];
+  else if (/^[a-z]+$/.test(s)) s = cssName(s) || s; // any standard colour name Orange knows (hotpink, skyblue...)
   let m = /^#([0-9a-f]{3})$/.exec(s);
   if (m) s = '#' + m[1].split('').map((h) => h + h).join('');
   m = /^#([0-9a-f]{6})$/.exec(s);
