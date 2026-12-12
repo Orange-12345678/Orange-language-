@@ -4,8 +4,8 @@ Write("The rest of the script starts here")
 Write(shout(greeting))
 
 important;(
-  function shout(text)
-    return text + "!"
+  function shout(word)
+    return word + "!"
   end
   greeting = "Ready"
   Write("checking first")
