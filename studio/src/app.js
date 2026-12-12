@@ -154,6 +154,7 @@ for (const b of document.querySelectorAll('.lang')) b.addEventListener('click', 
 async function showHome() {
   $('work').hidden = true; $('home').hidden = false;
   $('versionText').textContent = 'Orange Studio ' + VERSION;
+  renderStarters(); heroLoop();
   $('whereText').textContent = store.kind === 'desktop' ? 'Your projects are folders on this computer.' : 'In a web browser, projects are saved in this browser. Get the app to save them as folders.';
   $('saveIn').textContent = settings.parent || (store.kind === 'desktop' ? store.where : 'This web browser');
   $('changeFolder').hidden = store.kind !== 'desktop';
@@ -164,7 +165,7 @@ async function showHome() {
   const grid = $('projectGrid'); grid.textContent = '';
   for (const p of list.filter((x) => !q || x.name.toLowerCase().includes(q))) {
     const b = el('button', 'pcard'); b.type = 'button';
-    const th = el('span', 'pthumb'); th.append(icon(p.language === 'plus' ? 'code' : 'cube'));
+    const th = el('span', 'pthumb' + (p.language === 'plus' ? ' plus' : '')); th.insertAdjacentHTML('beforeend', '<svg class="plogo" viewBox="0 0 32 32"><use href="#logo"/></svg>');
     const tag = el('span', 'tag' + (p.language === 'plus' ? ' plus' : ''), p.language === 'plus' ? 'Orange+' : 'Orange'); th.append(tag);
     const meta = el('span', 'pmeta'); meta.append(el('b', '', p.name), el('span', '', `Edited ${ago(p.modified)}`), el('span', 'mono', p.where || ''));
     b.append(th, meta);
@@ -175,6 +176,75 @@ async function showHome() {
   $('noProjects').hidden = list.length > 0;
 }
 $('search').addEventListener('input', () => showHome());
+// ---- Home: "Start here" projects (each one opens ready to Play)
+const tb = (id) => (TOOLBOX.find((t) => t.id === id) || {}).code || '';
+const ART = {
+  hello: '<svg viewBox="0 0 250 118" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd2a8"/><stop offset="1" stop-color="#ffb0c8"/></linearGradient></defs><rect width="250" height="118" fill="url(#ga)"/><rect x="30" y="26" width="190" height="66" rx="12" fill="#fff" opacity=".85"/><text x="46" y="54" font-family="ui-monospace,monospace" font-size="13" fill="#c2510f" font-weight="700">Write(</text><text x="98" y="54" font-family="ui-monospace,monospace" font-size="13" fill="#1c2333">"Hello!"</text><text x="160" y="54" font-family="ui-monospace,monospace" font-size="13" fill="#c2510f" font-weight="700">)</text><rect x="46" y="66" width="60" height="8" rx="4" fill="#f26a1b" opacity=".35"/><rect x="112" y="66" width="38" height="8" rx="4" fill="#2563eb" opacity=".25"/></svg>',
+  ball: '<svg viewBox="0 0 250 118" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6ff"/><stop offset="1" stop-color="#fff1e3"/></linearGradient></defs><rect width="250" height="118" fill="url(#gb)"/><path d="M40 90 Q90 10 140 50" stroke="#f26a1b" stroke-width="2" stroke-dasharray="3 5" fill="none" opacity=".6"/><circle cx="142" cy="50" r="13" fill="#f26a1b"/><circle cx="137" cy="45" r="4" fill="#fff" opacity=".6"/><rect x="100" y="96" width="70" height="9" rx="4.5" fill="#2563eb"/><text x="16" y="24" font-family="system-ui" font-size="12" font-weight="700" fill="#1c2333">Score: 7</text></svg>',
+  page: '<svg viewBox="0 0 250 118" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7f5e3"/><stop offset="1" stop-color="#cfe6ff"/></linearGradient></defs><rect width="250" height="118" fill="url(#gc)"/><rect x="40" y="18" width="170" height="84" rx="10" fill="#fff"/><rect x="40" y="18" width="170" height="16" rx="8" fill="#eef2f7"/><circle cx="52" cy="26" r="3" fill="#ff6b5e"/><circle cx="62" cy="26" r="3" fill="#fbbf24"/><circle cx="72" cy="26" r="3" fill="#22c55e"/><rect x="56" y="44" width="90" height="10" rx="5" fill="#1c2333" opacity=".8"/><rect x="56" y="66" width="64" height="22" rx="8" fill="#f26a1b"/><text x="133" y="82" font-family="system-ui" font-size="12" font-weight="700" fill="#16a34a">12 clicks</text></svg>',
+  browser: '<svg viewBox="0 0 250 118" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc9a3"/><stop offset=".55" stop-color="#ffb8d6"/><stop offset="1" stop-color="#b9d8ff"/></linearGradient></defs><rect width="250" height="118" fill="url(#gd)"/><rect x="28" y="16" width="194" height="88" rx="14" fill="#fff" opacity=".55" stroke="#fff"/><rect x="40" y="27" width="128" height="18" rx="9" fill="#fff"/><circle cx="52" cy="36" r="4" fill="none" stroke="#98a2b3" stroke-width="2"/><rect x="62" y="33" width="60" height="6" rx="3" fill="#cbd2dc"/><rect x="174" y="27" width="36" height="18" rx="9" fill="#f26a1b"/><rect x="40" y="54" width="170" height="40" rx="8" fill="#fff" opacity=".9"/><rect x="50" y="62" width="80" height="7" rx="3.5" fill="#2563eb" opacity=".6"/><rect x="50" y="75" width="120" height="5" rx="2.5" fill="#cbd2dc"/><rect x="50" y="84" width="96" height="5" rx="2.5" fill="#cbd2dc"/></svg>',
+};
+const STARTERS = [
+  { id: 'hello', name: 'Hello, Orange', note: 'Your first lines: Write, repeat and claim.', chip: 'Beginner', code: "// Your first Orange program. Press Play!\nname = \"Orange\"\nWrite(\"Hello, \" + name + \"!\")\nrepeat(3)\n  Write(\"Orange is fun\")\nend\nclaim name == \"Orange\"\n  Write(\"You are ready to make something.\")\nend\n" },
+  { id: 'ball', name: 'Bounce game', note: 'Keep the ball up with the arrow keys. Change its speed and colours.', chip: 'Game', code: "// Bounce the ball with the paddle. Arrow keys move it.\ncanvas(480, 320)\nx = 240\ny = 60\ndx = 3\ndy = 3\npad = 200\nforever\n  claim key.down(\"left\")\n    pad = pad - 7\n  end\n  claim key.down(\"right\")\n    pad = pad + 7\n  end\n  x = x + dx\n  y = y + dy\n  claim x < 12 or x > 468\n    dx = 0 - dx\n  end\n  claim y < 12\n    dy = 0 - dy\n  end\n  claim y > 286 and x > pad and x < pad + 90\n    dy = 0 - dy\n    score.add(1)\n    sound.play(\"coin\")\n  end\n  claim y > 330\n    x = 240\n    y = 60\n    score.reset()\n  end\n  Draw.rect(0, 0, 480, 320, \"#fff4e6\")\n  Draw.circle(x, y, 12, \"#f26a1b\")\n  Draw.rect(pad, 296, 90, 12, \"#2563eb\")\n  Draw.text(\"Score: \" + score.value, 14, 26, \"#14202e\")\nend\n" },
+  { id: 'page', name: 'Click counter page', note: 'A little web page with a button that counts.', chip: 'Web page', code: tb('page') },
+  { id: 'browser', name: 'Mini browser', note: 'A search bar, your own search index and a web view.', chip: 'Browser Kit', code: tb('browser-start') },
+];
+function renderStarters() {
+  const box = $('starters'); if (!box || box.childElementCount) return;
+  for (const st of STARTERS) {
+    const b = el('button', 'starter'); b.type = 'button'; b.dataset.starter = st.id;
+    const art = el('span', 'art'); art.innerHTML = ART[st.id];
+    const body = el('span', 'sbody'); body.append(el('b', '', st.name), el('span', '', st.note), el('em', 'chip', st.chip));
+    b.append(art, body);
+    b.addEventListener('click', async () => {
+      try {
+        const path = await newProject({ name: st.name, language: 'orange', parent: settings.parent });
+        await store.write(path, 'scripts/main.orange', st.code);
+        await openWork(path);
+      } catch (err) { toast('Could not make the project: ' + err.message); }
+    });
+    box.append(b);
+  }
+}
+
+// ---- Home: the hero preview, a pixel orange bouncing on a bright floor
+let heroRaf = 0;
+function heroLoop() {
+  const cv = $('heroCanvas'); if (!cv) return;
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const src = document.querySelector('#logo image');
+  const img = new Image(); if (src) img.src = src.getAttribute('href');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const t0 = performance.now();
+  const frame = (now) => {
+    if ($('home').hidden) { heroRaf = 0; return; }
+    const t = (now - t0) / 1000;
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#bfe0ff'); sky.addColorStop(.62, '#ffe9d6'); sky.addColorStop(1, '#ffd6bf');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    const sun = g.createRadialGradient(W * .8, H * .22, 4, W * .8, H * .22, 120); sun.addColorStop(0, 'rgba(255,255,255,.95)'); sun.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sun; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 3; i++) { const cx = ((t * (10 + i * 6) + i * 190) % (W + 160)) - 80, cy = 46 + i * 30; g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(cx, cy, 44, 13, 0, 0, Math.PI * 2); g.ellipse(cx + 22, cy - 8, 26, 12, 0, 0, Math.PI * 2); g.fill(); }
+    const floor = H * .8;
+    g.fillStyle = 'rgba(242,106,27,.14)'; g.fillRect(0, floor, W, H - floor);
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, floor); g.lineTo(W, floor); g.stroke();
+    const ph = still ? .35 : (t * 1.15) % 1, hgt = 4 * ph * (1 - ph);
+    const size = 92, squash = hgt < .08 ? 1 + (.08 - hgt) * 3 : 1;
+    const x = W * .42, y = floor - size / 2 - hgt * 150;
+    g.fillStyle = `rgba(120,60,20,${.18 - hgt * .1})`; g.beginPath(); g.ellipse(x, floor + 4, size * .42 * (1.1 - hgt * .4), 8, 0, 0, Math.PI * 2); g.fill();
+    g.save(); g.translate(x, y + (squash - 1) * size * .3); g.scale(squash, 1 / squash); g.rotate(Math.sin(t * 2.3) * .08);
+    g.imageSmoothingEnabled = false;
+    if (img.complete && img.naturalWidth) g.drawImage(img, -size / 2, -size / 2, size, size);
+    else { g.fillStyle = '#f26a1b'; g.beginPath(); g.arc(0, 0, size / 2.4, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    for (let i = 0; i < 6; i++) { const a = t * 1.6 + i; const sx = W * .42 + Math.cos(a) * 150, sy = H * .4 + Math.sin(a * 1.3) * 70; g.fillStyle = `rgba(255,255,255,${.5 + .4 * Math.sin(t * 3 + i)})`; g.beginPath(); g.arc(sx, sy, 2.5, 0, Math.PI * 2); g.fill(); }
+    if (!still) heroRaf = requestAnimationFrame(frame);
+  };
+  cancelAnimationFrame(heroRaf); heroRaf = requestAnimationFrame(frame);
+}
+$('heroLearn').onclick = () => window.open(LEARN_URL, '_blank', 'noopener');
+$('heroNew').onclick = (e) => { e.preventDefault(); $('newName').focus(); $('newTitle').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+
 $('navLearn').onclick = () => window.open(LEARN_URL, '_blank', 'noopener');
 $('navSettings').onclick = openSettings;
 $('newForm').addEventListener('submit', async (e) => {

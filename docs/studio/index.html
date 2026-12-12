@@ -162,7 +162,7 @@ body.nolines .gutter{display:none}
 #screen2d{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:auto;outline:0}
 .pagebox{position:absolute;inset:0;overflow:auto;background:#fff;color:#14202e;padding:16px;font:15px/1.5 system-ui,sans-serif}
 .pk-row{display:flex;flex-direction:row;gap:8px;align-items:center}.pk-column{display:flex;flex-direction:column;gap:8px}.pk-box{padding:10px;border-radius:12px}
-.pk-web{position:relative;min-height:320px;height:60vh;flex:1 1 auto;border-radius:10px;overflow:hidden;border:1px solid #c5cfda;background:#fff}.pk-web iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pk-web{position:relative;min-height:220px;height:50vh;flex:1 1 auto;border-radius:10px;overflow:hidden;border:1px solid #c5cfda;background:#fff}.pk-web iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .pagebox input{font:inherit;padding:7px 12px;border-radius:10px;border:1px solid #c5cfda;min-width:0;flex:1 1 auto}
 .pagebox h1,.pagebox h2,.pagebox h3{margin:.3em 0}.pagebox button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid #c5cfda;background:#f7f8fa;cursor:pointer}
 .ghint{margin:0;padding:20px;text-align:center;color:#9fb0c2;font-size:13px;position:relative}
@@ -319,6 +319,94 @@ body.glass .mpanel.ctx{background:var(--panelglass);backdrop-filter:blur(24px) s
 .updatebar .col0{display:flex;flex-direction:column;gap:2px;min-width:0}
 .updatebar .btn{white-space:nowrap}
 .uprog{height:6px;border-radius:99px;background:var(--line2);overflow:hidden;margin-top:6px;width:100%;min-width:220px}.uprog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+
+/* ================= Home: bright glass (always bright, whatever the editor theme) ================= */
+.home,body.glass .home{--ink:#1c2333;--ink2:#3b4558;--muted:#667085;--faint:#98a2b3;--line:rgba(255,255,255,.75);--line2:rgba(28,35,51,.12);
+  --acc:#f26a1b;--acc-text:#c2510f;--acc-soft:rgba(242,106,27,.12);--panel:rgba(255,255,255,.62);--panel2:rgba(255,255,255,.72);--bg:rgba(255,255,255,.8);
+  --hglass:rgba(255,255,255,.58);--hglass2:rgba(255,255,255,.82);--hedge:rgba(255,255,255,.9);--hshadow:0 1px 0 rgba(255,255,255,.9) inset,0 10px 30px rgba(120,70,30,.10),0 2px 6px rgba(28,35,51,.06);
+  position:relative;flex-direction:column;color:var(--ink);overflow:hidden;
+  background:linear-gradient(160deg,#fff7ec 0%,#ffe9d6 34%,#fde7f1 62%,#e3f0ff 100%)}
+.hbg{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.75;animation:hfloat 18s ease-in-out infinite alternate}
+.b1{width:520px;height:520px;left:-120px;top:-160px;background:#ffb36b}
+.b2{width:460px;height:460px;right:-100px;top:80px;background:#ff9ec7;animation-delay:-6s}
+.b3{width:560px;height:560px;left:35%;bottom:-300px;background:#9ccbff;animation-delay:-12s}
+@keyframes hfloat{to{transform:translate(60px,40px) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.blob{animation:none}}
+.home>.htop,.home>.hmain{position:relative;z-index:1}
+
+.htop{display:flex;align-items:center;gap:14px;margin:14px 18px 0;padding:10px 14px;border-radius:18px;background:var(--hglass);
+  backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);border:1px solid var(--hedge);box-shadow:var(--hshadow)}
+.home .brand.big{padding:0 8px 0 4px;font-size:19px;color:var(--ink)}.home .brand svg{image-rendering:pixelated}
+.hnavs{display:flex;gap:4px}
+.home .hnav{padding:8px 12px;font-size:14px;color:var(--ink2);border-radius:11px}
+.home .hnav:hover{background:rgba(255,255,255,.6)}
+.home .hnav.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(28,35,51,.12)}
+.home .search,body.glass .home .search{background:rgba(255,255,255,.7);border:1px solid var(--line2);border-radius:12px;color:var(--muted);box-shadow:none}
+.home .search input{color:var(--ink)}
+
+.home .hmain{max-width:1240px;width:100%;margin:0 auto;padding:30px 36px 60px;gap:34px}
+.home h2{font-size:21px;letter-spacing:-.01em;color:var(--ink)}
+.shead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}.shead h2{margin:0}.shead p{margin:0}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:34px;align-items:center;padding:34px;border-radius:28px;
+  background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.42));backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
+  border:1px solid var(--hedge);box-shadow:var(--hshadow)}
+.herotext h1{margin:14px 0 12px;font-size:clamp(34px,4.2vw,54px);line-height:1.04;letter-spacing:-.035em;color:var(--ink)}
+.herotext h1 em{font-style:normal;background:linear-gradient(90deg,#f26a1b,#ff4f8b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.herotext>p{margin:0;font-size:17px;line-height:1.5;color:var(--ink2);max-width:460px}
+.herotext .tiny{margin-top:16px;color:var(--muted)}
+.pill{display:inline-flex;padding:5px 12px;border-radius:999px;background:rgba(242,106,27,.12);color:var(--acc-text);font-size:12.5px;border:1px solid rgba(242,106,27,.25)}
+.pill b{font-weight:700}
+.herobtns{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.btn.big{padding:12px 20px;font-size:15px;border-radius:14px;text-decoration:none}
+.herodemo{margin:0;position:relative;border-radius:22px;overflow:hidden;aspect-ratio:52/34;box-shadow:0 20px 50px rgba(120,60,20,.18),0 0 0 1px rgba(255,255,255,.9) inset}
+.herodemo canvas{display:block;width:100%;height:100%}
+.herocode{position:absolute;left:14px;bottom:14px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.9);font:12.5px/1.5 var(--mono);color:var(--ink);box-shadow:0 6px 18px rgba(28,35,51,.10)}
+.herocode .k{color:#c2510f;font-weight:700}
+
+/* start here */
+.starters{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.starter{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--hglass);
+  backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);border:1px solid var(--hedge);box-shadow:var(--hshadow);transition:transform .15s ease,box-shadow .15s ease}
+.starter:hover{transform:translateY(-3px);box-shadow:0 1px 0 #fff inset,0 18px 40px rgba(120,70,30,.16)}
+.starter:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.starter .art{height:118px;position:relative;display:grid;place-items:center;overflow:hidden}
+.starter .art svg{width:100%;height:100%}
+.starter .sbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:5px}
+.starter b{font-size:16px;color:var(--ink)}.starter span{font-size:13px;color:var(--muted);line-height:1.4}
+.starter .chip{align-self:flex-start;margin-top:6px;font:600 11px var(--mono);padding:3px 9px;border-radius:999px;background:rgba(28,35,51,.06);color:var(--ink2)}
+
+/* cards, forms and buttons on the bright home */
+.home .card,body.glass .home .card{background:var(--hglass);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);border:1px solid var(--hedge);border-radius:22px;box-shadow:var(--hshadow);padding:22px}
+.home .teamcard{border-color:var(--hedge)}.home .teamcard h2 i{color:#16a34a}
+.home .btn,body.glass .home .btn{background:linear-gradient(180deg,#fff,rgba(255,255,255,.78));border:1px solid rgba(28,35,51,.12);color:var(--ink);box-shadow:0 1px 0 #fff inset,0 2px 6px rgba(28,35,51,.08)}
+.home .btn:hover:not(:disabled),body.glass .home .btn:hover:not(:disabled){box-shadow:0 1px 0 #fff inset,0 8px 20px rgba(28,35,51,.12)}
+.home .btn.accent,body.glass .home .btn.accent{background:linear-gradient(180deg,#ff9150,#f26a1b 55%,#dc5410);border-color:#e9671f;color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 8px 20px rgba(242,106,27,.32)}
+.home .btn.green,body.glass .home .btn.green{background:linear-gradient(180deg,#4ade80,#16a34a 60%,#12813b);border-color:#16a34a;color:#fff}
+.home .field{color:var(--muted)}
+.home .field input,.home .pathbox{background:rgba(255,255,255,.85);border:1px solid rgba(28,35,51,.14);color:var(--ink);border-radius:10px}
+.home .field input:focus{outline:2px solid rgba(242,106,27,.5);border-color:var(--acc)}
+.home .lang,body.glass .home .lang{background:rgba(255,255,255,.6);border:2px solid rgba(255,255,255,.9);color:var(--ink2);border-radius:16px;backdrop-filter:none}
+.home .lang b{color:var(--ink)}
+.home .lang[aria-checked=true],body.glass .home .lang[aria-checked=true]{background:rgba(242,106,27,.10);border-color:#f26a1b}
+.home .lang.plus[aria-checked=true],body.glass .home .lang.plus[aria-checked=true]{background:rgba(37,99,235,.08);border-color:#2563eb}
+.home .pcard,body.glass .home .pcard{background:var(--hglass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--hedge);border-radius:18px;box-shadow:var(--hshadow);transition:transform .15s ease}
+.home .pcard:hover{transform:translateY(-2px);border-color:#fff}
+.home .pthumb{background:linear-gradient(135deg,#ffd9b8,#ffc2dc 55%,#c7e0ff);color:rgba(255,255,255,.95)}
+.home .pthumb.plus{background:linear-gradient(135deg,#c7dcff,#d9ccff 55%,#bfeaff)}
+.home .pthumb .tag{background:rgba(255,255,255,.85);color:var(--acc-text)}.home .pthumb .tag.plus{color:#1d4ed8}
+.home .pmeta span{color:var(--muted)}
+.home .muted{color:var(--muted)}
+@media (max-width:900px){.hero{grid-template-columns:1fr}.hnavs .hnav{padding:8px}.htop{flex-wrap:wrap}}
+/* glass turned off in Settings: same bright colours, solid panels */
+body:not(.glass) .home .card,body:not(.glass) .home .starter,body:not(.glass) .home .pcard,body:not(.glass) .home .htop,body:not(.glass) .home .hero{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+.home,body.glass .home{overflow-y:auto}.home .hmain{flex:none;overflow:visible}
+.hbg{position:fixed}
+.htop{position:sticky;top:14px;z-index:5}
+.home .pthumb svg.plogo{width:72px;height:72px;image-rendering:pixelated;filter:drop-shadow(0 8px 14px rgba(120,60,20,.25));transition:transform .2s ease}.home .pcard:hover .plogo{transform:translateY(-4px) rotate(-6deg)}
 </style>
 </head>
 <body>
@@ -328,19 +416,41 @@ body.glass .mpanel.ctx{background:var(--panelglass);backdrop-filter:blur(24px) s
 
 <!-- ============ the first screen: projects ============ -->
 <div id="home" class="home">
-  <nav class="hside" aria-label="Orange Studio">
+  <div class="hbg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+  <header class="htop">
     <span class="brand big"><svg><use href="#logo"/></svg>Orange Studio</span>
-    <button type="button" class="hnav on" id="navProjects"><i data-i="grid"></i>Projects</button>
-    <button type="button" class="hnav" id="navLearn"><i data-i="book"></i>Learn Orange</button>
-    <button type="button" class="hnav" id="navSettings"><i data-i="gear"></i>Settings</button>
-    <div class="hbox"><b id="versionText">Orange Studio</b><br><span id="whereText">Your projects are saved on this computer.</span></div>
-  </nav>
+    <nav class="hnavs" aria-label="Orange Studio">
+      <button type="button" class="hnav on" id="navProjects"><i data-i="grid"></i>Projects</button>
+      <button type="button" class="hnav" id="navLearn"><i data-i="book"></i>Learn Orange</button>
+      <button type="button" class="hnav" id="navSettings"><i data-i="gear"></i>Settings</button>
+    </nav>
+    <span class="grow"></span>
+    <label class="search"><i data-i="search"></i><span class="sr">Search projects</span><input id="search" type="search" placeholder="Search projects"></label>
+    <button type="button" class="btn" id="openFolder"><i data-i="folder"></i>Open from computer…</button>
+  </header>
   <main class="hmain">
-    <div class="hhead">
-      <div class="grow"><h1>Welcome</h1><p class="muted">Open a project, start a new one, or join a friend.</p></div>
-      <label class="search"><i data-i="search"></i><span class="sr">Search projects</span><input id="search" type="search" placeholder="Search projects"></label>
-      <button type="button" class="btn" id="openFolder"><i data-i="folder"></i>Open from computer…</button>
-    </div>
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="herotext">
+        <span class="pill"><b id="versionText">Orange Studio</b></span>
+        <h1 id="heroTitle">What will you <em>make</em> today?</h1>
+        <p>Games, 3D worlds, web pages and your own browser, written in simple words you can read out loud.</p>
+        <div class="herobtns">
+          <a class="btn accent big" href="#newTitle" id="heroNew"><i data-i="plus"></i>New project</a>
+          <button type="button" class="btn big" id="heroLearn"><i data-i="book"></i>Learn Orange</button>
+        </div>
+        <p class="tiny" id="whereText">Your projects are saved on this computer.</p>
+      </div>
+      <figure class="herodemo" aria-label="A bouncing orange made with three lines of Orange">
+        <canvas id="heroCanvas" width="520" height="340"></canvas>
+        <figcaption class="herocode"><code><span class="k">forever</span><br>&nbsp;&nbsp;orange.y = orange.y + speed<br><span class="k">end</span></code></figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="startTitle" class="col">
+      <div class="shead"><h2 id="startTitle">Start here</h2><p class="muted">Ready-made projects. Open one, press Play, then change anything.</p></div>
+      <div class="starters" id="starters"></div>
+    </section>
+
     <div class="hrow">
       <section class="card grow3" aria-labelledby="newTitle">
         <h2 id="newTitle">New project</h2>
@@ -368,10 +478,11 @@ body.glass .mpanel.ctx{background:var(--panelglass);backdrop-filter:blur(24px) s
         <p class="tiny muted">To invite someone to your own project, open it and press <b>Team</b>.</p>
       </section>
     </div>
+
     <section aria-labelledby="yoursTitle" class="col">
-      <h2 id="yoursTitle">Your projects</h2>
+      <div class="shead"><h2 id="yoursTitle">Your projects</h2></div>
       <div class="pgrid" id="projectGrid"></div>
-      <p class="muted" id="noProjects" hidden>No projects yet. Make your first one above!</p>
+      <p class="muted" id="noProjects" hidden>No projects yet. Pick one from Start here, or make your own above.</p>
     </section>
   </main>
 </div>
@@ -6718,7 +6829,7 @@ end
   }
 
   // studio/src/app.js
-  var RAW_VERSION = "1.0.0-alpha.2";
+  var RAW_VERSION = "1.0.0-alpha.3";
   var VERSION = (() => {
     const m = /^(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)\.?(\d*))?/.exec(RAW_VERSION);
     if (!m) return RAW_VERSION;
@@ -7021,6 +7132,8 @@ end
     $("work").hidden = true;
     $("home").hidden = false;
     $("versionText").textContent = "Orange Studio " + VERSION;
+    renderStarters();
+    heroLoop();
     $("whereText").textContent = store.kind === "desktop" ? "Your projects are folders on this computer." : "In a web browser, projects are saved in this browser. Get the app to save them as folders.";
     $("saveIn").textContent = settings.parent || (store.kind === "desktop" ? store.where : "This web browser");
     $("changeFolder").hidden = store.kind !== "desktop";
@@ -7037,8 +7150,8 @@ end
     for (const p of list.filter((x) => !q2 || x.name.toLowerCase().includes(q2))) {
       const b = el("button", "pcard");
       b.type = "button";
-      const th = el("span", "pthumb");
-      th.append(icon(p.language === "plus" ? "code" : "cube"));
+      const th = el("span", "pthumb" + (p.language === "plus" ? " plus" : ""));
+      th.insertAdjacentHTML("beforeend", '<svg class="plogo" viewBox="0 0 32 32"><use href="#logo"/></svg>');
       const tag = el("span", "tag" + (p.language === "plus" ? " plus" : ""), p.language === "plus" ? "Orange+" : "Orange");
       th.append(tag);
       const meta = el("span", "pmeta");
@@ -7051,6 +7164,126 @@ end
     $("noProjects").hidden = list.length > 0;
   }
   $("search").addEventListener("input", () => showHome());
+  var tb = (id) => (TOOLBOX.find((t) => t.id === id) || {}).code || "";
+  var ART = {
+    hello: '<svg viewBox="0 0 250 118" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd2a8"/><stop offset="1" stop-color="#ffb0c8"/></linearGradient></defs><rect width="250" height="118" fill="url(#ga)"/><rect x="30" y="26" width="190" height="66" rx="12" fill="#fff" opacity=".85"/><text x="46" y="54" font-family="ui-monospace,monospace" font-size="13" fill="#c2510f" font-weight="700">Write(</text><text x="98" y="54" font-family="ui-monospace,monospace" font-size="13" fill="#1c2333">"Hello!"</text><text x="160" y="54" font-family="ui-monospace,monospace" font-size="13" fill="#c2510f" font-weight="700">)</text><rect x="46" y="66" width="60" height="8" rx="4" fill="#f26a1b" opacity=".35"/><rect x="112" y="66" width="38" height="8" rx="4" fill="#2563eb" opacity=".25"/></svg>',
+    ball: '<svg viewBox="0 0 250 118" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6ff"/><stop offset="1" stop-color="#fff1e3"/></linearGradient></defs><rect width="250" height="118" fill="url(#gb)"/><path d="M40 90 Q90 10 140 50" stroke="#f26a1b" stroke-width="2" stroke-dasharray="3 5" fill="none" opacity=".6"/><circle cx="142" cy="50" r="13" fill="#f26a1b"/><circle cx="137" cy="45" r="4" fill="#fff" opacity=".6"/><rect x="100" y="96" width="70" height="9" rx="4.5" fill="#2563eb"/><text x="16" y="24" font-family="system-ui" font-size="12" font-weight="700" fill="#1c2333">Score: 7</text></svg>',
+    page: '<svg viewBox="0 0 250 118" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7f5e3"/><stop offset="1" stop-color="#cfe6ff"/></linearGradient></defs><rect width="250" height="118" fill="url(#gc)"/><rect x="40" y="18" width="170" height="84" rx="10" fill="#fff"/><rect x="40" y="18" width="170" height="16" rx="8" fill="#eef2f7"/><circle cx="52" cy="26" r="3" fill="#ff6b5e"/><circle cx="62" cy="26" r="3" fill="#fbbf24"/><circle cx="72" cy="26" r="3" fill="#22c55e"/><rect x="56" y="44" width="90" height="10" rx="5" fill="#1c2333" opacity=".8"/><rect x="56" y="66" width="64" height="22" rx="8" fill="#f26a1b"/><text x="133" y="82" font-family="system-ui" font-size="12" font-weight="700" fill="#16a34a">12 clicks</text></svg>',
+    browser: '<svg viewBox="0 0 250 118" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc9a3"/><stop offset=".55" stop-color="#ffb8d6"/><stop offset="1" stop-color="#b9d8ff"/></linearGradient></defs><rect width="250" height="118" fill="url(#gd)"/><rect x="28" y="16" width="194" height="88" rx="14" fill="#fff" opacity=".55" stroke="#fff"/><rect x="40" y="27" width="128" height="18" rx="9" fill="#fff"/><circle cx="52" cy="36" r="4" fill="none" stroke="#98a2b3" stroke-width="2"/><rect x="62" y="33" width="60" height="6" rx="3" fill="#cbd2dc"/><rect x="174" y="27" width="36" height="18" rx="9" fill="#f26a1b"/><rect x="40" y="54" width="170" height="40" rx="8" fill="#fff" opacity=".9"/><rect x="50" y="62" width="80" height="7" rx="3.5" fill="#2563eb" opacity=".6"/><rect x="50" y="75" width="120" height="5" rx="2.5" fill="#cbd2dc"/><rect x="50" y="84" width="96" height="5" rx="2.5" fill="#cbd2dc"/></svg>'
+  };
+  var STARTERS = [
+    { id: "hello", name: "Hello, Orange", note: "Your first lines: Write, repeat and claim.", chip: "Beginner", code: '// Your first Orange program. Press Play!\nname = "Orange"\nWrite("Hello, " + name + "!")\nrepeat(3)\n  Write("Orange is fun")\nend\nclaim name == "Orange"\n  Write("You are ready to make something.")\nend\n' },
+    { id: "ball", name: "Bounce game", note: "Keep the ball up with the arrow keys. Change its speed and colours.", chip: "Game", code: '// Bounce the ball with the paddle. Arrow keys move it.\ncanvas(480, 320)\nx = 240\ny = 60\ndx = 3\ndy = 3\npad = 200\nforever\n  claim key.down("left")\n    pad = pad - 7\n  end\n  claim key.down("right")\n    pad = pad + 7\n  end\n  x = x + dx\n  y = y + dy\n  claim x < 12 or x > 468\n    dx = 0 - dx\n  end\n  claim y < 12\n    dy = 0 - dy\n  end\n  claim y > 286 and x > pad and x < pad + 90\n    dy = 0 - dy\n    score.add(1)\n    sound.play("coin")\n  end\n  claim y > 330\n    x = 240\n    y = 60\n    score.reset()\n  end\n  Draw.rect(0, 0, 480, 320, "#fff4e6")\n  Draw.circle(x, y, 12, "#f26a1b")\n  Draw.rect(pad, 296, 90, 12, "#2563eb")\n  Draw.text("Score: " + score.value, 14, 26, "#14202e")\nend\n' },
+    { id: "page", name: "Click counter page", note: "A little web page with a button that counts.", chip: "Web page", code: tb("page") },
+    { id: "browser", name: "Mini browser", note: "A search bar, your own search index and a web view.", chip: "Browser Kit", code: tb("browser-start") }
+  ];
+  function renderStarters() {
+    const box = $("starters");
+    if (!box || box.childElementCount) return;
+    for (const st of STARTERS) {
+      const b = el("button", "starter");
+      b.type = "button";
+      b.dataset.starter = st.id;
+      const art = el("span", "art");
+      art.innerHTML = ART[st.id];
+      const body = el("span", "sbody");
+      body.append(el("b", "", st.name), el("span", "", st.note), el("em", "chip", st.chip));
+      b.append(art, body);
+      b.addEventListener("click", async () => {
+        try {
+          const path = await newProject({ name: st.name, language: "orange", parent: settings.parent });
+          await store.write(path, "scripts/main.orange", st.code);
+          await openWork(path);
+        } catch (err) {
+          toast("Could not make the project: " + err.message);
+        }
+      });
+      box.append(b);
+    }
+  }
+  var heroRaf = 0;
+  function heroLoop() {
+    const cv = $("heroCanvas");
+    if (!cv) return;
+    const g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const src = document.querySelector("#logo image");
+    const img = new Image();
+    if (src) img.src = src.getAttribute("href");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t0 = performance.now();
+    const frame = (now) => {
+      if ($("home").hidden) {
+        heroRaf = 0;
+        return;
+      }
+      const t = (now - t0) / 1e3;
+      const sky = g.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#bfe0ff");
+      sky.addColorStop(0.62, "#ffe9d6");
+      sky.addColorStop(1, "#ffd6bf");
+      g.fillStyle = sky;
+      g.fillRect(0, 0, W, H);
+      const sun = g.createRadialGradient(W * 0.8, H * 0.22, 4, W * 0.8, H * 0.22, 120);
+      sun.addColorStop(0, "rgba(255,255,255,.95)");
+      sun.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = sun;
+      g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 3; i++) {
+        const cx = (t * (10 + i * 6) + i * 190) % (W + 160) - 80, cy = 46 + i * 30;
+        g.fillStyle = "rgba(255,255,255,.8)";
+        g.beginPath();
+        g.ellipse(cx, cy, 44, 13, 0, 0, Math.PI * 2);
+        g.ellipse(cx + 22, cy - 8, 26, 12, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      const floor = H * 0.8;
+      g.fillStyle = "rgba(242,106,27,.14)";
+      g.fillRect(0, floor, W, H - floor);
+      g.strokeStyle = "rgba(255,255,255,.7)";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(0, floor);
+      g.lineTo(W, floor);
+      g.stroke();
+      const ph = still ? 0.35 : t * 1.15 % 1, hgt = 4 * ph * (1 - ph);
+      const size = 92, squash = hgt < 0.08 ? 1 + (0.08 - hgt) * 3 : 1;
+      const x = W * 0.42, y = floor - size / 2 - hgt * 150;
+      g.fillStyle = `rgba(120,60,20,${0.18 - hgt * 0.1})`;
+      g.beginPath();
+      g.ellipse(x, floor + 4, size * 0.42 * (1.1 - hgt * 0.4), 8, 0, 0, Math.PI * 2);
+      g.fill();
+      g.save();
+      g.translate(x, y + (squash - 1) * size * 0.3);
+      g.scale(squash, 1 / squash);
+      g.rotate(Math.sin(t * 2.3) * 0.08);
+      g.imageSmoothingEnabled = false;
+      if (img.complete && img.naturalWidth) g.drawImage(img, -size / 2, -size / 2, size, size);
+      else {
+        g.fillStyle = "#f26a1b";
+        g.beginPath();
+        g.arc(0, 0, size / 2.4, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+      for (let i = 0; i < 6; i++) {
+        const a = t * 1.6 + i;
+        const sx = W * 0.42 + Math.cos(a) * 150, sy = H * 0.4 + Math.sin(a * 1.3) * 70;
+        g.fillStyle = `rgba(255,255,255,${0.5 + 0.4 * Math.sin(t * 3 + i)})`;
+        g.beginPath();
+        g.arc(sx, sy, 2.5, 0, Math.PI * 2);
+        g.fill();
+      }
+      if (!still) heroRaf = requestAnimationFrame(frame);
+    };
+    cancelAnimationFrame(heroRaf);
+    heroRaf = requestAnimationFrame(frame);
+  }
+  $("heroLearn").onclick = () => window.open(LEARN_URL, "_blank", "noopener");
+  $("heroNew").onclick = (e) => {
+    e.preventDefault();
+    $("newName").focus();
+    $("newTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+  };
   $("navLearn").onclick = () => window.open(LEARN_URL, "_blank", "noopener");
   $("navSettings").onclick = openSettings;
   $("newForm").addEventListener("submit", async (e) => {

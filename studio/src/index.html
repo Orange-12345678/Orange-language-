@@ -14,19 +14,41 @@
 
 <!-- ============ the first screen: projects ============ -->
 <div id="home" class="home">
-  <nav class="hside" aria-label="Orange Studio">
+  <div class="hbg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+  <header class="htop">
     <span class="brand big"><svg><use href="#logo"/></svg>Orange Studio</span>
-    <button type="button" class="hnav on" id="navProjects"><i data-i="grid"></i>Projects</button>
-    <button type="button" class="hnav" id="navLearn"><i data-i="book"></i>Learn Orange</button>
-    <button type="button" class="hnav" id="navSettings"><i data-i="gear"></i>Settings</button>
-    <div class="hbox"><b id="versionText">Orange Studio</b><br><span id="whereText">Your projects are saved on this computer.</span></div>
-  </nav>
+    <nav class="hnavs" aria-label="Orange Studio">
+      <button type="button" class="hnav on" id="navProjects"><i data-i="grid"></i>Projects</button>
+      <button type="button" class="hnav" id="navLearn"><i data-i="book"></i>Learn Orange</button>
+      <button type="button" class="hnav" id="navSettings"><i data-i="gear"></i>Settings</button>
+    </nav>
+    <span class="grow"></span>
+    <label class="search"><i data-i="search"></i><span class="sr">Search projects</span><input id="search" type="search" placeholder="Search projects"></label>
+    <button type="button" class="btn" id="openFolder"><i data-i="folder"></i>Open from computer…</button>
+  </header>
   <main class="hmain">
-    <div class="hhead">
-      <div class="grow"><h1>Welcome</h1><p class="muted">Open a project, start a new one, or join a friend.</p></div>
-      <label class="search"><i data-i="search"></i><span class="sr">Search projects</span><input id="search" type="search" placeholder="Search projects"></label>
-      <button type="button" class="btn" id="openFolder"><i data-i="folder"></i>Open from computer…</button>
-    </div>
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="herotext">
+        <span class="pill"><b id="versionText">Orange Studio</b></span>
+        <h1 id="heroTitle">What will you <em>make</em> today?</h1>
+        <p>Games, 3D worlds, web pages and your own browser, written in simple words you can read out loud.</p>
+        <div class="herobtns">
+          <a class="btn accent big" href="#newTitle" id="heroNew"><i data-i="plus"></i>New project</a>
+          <button type="button" class="btn big" id="heroLearn"><i data-i="book"></i>Learn Orange</button>
+        </div>
+        <p class="tiny" id="whereText">Your projects are saved on this computer.</p>
+      </div>
+      <figure class="herodemo" aria-label="A bouncing orange made with three lines of Orange">
+        <canvas id="heroCanvas" width="520" height="340"></canvas>
+        <figcaption class="herocode"><code><span class="k">forever</span><br>&nbsp;&nbsp;orange.y = orange.y + speed<br><span class="k">end</span></code></figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="startTitle" class="col">
+      <div class="shead"><h2 id="startTitle">Start here</h2><p class="muted">Ready-made projects. Open one, press Play, then change anything.</p></div>
+      <div class="starters" id="starters"></div>
+    </section>
+
     <div class="hrow">
       <section class="card grow3" aria-labelledby="newTitle">
         <h2 id="newTitle">New project</h2>
@@ -54,10 +76,11 @@
         <p class="tiny muted">To invite someone to your own project, open it and press <b>Team</b>.</p>
       </section>
     </div>
+
     <section aria-labelledby="yoursTitle" class="col">
-      <h2 id="yoursTitle">Your projects</h2>
+      <div class="shead"><h2 id="yoursTitle">Your projects</h2></div>
       <div class="pgrid" id="projectGrid"></div>
-      <p class="muted" id="noProjects" hidden>No projects yet. Make your first one above!</p>
+      <p class="muted" id="noProjects" hidden>No projects yet. Pick one from Start here, or make your own above.</p>
     </section>
   </main>
 </div>
