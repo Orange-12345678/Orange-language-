@@ -45,6 +45,25 @@ export class Runner {
       const owner = this.nodeOwner.get(n);
       if (owner && owner.prog.hasHandlers()) { try { owner.prog.fire(Number(n.dataset.oid)); } catch (err) { this.orangeError(err, owner.sc); } }
     });
+    ui.pageBox.addEventListener('input', (ev) => {
+      const n = ev.target.closest && ev.target.closest('input[data-oid]');
+      const owner = n && this.nodeOwner.get(n);
+      if (owner) { try { owner.prog.setProp(Number(n.dataset.oid), 'text', n.value); } catch (err) { this.orangeError(err, owner.sc); } }
+    });
+    ui.pageBox.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' || ev.isComposing) return;
+      const n = ev.target.closest && ev.target.closest('input[data-oid]');
+      const owner = n && this.nodeOwner.get(n);
+      if (owner) { try { owner.prog.setProp(Number(n.dataset.oid), 'text', n.value); if (owner.prog.hasHandlers()) owner.prog.fire(Number(n.dataset.oid), 'enter'); } catch (err) { this.orangeError(err, owner.sc); } }
+    });
+    ui.pageBox.addEventListener('load', (ev) => {
+      const f = ev.target, box = f && f.parentNode;
+      if (!f || f.tagName !== 'IFRAME' || !box || !box.dataset || !box.dataset.oid) return;
+      const owner = this.nodeOwner.get(box);
+      if (!owner || !f.src || f.src === 'about:blank') return;
+      let title = ''; try { title = new URL(f.src).hostname; } catch (_) { /* no title */ }
+      try { const id = Number(box.dataset.oid); owner.prog.setProp(id, 'title', title); owner.prog.setProp(id, 'loading', false); if (owner.prog.hasHandlers()) owner.prog.fire(id, 'loaded'); } catch (err) { this.orangeError(err, owner.sc); }
+    }, true);
     this.pyBridge();
   }
 
@@ -103,10 +122,27 @@ export class Runner {
     else if (e.tag === 'button') { n = document.createElement('button'); n.type = 'button'; }
     else if (e.tag === 'link') { n = document.createElement('a'); n.rel = 'noopener noreferrer'; n.target = '_blank'; n.href = e.href; }
     else if (e.tag === 'image') { n = document.createElement('img'); n.src = e.src; n.alt = e.alt || ''; n.style.maxWidth = '100%'; }
+    else if (e.tag === 'input') { n = document.createElement('input'); n.type = 'text'; n.placeholder = e.placeholder || ''; n.autocomplete = 'off'; n.spellcheck = false; }
+    else if (e.tag === 'web') return this.webNode(e);
+    else if (e.tag === 'row' || e.tag === 'column' || e.tag === 'box') { n = document.createElement('div'); n.className = 'pk-' + e.tag; }
     else n = document.createElement('div');
-    if (e.tag !== 'image') n.textContent = e.text ?? '';
+    if (e.tag !== 'image' && e.tag !== 'input' && e.tag !== 'row' && e.tag !== 'column' && e.tag !== 'box') n.textContent = e.text ?? '';
     n.dataset.oid = e.id;
     return n;
+  }
+  // A web view: a sandboxed frame. It can run its own page scripts, but it can not touch Orange Studio,
+  // your files or your sign-ins (no same-origin, no top navigation, no downloads, no camera/mic/location).
+  webNode(e) {
+    const box = document.createElement('div'); box.className = 'pk-web'; box.dataset.oid = e.id;
+    const f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups');
+    f.setAttribute('referrerpolicy', 'no-referrer');
+    f.setAttribute('allow', '');
+    f.setAttribute('loading', 'eager');
+    f.title = 'web view';
+    if (/^https?:\/\//i.test(e.href || '')) f.src = e.href;
+    box.append(f);
+    return box;
   }
   host(sc) {
     const pb = this.ui.pageBox, ownerOf = () => (this.progs || []).find((p) => p.sc === sc);
@@ -116,10 +152,15 @@ export class Runner {
       keys: { down: (k) => this.keysDown.has(k), pressed: (k) => this.keysPressed.has(k) },
       mouse: () => ({ x: this.mouse.x, y: this.mouse.y, down: this.mouse.down, clicked: this.mouse.clicked }),
       sound: (c) => (c.op === 'beep' ? this.sound('beep', c.freq, c.seconds) : this.sound(c.name)),
+      store: {
+        get: (k) => { try { const v = localStorage.getItem(`orange:save:${this.ui.projectKey ? this.ui.projectKey() : 'project'}:${k}`); return v === null ? undefined : v; } catch (_) { return undefined; } },
+        set: (k, v) => { try { localStorage.setItem(`orange:save:${this.ui.projectKey ? this.ui.projectKey() : 'project'}:${k}`, v); } catch (_) { /* storage full or blocked */ } },
+      },
       page: {
         title: (t) => { pb.hidden = false; this.ui.hint.hidden = true; let h = pb.querySelector('.ptitle'); if (!h) { h = document.createElement('h1'); h.className = 'ptitle'; pb.prepend(h); } h.textContent = t; },
         add: (e) => { pb.hidden = false; this.ui.hint.hidden = true; const n = this.pageNode(e); this.nodes.set(sc.name + ':' + e.id, n); this.nodeOwner.set(n, { get prog() { return ownerOf().prog; }, sc }); pb.append(n); },
-        update: (id, prop, value) => { const n = this.nodes.get(sc.name + ':' + id); if (!n) return; if (prop === 'text') n.textContent = value; else if (prop === 'href') n.href = value; else if (prop === 'src') n.src = value; else if (prop === 'alt') n.alt = value; },
+        group: (id, tag, kids) => { const g = this.nodes.get(sc.name + ':' + id); if (!g) return; for (const k of kids) { const kn = this.nodes.get(sc.name + ':' + k); if (kn) g.append(kn); } },
+        update: (id, prop, value) => { const n = this.nodes.get(sc.name + ':' + id); if (!n) return; if (n.classList.contains('pk-web')) { if (prop === 'href' && /^https?:\/\//i.test(value)) { const f = n.firstChild; const same = f.src === value; f.src = value; if (same) { try { f.src = 'about:blank'; setTimeout(() => { f.src = value; }, 0); } catch (_) { /* ignore */ } } } return; } if (n.tagName === 'INPUT') { if (prop === 'text') n.value = value; else if (prop === 'placeholder') n.placeholder = value; return; } if (prop === 'text') n.textContent = value; else if (prop === 'href') n.href = value; else if (prop === 'src') n.src = value; else if (prop === 'alt') n.alt = value; },
         style: (id, prop, value) => { const n = id === 'page' ? pb : this.nodes.get(sc.name + ':' + id); if (n) n.style.setProperty(prop, value); },
       },
     };

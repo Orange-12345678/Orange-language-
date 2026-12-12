@@ -2,7 +2,7 @@
 // suggestions as you type, smart indenting, and live problem checking.
 import { parse } from '../../src/parser.js';
 import { KEYWORDS } from '../../src/keywords.js';
-import { KEYWORD_DOCS, MEMBER_DOCS } from '../../src/docs.js';
+import { KEYWORD_DOCS, MEMBER_DOCS, KIT_DOCS } from '../../src/docs.js';
 import { orangeToPython } from '../../src/pyorange.js';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -155,7 +155,7 @@ export class Editor {
       m = /([A-Za-z_][A-Za-z0-9_]*)$/.exec(line);
       if (!m || m[1].length < 2) return this.closePop();
       this.prefix = m[1];
-      const words = { ...Object.fromEntries(Object.entries(KEYWORD_DOCS).map(([k, d]) => [k, { note: d.summary, insert: d.snippet }])), ...Object.fromEntries(Object.entries(STUDIO_WORDS).map(([k, d]) => [k, { note: d.summary, insert: d.snippet }])) };
+      const words = { ...Object.fromEntries(Object.entries(KEYWORD_DOCS).map(([k, d]) => [k, { note: d.summary, insert: d.snippet }])), ...Object.fromEntries(Object.entries(KIT_DOCS).map(([k, d]) => [k, { note: d.summary, insert: d.snippet }])), ...Object.fromEntries(Object.entries(STUDIO_WORDS).map(([k, d]) => [k, { note: d.summary, insert: d.snippet }])) };
       if (this.lang === 'plus') for (const w of [...PY_WORDS, ...PY_BUILTINS]) words[w] ||= { note: 'Python', insert: PY_BUILTINS.includes(w) ? w + '($0)' : w };
       for (const v of this.names()) words[v] ||= { note: 'your name', insert: v };
       items = Object.entries(words).map(([word, d]) => ({ word, note: d.note, insert: d.insert || word }));

@@ -21,7 +21,9 @@ export function start(src, opts = {}) {
       const r = guard(() => gen.next());
       return r.done ? { done: true } : { done: false, value: r.value };
     },
-    fire(id) { guard(() => interp.fire(id)); },
+    fire(id, event) { guard(() => interp.fire(id, event)); },
+    // the page changed something the program can read (what was typed in an input, a web view's title...)
+    setProp(id, name, value) { const el = interp.kit.els.get(id); if (el) el.props.set(name, value); },
     hasHandlers() { return interp.handlers.size > 0; },
     // the program's own top-level names and values (Orange Studio shares a DataScript's with other scripts)
     vars() { return interp.mainEnv ? Object.fromEntries(interp.mainEnv.vars) : {}; },

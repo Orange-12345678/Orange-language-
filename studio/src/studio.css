@@ -154,6 +154,9 @@ body.nolines .gutter{display:none}
 .slot3d{position:absolute;inset:0}
 #screen2d{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:auto;outline:0}
 .pagebox{position:absolute;inset:0;overflow:auto;background:#fff;color:#14202e;padding:16px;font:15px/1.5 system-ui,sans-serif}
+.pk-row{display:flex;flex-direction:row;gap:8px;align-items:center}.pk-column{display:flex;flex-direction:column;gap:8px}.pk-box{padding:10px;border-radius:12px}
+.pk-web{position:relative;min-height:220px;height:50vh;flex:1 1 auto;border-radius:10px;overflow:hidden;border:1px solid #c5cfda;background:#fff}.pk-web iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pagebox input{font:inherit;padding:7px 12px;border-radius:10px;border:1px solid #c5cfda;min-width:0;flex:1 1 auto}
 .pagebox h1,.pagebox h2,.pagebox h3{margin:.3em 0}.pagebox button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid #c5cfda;background:#f7f8fa;cursor:pointer}
 .ghint{margin:0;padding:20px;text-align:center;color:#9fb0c2;font-size:13px;position:relative}
 .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line)}

@@ -10,7 +10,7 @@ const NON_NAME_TYPES = new Set(['IDENT', 'NUMBER', 'STRING', 'SYMBOL', 'NEWLINE'
 // words that start a statement; they can't be used as an item's property names
 const STATEMENT_TOKENS = new Set([
   'WRITE', 'WARN', 'SHOW', 'FUNCTION', 'REPEAT', 'EACH', 'ITEM', 'RETURN', 'CLAIM', 'STOP', 'SKIP',
-  'IMPORTANT', 'WAIT', 'FOREVER', 'WHEN', 'REASON', 'ELSE',
+  'IMPORTANT', 'WAIT', 'FOREVER', 'WHEN', 'ENTER', 'LOADED', 'REASON', 'ELSE',
 ]);
 const SERVICE_TOKENS = new Set([
   'MATH', 'TEXTSERVICE', 'NETWORKSERVICE', 'USERSERVICE',
@@ -130,7 +130,9 @@ class Parser {
       case 'ITEM': return this.itemStmt();
       case 'WAIT': return this.waitStmt();
       case 'FOREVER': return this.foreverStmt();
-      case 'WHEN': return this.whenStmt();
+      case 'WHEN': return this.whenStmt('click');
+      case 'ENTER': return this.whenStmt('enter');
+      case 'LOADED': return this.whenStmt('loaded');
       case 'RETURN': return this.returnStmt();
       case 'CLAIM': return this.claimStmt();
       case 'STOP':
@@ -309,7 +311,7 @@ class Parser {
     return { type: 'Forever', body, line: tok.line, y: true };
   }
 
-  whenStmt() {
+  whenStmt(event = 'click') {
     const tok = this.next();
     const target = this.expression();
     this.endOfLine();
@@ -321,7 +323,7 @@ class Parser {
     this.loopDepth = savedLoops;
     this.next(); // end
     this.endOfLine();
-    return { type: 'When', target, body, line: tok.line };
+    return { type: 'When', target, body, event, line: tok.line };
   }
 
   // An item has no `end`: it is the lines of `name: value` right below `item Name`.

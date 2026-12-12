@@ -236,6 +236,12 @@ function createWindow() {
       additionalArguments: ['--orange-projects=' + PROJECTS],
     },
   });
+  // Web views inside Orange programs are sandboxed frames from other websites: they get no camera, microphone,
+  // location, notifications or downloads, and no <webview> tag can be created with Node access.
+  win.webContents.session.setPermissionRequestHandler((_wc, _permission, callback, details) => callback(String((details && details.requestingUrl) || '').startsWith('app://')));
+  win.webContents.session.setPermissionCheckHandler((_wc, _permission, origin) => String(origin || '').startsWith('app://'));
+  win.webContents.session.on('will-download', (event) => event.preventDefault());
+  win.webContents.on('will-attach-webview', (event) => event.preventDefault());
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (event, url) => { if (!url.startsWith('app://')) { event.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url); } });
   // Export as ZIP: ask where to save it

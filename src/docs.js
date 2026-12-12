@@ -48,6 +48,8 @@ export const KEYWORD_DOCS = {
   link: { summary: 'Adds a link: link("Words", "https://...").', snippet: 'link($0)', example: 'link("Orange", "https://example.org")' },
   image: { summary: 'Adds a picture: image(source, "description"). Source must be http(s) or a data:image.', snippet: 'image($0)', example: 'image("https://example.org/a.png", "a picture")' },
   style: { summary: 'Changes how something looks: style(thing, "color", "orange").', snippet: 'style($0)', example: 't = text("Hi")\nstyle(t, "color", "orange")' },
+  enter: { summary: 'Runs its lines when Enter is pressed in a typing box made with input(...). Close with end.', snippet: 'enter $0\n  \nend', example: 'bar = input("Type here")\nenter bar\n  Write(bar.text)\nend' },
+  loaded: { summary: 'Runs its lines each time a web view finishes loading a page. Close with end.', snippet: 'loaded $0\n  \nend', example: 'view = web("https://example.org")\nloaded view\n  Write(view.url)\nend' },
   when: { summary: 'Runs its lines each time a button or link is clicked. Close with end.', snippet: 'when $0\n  \nend', example: 'b = button("Hi")\nwhen b\n  Write("clicked")\nend' },
 };
 
@@ -117,12 +119,30 @@ export const MEMBER_DOCS = {
     beep: M('sound.beep(pitch, seconds)', 'A tone, pitch 20 to 20000, up to 5 seconds.'),
     play: M('sound.play(name)', 'A ready-made sound: coin, jump, hit, win or lose.'),
   },
+  index: {
+    add: M('index.add(title, url, words)', 'Adds a page to your search index (words describe it).'),
+    find: M('index.find(query)', 'A list of matches, best first. Each has title, url and score.'),
+    count: M('index.count()', 'How many pages are in the index.'),
+    clear: M('index.clear()', 'Empties the index.'),
+  },
   score: {
     value: M('score.value', 'The current score.'),
     add: M('score.add(n)', 'Adds to the score.'),
     set: M('score.set(n)', 'Sets the score.'),
     reset: M('score.reset()', 'Back to 0.'),
   },
+};
+
+// The Browser Kit: plain names (not reserved words), so a program can still use them as its own variable names.
+export const KIT_DOCS = {
+  input: { summary: 'A typing box: bar = input("Search..."). bar.text is what was typed. Use enter bar ... end for the Enter key.', snippet: 'input($0)', example: 'bar = input("Type here")' },
+  row: { summary: 'Puts page things side by side: row(a, b, c).', snippet: 'row($0)', example: 'a = button("A")\nb = button("B")\nrow(a, b)' },
+  column: { summary: 'Stacks page things top to bottom: column(a, b, c).', snippet: 'column($0)', example: 'a = text("one")\nb = text("two")\ncolumn(a, b)' },
+  box: { summary: 'Groups page things in a padded box (give it a style like glass or gradient).', snippet: 'box($0)', example: 'a = text("hi")\nb = box(a)\nstyle(b, "gradient", "orange hotpink")' },
+  web: { summary: 'A web view showing a website: view = web("https://example.org"). Only http and https addresses. Has go, back, forward, reload, url, title, loading.', snippet: 'web($0)', example: 'view = web("https://example.org")' },
+  save: { summary: 'Remembers a value between runs: save("name", value). Text, numbers, true/false and lists.', snippet: 'save($0)', example: 'save("visits", 3)' },
+  load: { summary: 'Gets a saved value: load("name") or load("name", fallback).', snippet: 'load($0)', example: 'Write(load("visits", 0))' },
+  index: { summary: 'Your own little search engine: index.add(title, url, words) and index.find("cats").', snippet: 'index.', example: 'index.add("Cats", "https://cats.example/", "kittens purr")\nWrite(index.find("cats").length())' },
 };
 
 export const LIST_METHOD_DOCS = {
@@ -137,4 +157,5 @@ export const ELEMENT_PROP_DOCS = {
   href: M('.href', 'Where a link goes. You can change it.'),
   src: M('.src', 'Where an image comes from. You can change it.'),
   alt: M('.alt', 'The description of an image. You can change it.'),
+  placeholder: M('.placeholder', 'The grey hint in a typing box. You can change it.'),
 };

@@ -31,10 +31,54 @@ const needColor = (c, who, v) => {
 };
 const linkOk = (v) => typeof v === 'string' && /^(https?:\/\/[^\s]+|#[A-Za-z0-9_-]*)$/.test(v);
 const imageOk = (v) => typeof v === 'string' && (/^https?:\/\/[^\s]+$/.test(v) || /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(v));
-export const STYLE_PROPS = ['color', 'background', 'font-size', 'font-weight', 'padding', 'margin', 'border', 'border-radius', 'width', 'height', 'text-align'];
+export const STYLE_PROPS = ['color', 'background', 'font-size', 'font-weight', 'padding', 'margin', 'border', 'border-radius', 'width', 'height', 'text-align',
+  'glass', 'shadow', 'opacity', 'gap', 'gradient', 'align', 'grow'];
+// the new styles are words, not raw CSS, so they stay safe: glass, shadow, opacity, gap, gradient, align, grow
+function styleParts(c, prop, value) {
+  const bad = (what) => c.fail(`style "${prop}" ${what}`);
+  switch (prop) {
+    case 'glass':
+      if (!['on', 'off', true, false].includes(value)) bad('needs "on" or "off"');
+      return value === 'off' || value === false
+        ? [['backdrop-filter', ''], ['background', ''], ['border', '']]
+        : [['background', 'rgba(255,255,255,.14)'], ['backdrop-filter', 'blur(16px) saturate(1.5)'], ['border', '1px solid rgba(255,255,255,.28)']];
+    case 'shadow': {
+      const map = { none: 'none', soft: '0 4px 14px rgba(0,0,0,.18)', strong: '0 10px 30px rgba(0,0,0,.35)' };
+      if (!Object.hasOwn(map, value)) bad('needs "none", "soft" or "strong"');
+      return [['box-shadow', map[value]]];
+    }
+    case 'opacity': {
+      const n = typeof value === 'number' ? value : Number(value);
+      if (!(n >= 0 && n <= 1)) bad('needs a number from 0 (see-through) to 1 (solid)');
+      return [['opacity', String(n)]];
+    }
+    case 'gap': {
+      const n = typeof value === 'number' ? value : Number.parseFloat(value);
+      if (!(n >= 0 && n <= 200)) bad('needs a number of pixels from 0 to 200');
+      return [['gap', `${n}px`]];
+    }
+    case 'gradient': {
+      const cols = String(value).trim().split(/\s+/);
+      if (cols.length < 2 || cols.length > 4 || !cols.every((x) => colorOk(x))) bad('needs 2 to 4 colours separated by spaces, like "orange hotpink"');
+      return [['background', `linear-gradient(135deg, ${cols.join(', ')})`]];
+    }
+    case 'align': {
+      const map = { left: 'flex-start', center: 'center', right: 'flex-end', spread: 'space-between' };
+      if (!Object.hasOwn(map, value)) bad('needs "left", "center", "right" or "spread"');
+      return [['justify-content', map[value]]];
+    }
+    case 'grow': {
+      if (!(value === 'on' || value === 'off')) bad('needs "on" or "off" (on = take the free space)');
+      return [['flex', value === 'on' ? '1 1 auto' : '']];
+    }
+    default:
+      if (!styleValueOk(value)) c.fail(`style value ${show(value, true)} isn't allowed; use plain values like "orange", "20px" or "center"`);
+      return [[prop, value]];
+  }
+}
 const styleValueOk = (v) => typeof v === 'string' && v.length <= 60 && /^[#a-zA-Z0-9 .,%()-]+$/.test(v) && !/url|expression|import/i.test(v);
 const SOUND_NAMES = ['coin', 'jump', 'hit', 'win', 'lose'];
-export const ELEMENT_PROPS = ['text', 'href', 'src', 'alt'];
+export const ELEMENT_PROPS = ['text', 'href', 'src', 'alt', 'placeholder'];
 
 function checkElementProp(c, name, v) {
   if (!ELEMENT_PROPS.includes(name)) c.fail(`a page element has no \`${name}\` to change (you can change: ${ELEMENT_PROPS.join(', ')})`);
@@ -45,6 +89,7 @@ function checkElementProp(c, name, v) {
 
 // Used by the interpreter for `label.text = "..."`
 export function setElementProp(c, el, name, v) {
+  if (el.tag === 'web' && (name === 'url' || name === 'href') && typeof v === 'string') return el.methods.go.fn([v], c);
   checkElementProp(c, name, v);
   if (!el.props.has(name)) c.fail(`this ${el.tag} has no \`${name}\` (it has: ${[...el.props.keys()].join(', ')})`);
   el.props.set(name, v);
@@ -249,6 +294,7 @@ export function makeServices() {
   const makeEl = (c, tag, props) => {
     const el = { kind: 'element', id: c.newId(), tag, props: new Map(Object.entries(props)) };
     pageHost(c).add({ id: el.id, tag, ...props });
+    if (c.els) c.els.set(el.id, el);
     return el;
   };
   const page = native('page', 1, ([title], c) => {
@@ -278,8 +324,7 @@ export function makeServices() {
     if (!isObj(el) || el.kind !== 'element') c.fail(`style needs a page element like a heading or button first, but got ${typeName(el)}`);
     txt(c, 'style', prop, 'a style name like "color"');
     if (!STYLE_PROPS.includes(prop)) c.fail(`style can't change "${prop}" (you can change: ${STYLE_PROPS.join(', ')})`);
-    if (!styleValueOk(value)) c.fail(`style value ${show(value, true)} isn't allowed; use plain values like "orange", "20px" or "center"`);
-    pageHost(c).style(el.id, prop, value);
+    for (const [p, v] of styleParts(c, prop, value)) pageHost(c).style(el.id, p, v);
     return null;
   });
 
@@ -290,4 +335,125 @@ export function makeServices() {
     canvas, Draw, key, mouse, touching, sound, score,
     page, heading, text: textEl, button, link, image, style,
   };
+}
+
+
+// ===== Browser Kit: input, row, column, box, web, save, load, index =====
+// These are plain names (not reserved), so a program may still use `index` or `box` as its own variable.
+const webOk = (v) => typeof v === 'string' && /^https?:\/\/[^\s]+$/i.test(v) && v.length <= 2000;
+const webFail = (c, who, v) => c.fail(`${who} needs a web address that starts with http:// or https://, but got ${show(v, true)}. (file:, javascript: and other kinds are blocked to keep you safe)`);
+
+export function makeKit() {
+  const els = new Map();       // id -> element, so the page can tell the program what was typed
+  const mem = new Map();       // save/load when there is no host store (tests, command line)
+  const pageHost = (c) => needHost(c, 'page', 'A web page');
+  const reg = (c, tag, props, extra = {}) => {
+    const el = { kind: 'element', id: c.newId(), tag, props: new Map(Object.entries(props)), ...extra };
+    pageHost(c).add({ id: el.id, tag, ...props });
+    els.set(el.id, el);
+    return el;
+  };
+
+  const input = native('input', [0, 1], ([hint = ''], c) => {
+    txt(c, 'input', hint, 'a hint like "Search..."');
+    return reg(c, 'input', { text: '', placeholder: hint });
+  });
+
+  const group = (tag) => native(tag, [0, 40], (kids, c) => {
+    for (const k of kids) {
+      if (!isObj(k) || k.kind !== 'element' || k.tag === 'page') c.fail(`${tag} puts page things side by side, so give it elements like a button or heading, but got ${typeName(k)}`);
+    }
+    const el = reg(c, tag, {}, { kids: kids.map((k) => k.id) });
+    pageHost(c).group(el.id, tag, kids.map((k) => k.id));
+    return el;
+  });
+
+  const navigate = (c, el, url) => {
+    if (!webOk(url)) webFail(c, 'a web view', url);
+    el.hist = el.hist.slice(0, el.pos + 1); el.hist.push(url); el.pos = el.hist.length - 1;
+    el.props.set('href', url); el.props.set('loading', true);
+    pageHost(c).update(el.id, 'href', url);
+  };
+  const jump = (c, el, pos) => {
+    if (pos < 0 || pos >= el.hist.length) return null; // nothing to go back/forward to
+    el.pos = pos; const url = el.hist[pos];
+    el.props.set('href', url); el.props.set('loading', true);
+    pageHost(c).update(el.id, 'href', url);
+    return null;
+  };
+  const web = native('web', 1, ([url], c) => {
+    if (!webOk(url)) webFail(c, 'web', url);
+    const el = reg(c, 'web', { href: url, title: '', loading: true }, { hist: [url], pos: 0 });
+    el.methods = {
+      go: native('go', 1, ([u], cc) => { navigate(cc, el, u); return null; }),
+      back: native('back', 0, (_a, cc) => jump(cc, el, el.pos - 1)),
+      forward: native('forward', 0, (_a, cc) => jump(cc, el, el.pos + 1)),
+      reload: native('reload', 0, (_a, cc) => { el.props.set('loading', true); pageHost(cc).update(el.id, 'href', el.hist[el.pos]); return null; }),
+    };
+    return el;
+  });
+
+  // ----- save / load: remembered between runs, on this computer only -----
+  const saveKey = (c, who, k) => {
+    txt(c, who, k, 'a name like "history"');
+    if (!k.length || k.length > 60) c.fail(`${who} needs a name between 1 and 60 letters long`);
+  };
+  const plain = (v, depth = 0) => depth < 4 && (v === null || ['string', 'number', 'boolean'].includes(typeof v) || (Array.isArray(v) && v.length <= 5000 && v.every((x) => plain(x, depth + 1))));
+  const save = native('save', 2, ([k, v], c) => {
+    saveKey(c, 'save', k);
+    if (!plain(v)) c.fail(`save can keep text, numbers, true/false and lists of those, but got ${typeName(v)}`);
+    const json = JSON.stringify(v);
+    if (json.length > 200000) c.fail('that is too much to save (the limit is about 200 KB for one name)');
+    if (c.host && c.host.store) c.host.store.set(k, json); else mem.set(k, json);
+    return null;
+  });
+  const load = native('load', [1, 2], ([k, fallback = null], c) => {
+    saveKey(c, 'load', k);
+    const json = c.host && c.host.store ? c.host.store.get(k) : mem.get(k);
+    if (json === undefined || json === null) return fallback;
+    try { return JSON.parse(json); } catch { return fallback; }
+  });
+
+  // ----- index: a small search engine for your own pages -----
+  const pages = [];
+  const words = (t) => String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const index = {
+    kind: 'service',
+    name: 'index',
+    members: {
+      add: native('add', [2, 3], ([title, url, about = ''], c) => {
+        txt(c, 'index.add', title, 'a title');
+        if (!webOk(url)) webFail(c, 'index.add', url);
+        const about2 = Array.isArray(about) ? about.join(' ') : about;
+        txt(c, 'index.add', about2, 'some words that describe the page');
+        if (pages.length >= 5000) c.fail('the index is full (5000 pages)');
+        const at = pages.findIndex((p) => p.url === url);
+        const rec = { title, url, t: new Set(words(title)), w: words(about2) };
+        if (at >= 0) pages[at] = rec; else pages.push(rec);
+        return null;
+      }),
+      find: native('find', 1, ([q], c) => {
+        txt(c, 'index.find', q, 'what to search for, like "cats"');
+        const qs = words(q);
+        if (!qs.length) return [];
+        const hits = [];
+        for (const p of pages) {
+          let score = 0;
+          for (const w of qs) {
+            if (p.t.has(w)) score += 3;
+            else if ([...p.t].some((x) => x.startsWith(w))) score += 2;
+            const exact = p.w.filter((x) => x === w).length;
+            score += exact || (p.w.some((x) => x.startsWith(w)) ? 1 : 0);
+          }
+          if (score > 0) hits.push({ p, score });
+        }
+        hits.sort((a, b) => b.score - a.score || a.p.title.localeCompare(b.p.title));
+        return hits.slice(0, 50).map((h) => ({ kind: 'item', name: 'result', props: new Map([['title', h.p.title], ['url', h.p.url], ['score', h.score]]) }));
+      }),
+      count: native('count', 0, () => pages.length),
+      clear: native('clear', 0, () => { pages.length = 0; return null; }),
+    },
+  };
+
+  return { els, names: { input, row: group('row'), column: group('column'), box: group('box'), web, save, load, index } };
 }

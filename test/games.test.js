@@ -338,7 +338,7 @@ test('autocomplete: members after a dot', () => {
   assert.deepEqual(labels(comp('names = List;(1)\nnames.')), ['add', 'remove', 'length', 'contains']);
   assert.deepEqual(labels(comp('names = List;(1)\nnames.co')), ['contains']);
   assert.deepEqual(labels(comp('item Crate\n  weight: 5\n  colors: "red"\nCrate.')), ['colors', 'material', 'texture', 'weight']);
-  assert.deepEqual(labels(comp('b = button("x")\nb.')), ['text', 'href', 'src', 'alt']);
+  assert.deepEqual(labels(comp('b = button("x")\nb.')), ['text', 'href', 'src', 'alt', 'placeholder']);
   assert.equal(comp('unknown.'), null);
   const r = comp('Draw.re');
   assert.equal(r.from, 5);

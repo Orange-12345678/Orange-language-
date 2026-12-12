@@ -1345,6 +1345,7 @@ editor = new Editor({
 editor.onScroll = drawCursors;
 runner = new Runner({
   screen: $('screen2d'), pageBox: $('pageBox'), hint: $('gameHint'), gameBox: $('gameBox'),
+  projectKey: () => (P && P.path) || 'project',
   print: (t, cls) => print(t, cls),
   problem: (x) => { print(`${x.title}${x.line ? ` (line ${x.line})` : ''}${x.message ? ': ' + x.message : ''}`, 'err'); if (x.tip) print('Tip: ' + x.tip, 'muted'); if (x.line) editor.showError(x.line); },
   ask: (q, waiters) => new Promise((resolve, reject) => {

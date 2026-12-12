@@ -1,6 +1,6 @@
 import { KEYWORDS } from './keywords.js';
 import { isObj, isCallable, typeName, show, valuesEqual } from './values.js';
-import { makeServices, setElementProp, native } from './natives.js';
+import { makeServices, makeKit, setElementProp, native } from './natives.js';
 
 export class OrangeRuntimeError extends Error {
   constructor(message, line) {
@@ -79,12 +79,13 @@ class Interpreter {
     this.labels = new Map();      // saved messages from Write.1("...")
     this.handlers = new Map();    // element id -> [{ body, env }] from `when`
     this.services = makeServices();
+    this.kit = makeKit(this);       // input, row, column, box, web, save, load, index
   }
 
   fail(msg, line) { throw new OrangeRuntimeError(msg, line); }
 
   makeCtx(line) {
-    return { fail: (m) => this.fail(m, line), random: this.random, host: this.host, newId: () => ++this.nextId };
+    return { fail: (m) => this.fail(m, line), random: this.random, host: this.host, newId: () => ++this.nextId, els: this.kit && this.kit.els };
   }
 
   needBool(v, op, line) {
@@ -123,9 +124,10 @@ class Interpreter {
   }
 
   // Runs the code of a `when` after its element was clicked.
-  fire(id) {
+  fire(id, event = 'click') {
     this.steps = 0;
-    for (const h of this.handlers.get(id) || []) {
+    const key = event === 'click' ? id : `${id}:${event}`;
+    for (const h of this.handlers.get(key) || []) {
       const local = new Env(h.env);
       this.depth++;
       try {
@@ -334,10 +336,13 @@ class Interpreter {
       case 'When': {
         const target = this.eval(s.target, env);
         if (!isObj(target) || target.kind !== 'element') {
-          this.fail(`when needs a button, link or other page element like \`when myButton\`, but got ${typeName(target)}`, s.line);
+          this.fail(`${s.event === 'click' ? 'when' : s.event} needs a ${s.event === 'enter' ? 'typing box (input)' : s.event === 'loaded' ? 'web view (web)' : 'button, link or other page element'} like \`${s.event === 'click' ? 'when myButton' : s.event === 'enter' ? 'enter bar' : 'loaded view'}\`, but got ${typeName(target)}`, s.line);
         }
-        if (!this.handlers.has(target.id)) this.handlers.set(target.id, []);
-        this.handlers.get(target.id).push({ body: s.body, env });
+        if (s.event === 'enter' && target.tag !== 'input') this.fail('`enter` works on a typing box made with input(...), but this is a ' + target.tag, s.line);
+        if (s.event === 'loaded' && target.tag !== 'web') this.fail('`loaded` works on a web view made with web(...), but this is a ' + target.tag, s.line);
+        const hkey = s.event === 'click' ? target.id : `${target.id}:${s.event}`;
+        if (!this.handlers.has(hkey)) this.handlers.set(hkey, []);
+        this.handlers.get(hkey).push({ body: s.body, env });
         return;
       }
       case 'Return':
@@ -410,6 +415,8 @@ class Interpreter {
       this.fail(`the item ${obj.name} has no \`${name}\` yet (it has: ${[...obj.props.keys()].join(', ') || 'nothing'})`, line);
     }
     if (isObj(obj) && obj.kind === 'element') {
+      if (obj.methods && Object.hasOwn(obj.methods, name)) return obj.methods[name];
+      if (obj.tag === 'web' && name === 'url') return obj.props.get('href');
       if (obj.props.has(name)) return obj.props.get(name);
       this.fail(`this ${obj.tag} has no \`${name}\` (it has: ${[...obj.props.keys()].join(', ')})`, line);
     }
@@ -433,6 +440,7 @@ class Interpreter {
       case 'ListLit': return e.items.map((x) => this.eval(x, env));
       case 'Service': return this.services[e.name];
       case 'Var':
+        if (!env.has(e.name) && Object.hasOwn(this.kit.names, e.name)) return this.kit.names[e.name];
         if (!env.has(e.name)) {
           this.fail(`I don't know \`${e.name}\` yet; create it first with ${e.name} = ...${keywordHint(e.name)}`, e.line);
         }
@@ -505,8 +513,9 @@ class Interpreter {
     const name = calleeName(e.callee);
     let fn;
     if (e.callee.type === 'Var') {
-      if (!env.has(e.callee.name)) this.fail(`I don't know a function called \`${name}\`${keywordHint(name)}`, e.line);
-      fn = env.get(e.callee.name);
+      if (env.has(e.callee.name)) fn = env.get(e.callee.name);
+      else if (Object.hasOwn(this.kit.names, e.callee.name)) fn = this.kit.names[e.callee.name];
+      else this.fail(`I don't know a function called \`${name}\`${keywordHint(name)}`, e.line);
     } else {
       fn = this.eval(e.callee, env);
     }

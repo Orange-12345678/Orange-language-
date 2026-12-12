@@ -282,7 +282,7 @@ const KEYWORDS = {
   texture: 'TEXTURE',
 
   // setup and built-in services
-  important: 'IMPORTANT',           // important;( ... ) runs first, before the rest of the script
+  important: 'IMPORTANT',           // important;( ... ) runs first, wherever it is written
   math: 'MATH',                     // math.random() and friends
   textservice: 'TEXTSERVICE',       // text tools + stores information
   networkservice: 'NETWORKSERVICE', // stores network information
@@ -308,6 +308,8 @@ const KEYWORDS = {
   image: 'IMAGE',       // image(source, "description")
   style: 'STYLE',       // style(thing, "color", "orange")
   when: 'WHEN',         // when myButton ... end runs when it is clicked
+  enter: 'ENTER',       // enter bar ... end runs when Enter is pressed in a typing box (input)
+  loaded: 'LOADED',     // loaded view ... end runs when a web view has finished loading
 };
 
 
@@ -481,10 +483,54 @@ const needColor = (c, who, v) => {
 };
 const linkOk = (v) => typeof v === 'string' && /^(https?:\/\/[^\s]+|#[A-Za-z0-9_-]*)$/.test(v);
 const imageOk = (v) => typeof v === 'string' && (/^https?:\/\/[^\s]+$/.test(v) || /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(v));
-const STYLE_PROPS = ['color', 'background', 'font-size', 'font-weight', 'padding', 'margin', 'border', 'border-radius', 'width', 'height', 'text-align'];
+const STYLE_PROPS = ['color', 'background', 'font-size', 'font-weight', 'padding', 'margin', 'border', 'border-radius', 'width', 'height', 'text-align',
+  'glass', 'shadow', 'opacity', 'gap', 'gradient', 'align', 'grow'];
+// the new styles are words, not raw CSS, so they stay safe: glass, shadow, opacity, gap, gradient, align, grow
+function styleParts(c, prop, value) {
+  const bad = (what) => c.fail(`style "${prop}" ${what}`);
+  switch (prop) {
+    case 'glass':
+      if (!['on', 'off', true, false].includes(value)) bad('needs "on" or "off"');
+      return value === 'off' || value === false
+        ? [['backdrop-filter', ''], ['background', ''], ['border', '']]
+        : [['background', 'rgba(255,255,255,.14)'], ['backdrop-filter', 'blur(16px) saturate(1.5)'], ['border', '1px solid rgba(255,255,255,.28)']];
+    case 'shadow': {
+      const map = { none: 'none', soft: '0 4px 14px rgba(0,0,0,.18)', strong: '0 10px 30px rgba(0,0,0,.35)' };
+      if (!Object.hasOwn(map, value)) bad('needs "none", "soft" or "strong"');
+      return [['box-shadow', map[value]]];
+    }
+    case 'opacity': {
+      const n = typeof value === 'number' ? value : Number(value);
+      if (!(n >= 0 && n <= 1)) bad('needs a number from 0 (see-through) to 1 (solid)');
+      return [['opacity', String(n)]];
+    }
+    case 'gap': {
+      const n = typeof value === 'number' ? value : Number.parseFloat(value);
+      if (!(n >= 0 && n <= 200)) bad('needs a number of pixels from 0 to 200');
+      return [['gap', `${n}px`]];
+    }
+    case 'gradient': {
+      const cols = String(value).trim().split(/\s+/);
+      if (cols.length < 2 || cols.length > 4 || !cols.every((x) => colorOk(x))) bad('needs 2 to 4 colours separated by spaces, like "orange hotpink"');
+      return [['background', `linear-gradient(135deg, ${cols.join(', ')})`]];
+    }
+    case 'align': {
+      const map = { left: 'flex-start', center: 'center', right: 'flex-end', spread: 'space-between' };
+      if (!Object.hasOwn(map, value)) bad('needs "left", "center", "right" or "spread"');
+      return [['justify-content', map[value]]];
+    }
+    case 'grow': {
+      if (!(value === 'on' || value === 'off')) bad('needs "on" or "off" (on = take the free space)');
+      return [['flex', value === 'on' ? '1 1 auto' : '']];
+    }
+    default:
+      if (!styleValueOk(value)) c.fail(`style value ${show(value, true)} isn't allowed; use plain values like "orange", "20px" or "center"`);
+      return [[prop, value]];
+  }
+}
 const styleValueOk = (v) => typeof v === 'string' && v.length <= 60 && /^[#a-zA-Z0-9 .,%()-]+$/.test(v) && !/url|expression|import/i.test(v);
 const SOUND_NAMES = ['coin', 'jump', 'hit', 'win', 'lose'];
-const ELEMENT_PROPS = ['text', 'href', 'src', 'alt'];
+const ELEMENT_PROPS = ['text', 'href', 'src', 'alt', 'placeholder'];
 
 function checkElementProp(c, name, v) {
   if (!ELEMENT_PROPS.includes(name)) c.fail(`a page element has no \`${name}\` to change (you can change: ${ELEMENT_PROPS.join(', ')})`);
@@ -495,6 +541,7 @@ function checkElementProp(c, name, v) {
 
 // Used by the interpreter for `label.text = "..."`
 function setElementProp(c, el, name, v) {
+  if (el.tag === 'web' && (name === 'url' || name === 'href') && typeof v === 'string') return el.methods.go.fn([v], c);
   checkElementProp(c, name, v);
   if (!el.props.has(name)) c.fail(`this ${el.tag} has no \`${name}\` (it has: ${[...el.props.keys()].join(', ')})`);
   el.props.set(name, v);
@@ -699,6 +746,7 @@ function makeServices() {
   const makeEl = (c, tag, props) => {
     const el = { kind: 'element', id: c.newId(), tag, props: new Map(Object.entries(props)) };
     pageHost(c).add({ id: el.id, tag, ...props });
+    if (c.els) c.els.set(el.id, el);
     return el;
   };
   const page = native('page', 1, ([title], c) => {
@@ -728,8 +776,7 @@ function makeServices() {
     if (!isObj(el) || el.kind !== 'element') c.fail(`style needs a page element like a heading or button first, but got ${typeName(el)}`);
     txt(c, 'style', prop, 'a style name like "color"');
     if (!STYLE_PROPS.includes(prop)) c.fail(`style can't change "${prop}" (you can change: ${STYLE_PROPS.join(', ')})`);
-    if (!styleValueOk(value)) c.fail(`style value ${show(value, true)} isn't allowed; use plain values like "orange", "20px" or "center"`);
-    pageHost(c).style(el.id, prop, value);
+    for (const [p, v] of styleParts(c, prop, value)) pageHost(c).style(el.id, p, v);
     return null;
   });
 
@@ -743,6 +790,127 @@ function makeServices() {
 }
 
 
+// ===== Browser Kit: input, row, column, box, web, save, load, index =====
+// These are plain names (not reserved), so a program may still use `index` or `box` as its own variable.
+const webOk = (v) => typeof v === 'string' && /^https?:\/\/[^\s]+$/i.test(v) && v.length <= 2000;
+const webFail = (c, who, v) => c.fail(`${who} needs a web address that starts with http:// or https://, but got ${show(v, true)}. (file:, javascript: and other kinds are blocked to keep you safe)`);
+
+function makeKit() {
+  const els = new Map();       // id -> element, so the page can tell the program what was typed
+  const mem = new Map();       // save/load when there is no host store (tests, command line)
+  const pageHost = (c) => needHost(c, 'page', 'A web page');
+  const reg = (c, tag, props, extra = {}) => {
+    const el = { kind: 'element', id: c.newId(), tag, props: new Map(Object.entries(props)), ...extra };
+    pageHost(c).add({ id: el.id, tag, ...props });
+    els.set(el.id, el);
+    return el;
+  };
+
+  const input = native('input', [0, 1], ([hint = ''], c) => {
+    txt(c, 'input', hint, 'a hint like "Search..."');
+    return reg(c, 'input', { text: '', placeholder: hint });
+  });
+
+  const group = (tag) => native(tag, [0, 40], (kids, c) => {
+    for (const k of kids) {
+      if (!isObj(k) || k.kind !== 'element' || k.tag === 'page') c.fail(`${tag} puts page things side by side, so give it elements like a button or heading, but got ${typeName(k)}`);
+    }
+    const el = reg(c, tag, {}, { kids: kids.map((k) => k.id) });
+    pageHost(c).group(el.id, tag, kids.map((k) => k.id));
+    return el;
+  });
+
+  const navigate = (c, el, url) => {
+    if (!webOk(url)) webFail(c, 'a web view', url);
+    el.hist = el.hist.slice(0, el.pos + 1); el.hist.push(url); el.pos = el.hist.length - 1;
+    el.props.set('href', url); el.props.set('loading', true);
+    pageHost(c).update(el.id, 'href', url);
+  };
+  const jump = (c, el, pos) => {
+    if (pos < 0 || pos >= el.hist.length) return null; // nothing to go back/forward to
+    el.pos = pos; const url = el.hist[pos];
+    el.props.set('href', url); el.props.set('loading', true);
+    pageHost(c).update(el.id, 'href', url);
+    return null;
+  };
+  const web = native('web', 1, ([url], c) => {
+    if (!webOk(url)) webFail(c, 'web', url);
+    const el = reg(c, 'web', { href: url, title: '', loading: true }, { hist: [url], pos: 0 });
+    el.methods = {
+      go: native('go', 1, ([u], cc) => { navigate(cc, el, u); return null; }),
+      back: native('back', 0, (_a, cc) => jump(cc, el, el.pos - 1)),
+      forward: native('forward', 0, (_a, cc) => jump(cc, el, el.pos + 1)),
+      reload: native('reload', 0, (_a, cc) => { el.props.set('loading', true); pageHost(cc).update(el.id, 'href', el.hist[el.pos]); return null; }),
+    };
+    return el;
+  });
+
+  // ----- save / load: remembered between runs, on this computer only -----
+  const saveKey = (c, who, k) => {
+    txt(c, who, k, 'a name like "history"');
+    if (!k.length || k.length > 60) c.fail(`${who} needs a name between 1 and 60 letters long`);
+  };
+  const plain = (v, depth = 0) => depth < 4 && (v === null || ['string', 'number', 'boolean'].includes(typeof v) || (Array.isArray(v) && v.length <= 5000 && v.every((x) => plain(x, depth + 1))));
+  const save = native('save', 2, ([k, v], c) => {
+    saveKey(c, 'save', k);
+    if (!plain(v)) c.fail(`save can keep text, numbers, true/false and lists of those, but got ${typeName(v)}`);
+    const json = JSON.stringify(v);
+    if (json.length > 200000) c.fail('that is too much to save (the limit is about 200 KB for one name)');
+    if (c.host && c.host.store) c.host.store.set(k, json); else mem.set(k, json);
+    return null;
+  });
+  const load = native('load', [1, 2], ([k, fallback = null], c) => {
+    saveKey(c, 'load', k);
+    const json = c.host && c.host.store ? c.host.store.get(k) : mem.get(k);
+    if (json === undefined || json === null) return fallback;
+    try { return JSON.parse(json); } catch { return fallback; }
+  });
+
+  // ----- index: a small search engine for your own pages -----
+  const pages = [];
+  const words = (t) => String(t).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const index = {
+    kind: 'service',
+    name: 'index',
+    members: {
+      add: native('add', [2, 3], ([title, url, about = ''], c) => {
+        txt(c, 'index.add', title, 'a title');
+        if (!webOk(url)) webFail(c, 'index.add', url);
+        const about2 = Array.isArray(about) ? about.join(' ') : about;
+        txt(c, 'index.add', about2, 'some words that describe the page');
+        if (pages.length >= 5000) c.fail('the index is full (5000 pages)');
+        const at = pages.findIndex((p) => p.url === url);
+        const rec = { title, url, t: new Set(words(title)), w: words(about2) };
+        if (at >= 0) pages[at] = rec; else pages.push(rec);
+        return null;
+      }),
+      find: native('find', 1, ([q], c) => {
+        txt(c, 'index.find', q, 'what to search for, like "cats"');
+        const qs = words(q);
+        if (!qs.length) return [];
+        const hits = [];
+        for (const p of pages) {
+          let score = 0;
+          for (const w of qs) {
+            if (p.t.has(w)) score += 3;
+            else if ([...p.t].some((x) => x.startsWith(w))) score += 2;
+            const exact = p.w.filter((x) => x === w).length;
+            score += exact || (p.w.some((x) => x.startsWith(w)) ? 1 : 0);
+          }
+          if (score > 0) hits.push({ p, score });
+        }
+        hits.sort((a, b) => b.score - a.score || a.p.title.localeCompare(b.p.title));
+        return hits.slice(0, 50).map((h) => ({ kind: 'item', name: 'result', props: new Map([['title', h.p.title], ['url', h.p.url], ['score', h.score]]) }));
+      }),
+      count: native('count', 0, () => pages.length),
+      clear: native('clear', 0, () => { pages.length = 0; return null; }),
+    },
+  };
+
+  return { els, names: { input, row: group('row'), column: group('column'), box: group('box'), web, save, load, index } };
+}
+
+
 // Turns source text into a tree describing the program.
 function parse(src) {
   return new Parser(lex(src)).program();
@@ -753,7 +921,7 @@ const NON_NAME_TYPES = new Set(['IDENT', 'NUMBER', 'STRING', 'SYMBOL', 'NEWLINE'
 // words that start a statement; they can't be used as an item's property names
 const STATEMENT_TOKENS = new Set([
   'WRITE', 'WARN', 'SHOW', 'FUNCTION', 'REPEAT', 'EACH', 'ITEM', 'RETURN', 'CLAIM', 'STOP', 'SKIP',
-  'IMPORTANT', 'WAIT', 'FOREVER', 'WHEN', 'REASON', 'ELSE',
+  'IMPORTANT', 'WAIT', 'FOREVER', 'WHEN', 'ENTER', 'LOADED', 'REASON', 'ELSE',
 ]);
 const SERVICE_TOKENS = new Set([
   'MATH', 'TEXTSERVICE', 'NETWORKSERVICE', 'USERSERVICE',
@@ -767,6 +935,9 @@ class Parser {
     this.p = 0;
     this.loopDepth = 0;   // how many repeat/each blocks we are inside (inside the current function)
     this.inImportant = 0; // inside important;( ... )
+    this.importants = []; // every important;( ) block, wherever it was written
+    this.atTop = false;   // reading statements that are directly in the script (not inside a function, repeat, claim...)
+    this.topNext = false;
     this.noYield = 0;     // inside a function, `when` or important;( ), where Wait/forever can't pause
   }
 
@@ -815,9 +986,10 @@ class Parser {
   // ----- statements -----
   program() {
     this.skipNewlines();
-    let important = null;
-    if (this.cur.type === 'IMPORTANT') important = this.importantStmt();
-    return { type: 'Program', important, body: this.block(new Set(['EOF']), null) };
+    // important;( ) can be written on any line of the script; every one of them runs first, in the order written
+    this.topNext = true;
+    const body = this.block(new Set(['EOF']), null);
+    return { type: 'Program', important: this.importants.length ? this.importants.flat() : null, body };
   }
 
   importantStmt() {
@@ -825,7 +997,6 @@ class Parser {
     this.expectSym(';', 'right after important (write important;( ... ))');
     this.expectSym('(', 'after `important;`');
     this.inImportant++;
-    this.noYield++;
     const body = [];
     for (;;) {
       this.skipNewlines();
@@ -834,7 +1005,6 @@ class Parser {
       body.push(this.statement());
     }
     this.inImportant--;
-    this.noYield--;
     this.next(); // the closing )
     this.endOfLine();
     return body;
@@ -843,15 +1013,20 @@ class Parser {
   // Reads statements until one of the `stops` token types (which it leaves unread).
   block(stops, opener) {
     const body = [];
-    for (;;) {
-      this.skipNewlines();
-      const tok = this.cur;
-      if (stops.has(tok.type)) return body;
-      if (tok.type === 'EOF') {
-        this.fail(`missing \`end\` for the ${opener.what} that started on line ${opener.line}`, tok);
+    const savedTop = this.atTop;
+    this.atTop = this.topNext; this.topNext = false;
+    try {
+      for (;;) {
+        this.skipNewlines();
+        const tok = this.cur;
+        if (stops.has(tok.type)) return body;
+        if (tok.type === 'EOF') {
+          this.fail(`missing \`end\` for the ${opener.what} that started on line ${opener.line}`, tok);
+        }
+        const st = this.statement();
+        if (st) body.push(st); // an important;( ) block is lifted out, so it gives nothing here
       }
-      body.push(this.statement());
-    }
+    } finally { this.atTop = savedTop; }
   }
 
   statement() {
@@ -866,7 +1041,9 @@ class Parser {
       case 'ITEM': return this.itemStmt();
       case 'WAIT': return this.waitStmt();
       case 'FOREVER': return this.foreverStmt();
-      case 'WHEN': return this.whenStmt();
+      case 'WHEN': return this.whenStmt('click');
+      case 'ENTER': return this.whenStmt('enter');
+      case 'LOADED': return this.whenStmt('loaded');
       case 'RETURN': return this.returnStmt();
       case 'CLAIM': return this.claimStmt();
       case 'STOP':
@@ -875,7 +1052,11 @@ class Parser {
         if (this.loopDepth === 0) this.fail(`\`${tok.value}\` can only be used inside a repeat or each`, tok);
         this.endOfLine();
         return { type: tok.type === 'STOP' ? 'Stop' : 'Skip', line: tok.line };
-      case 'IMPORTANT': this.fail('`important;(` must be the very first thing in the script');
+      case 'IMPORTANT':
+        if (this.inImportant > 0) this.fail('`important;(` can not be inside another `important;(`');
+        if (!this.atTop) this.fail('`important;(` has to be written in the main script, not inside a function, `repeat`, `claim` or anything else with an `end`');
+        this.importants.push(this.importantStmt());
+        return null;
       case 'END': this.fail('this `end` has nothing to close');
       case 'REASON': this.fail('`reason` must come after a `claim`');
       case 'ELSE': this.fail('`else` can only be used as `reason else`');
@@ -1017,7 +1198,7 @@ class Parser {
   waitStmt() {
     const tok = this.next();
     if (this.noYield > 0) {
-      this.fail('`Wait` can only be used in the main script, not inside a function, `when` or important;( )', tok);
+      this.fail('`Wait` can only be used in the main script (or in important;( )), not inside a function or `when`', tok);
     }
     this.expectSym('(', 'after Wait');
     const seconds = this.expression();
@@ -1029,8 +1210,9 @@ class Parser {
   foreverStmt() {
     const tok = this.next();
     if (this.noYield > 0) {
-      this.fail('`forever` can only be used in the main script, not inside a function, `when` or important;( )', tok);
+      this.fail('`forever` can only be used in the main script, not inside a function or `when`', tok);
     }
+    if (this.inImportant > 0) this.fail('`forever` can not be inside `important;(`: the rest of your script would never get to start. Put it in the main script.', tok);
     this.endOfLine();
     this.loopDepth++;
     const body = this.block(new Set(['END']), { what: 'forever', line: tok.line });
@@ -1040,7 +1222,7 @@ class Parser {
     return { type: 'Forever', body, line: tok.line, y: true };
   }
 
-  whenStmt() {
+  whenStmt(event = 'click') {
     const tok = this.next();
     const target = this.expression();
     this.endOfLine();
@@ -1052,7 +1234,7 @@ class Parser {
     this.loopDepth = savedLoops;
     this.next(); // end
     this.endOfLine();
-    return { type: 'When', target, body, line: tok.line };
+    return { type: 'When', target, body, event, line: tok.line };
   }
 
   // An item has no `end`: it is the lines of `name: value` right below `item Name`.
@@ -1298,12 +1480,13 @@ class Interpreter {
     this.labels = new Map();      // saved messages from Write.1("...")
     this.handlers = new Map();    // element id -> [{ body, env }] from `when`
     this.services = makeServices();
+    this.kit = makeKit(this);       // input, row, column, box, web, save, load, index
   }
 
   fail(msg, line) { throw new OrangeRuntimeError(msg, line); }
 
   makeCtx(line) {
-    return { fail: (m) => this.fail(m, line), random: this.random, host: this.host, newId: () => ++this.nextId };
+    return { fail: (m) => this.fail(m, line), random: this.random, host: this.host, newId: () => ++this.nextId, els: this.kit && this.kit.els };
   }
 
   needBool(v, op, line) {
@@ -1323,9 +1506,14 @@ class Interpreter {
     const env = new Env();
     this.mainEnv = env;
     if (this.globals) for (const [name, value] of Object.entries(this.globals)) env.define(name, value);
+    // functions are known from the start, wherever they are written, so they can be used from the very first line
+    for (const list of [program.important || [], program.body]) {
+      for (const st of list) if (st.type === 'Function') env.define(st.name, { kind: 'function', name: st.name, params: st.params, body: st.body, env });
+    }
+    // important;( ) blocks run first, wherever they were written
     if (program.important) {
       try {
-        this.runBlock(program.important, env);
+        yield* this.runBlockY(program.important, env);
       } catch (e) {
         if (e instanceof OrangeRuntimeError) {
           throw new OrangeRuntimeError(`important;( ) failed, so the script did not start: ${e.detail}`, e.line);
@@ -1337,9 +1525,10 @@ class Interpreter {
   }
 
   // Runs the code of a `when` after its element was clicked.
-  fire(id) {
+  fire(id, event = 'click') {
     this.steps = 0;
-    for (const h of this.handlers.get(id) || []) {
+    const key = event === 'click' ? id : `${id}:${event}`;
+    for (const h of this.handlers.get(key) || []) {
       const local = new Env(h.env);
       this.depth++;
       try {
@@ -1548,10 +1737,13 @@ class Interpreter {
       case 'When': {
         const target = this.eval(s.target, env);
         if (!isObj(target) || target.kind !== 'element') {
-          this.fail(`when needs a button, link or other page element like \`when myButton\`, but got ${typeName(target)}`, s.line);
+          this.fail(`${s.event === 'click' ? 'when' : s.event} needs a ${s.event === 'enter' ? 'typing box (input)' : s.event === 'loaded' ? 'web view (web)' : 'button, link or other page element'} like \`${s.event === 'click' ? 'when myButton' : s.event === 'enter' ? 'enter bar' : 'loaded view'}\`, but got ${typeName(target)}`, s.line);
         }
-        if (!this.handlers.has(target.id)) this.handlers.set(target.id, []);
-        this.handlers.get(target.id).push({ body: s.body, env });
+        if (s.event === 'enter' && target.tag !== 'input') this.fail('`enter` works on a typing box made with input(...), but this is a ' + target.tag, s.line);
+        if (s.event === 'loaded' && target.tag !== 'web') this.fail('`loaded` works on a web view made with web(...), but this is a ' + target.tag, s.line);
+        const hkey = s.event === 'click' ? target.id : `${target.id}:${s.event}`;
+        if (!this.handlers.has(hkey)) this.handlers.set(hkey, []);
+        this.handlers.get(hkey).push({ body: s.body, env });
         return;
       }
       case 'Return':
@@ -1624,6 +1816,8 @@ class Interpreter {
       this.fail(`the item ${obj.name} has no \`${name}\` yet (it has: ${[...obj.props.keys()].join(', ') || 'nothing'})`, line);
     }
     if (isObj(obj) && obj.kind === 'element') {
+      if (obj.methods && Object.hasOwn(obj.methods, name)) return obj.methods[name];
+      if (obj.tag === 'web' && name === 'url') return obj.props.get('href');
       if (obj.props.has(name)) return obj.props.get(name);
       this.fail(`this ${obj.tag} has no \`${name}\` (it has: ${[...obj.props.keys()].join(', ')})`, line);
     }
@@ -1647,6 +1841,7 @@ class Interpreter {
       case 'ListLit': return e.items.map((x) => this.eval(x, env));
       case 'Service': return this.services[e.name];
       case 'Var':
+        if (!env.has(e.name) && Object.hasOwn(this.kit.names, e.name)) return this.kit.names[e.name];
         if (!env.has(e.name)) {
           this.fail(`I don't know \`${e.name}\` yet; create it first with ${e.name} = ...${keywordHint(e.name)}`, e.line);
         }
@@ -1719,8 +1914,9 @@ class Interpreter {
     const name = calleeName(e.callee);
     let fn;
     if (e.callee.type === 'Var') {
-      if (!env.has(e.callee.name)) this.fail(`I don't know a function called \`${name}\`${keywordHint(name)}`, e.line);
-      fn = env.get(e.callee.name);
+      if (env.has(e.callee.name)) fn = env.get(e.callee.name);
+      else if (Object.hasOwn(this.kit.names, e.callee.name)) fn = this.kit.names[e.callee.name];
+      else this.fail(`I don't know a function called \`${name}\`${keywordHint(name)}`, e.line);
     } else {
       fn = this.eval(e.callee, env);
     }
@@ -1804,7 +2000,9 @@ function start(src, opts = {}) {
       const r = guard(() => gen.next());
       return r.done ? { done: true } : { done: false, value: r.value };
     },
-    fire(id) { guard(() => interp.fire(id)); },
+    fire(id, event) { guard(() => interp.fire(id, event)); },
+    // the page changed something the program can read (what was typed in an input, a web view's title...)
+    setProp(id, name, value) { const el = interp.kit.els.get(id); if (el) el.props.set(name, value); },
     hasHandlers() { return interp.handlers.size > 0; },
     // the program's own top-level names and values (Orange Studio shares a DataScript's with other scripts)
     vars() { return interp.mainEnv ? Object.fromEntries(interp.mainEnv.vars) : {}; },
@@ -1857,7 +2055,7 @@ const KEYWORD_DOCS = {
   colors: { summary: 'Item property: the colour, or a List of colours. Colours are names like "red", hex codes like "#ff8800", or "rgb(255, 136, 0)".', snippet: 'colors: $0', example: 'item A\n  colors: List;("red", "blue")' },
   material: { summary: 'Item property: what the item is made of, as text.', snippet: 'material: $0', example: 'item A\n  material: "stone"' },
   texture: { summary: 'Item property: how the surface looks, as text.', snippet: 'texture: $0', example: 'item A\n  texture: "bricks"' },
-  important: { summary: 'important;( ... ) runs before everything else. If it fails, the script does not start. It must be first.', snippet: 'important;(\n  $0\n)', example: 'important;(\n  name = "Orange"\n)\nWrite(name)' },
+  important: { summary: 'important;( ... ) runs before everything else, no matter which line it is written on. Functions, Wait and anything else work inside it. If it fails, the script does not start.', snippet: 'important;(\n  $0\n)', example: 'important;(\n  name = "Orange"\n)\nWrite(name)' },
   math: { summary: 'Number tools: math.random(), math.randomInt(1, 6), math.round(x), math.pi ...', snippet: 'math.', example: 'Write(math.randomInt(1, 6))' },
   textservice: { summary: 'Text tools (upper, lower, split ...) and a store for text information.', snippet: 'textservice.', example: 'Write(textservice.upper("hi"))' },
   networkservice: { summary: 'A store for network information: set, get, has, remove, keys.', snippet: 'networkservice.', example: 'networkservice.set("host", "orange.example")' },
@@ -1878,6 +2076,8 @@ const KEYWORD_DOCS = {
   link: { summary: 'Adds a link: link("Words", "https://...").', snippet: 'link($0)', example: 'link("Orange", "https://example.org")' },
   image: { summary: 'Adds a picture: image(source, "description"). Source must be http(s) or a data:image.', snippet: 'image($0)', example: 'image("https://example.org/a.png", "a picture")' },
   style: { summary: 'Changes how something looks: style(thing, "color", "orange").', snippet: 'style($0)', example: 't = text("Hi")\nstyle(t, "color", "orange")' },
+  enter: { summary: 'Runs its lines when Enter is pressed in a typing box made with input(...). Close with end.', snippet: 'enter $0\n  \nend', example: 'bar = input("Type here")\nenter bar\n  Write(bar.text)\nend' },
+  loaded: { summary: 'Runs its lines each time a web view finishes loading a page. Close with end.', snippet: 'loaded $0\n  \nend', example: 'view = web("https://example.org")\nloaded view\n  Write(view.url)\nend' },
   when: { summary: 'Runs its lines each time a button or link is clicked. Close with end.', snippet: 'when $0\n  \nend', example: 'b = button("Hi")\nwhen b\n  Write("clicked")\nend' },
 };
 
@@ -1947,12 +2147,30 @@ const MEMBER_DOCS = {
     beep: M('sound.beep(pitch, seconds)', 'A tone, pitch 20 to 20000, up to 5 seconds.'),
     play: M('sound.play(name)', 'A ready-made sound: coin, jump, hit, win or lose.'),
   },
+  index: {
+    add: M('index.add(title, url, words)', 'Adds a page to your search index (words describe it).'),
+    find: M('index.find(query)', 'A list of matches, best first. Each has title, url and score.'),
+    count: M('index.count()', 'How many pages are in the index.'),
+    clear: M('index.clear()', 'Empties the index.'),
+  },
   score: {
     value: M('score.value', 'The current score.'),
     add: M('score.add(n)', 'Adds to the score.'),
     set: M('score.set(n)', 'Sets the score.'),
     reset: M('score.reset()', 'Back to 0.'),
   },
+};
+
+// The Browser Kit: plain names (not reserved words), so a program can still use them as its own variable names.
+const KIT_DOCS = {
+  input: { summary: 'A typing box: bar = input("Search..."). bar.text is what was typed. Use enter bar ... end for the Enter key.', snippet: 'input($0)', example: 'bar = input("Type here")' },
+  row: { summary: 'Puts page things side by side: row(a, b, c).', snippet: 'row($0)', example: 'a = button("A")\nb = button("B")\nrow(a, b)' },
+  column: { summary: 'Stacks page things top to bottom: column(a, b, c).', snippet: 'column($0)', example: 'a = text("one")\nb = text("two")\ncolumn(a, b)' },
+  box: { summary: 'Groups page things in a padded box (give it a style like glass or gradient).', snippet: 'box($0)', example: 'a = text("hi")\nb = box(a)\nstyle(b, "gradient", "orange hotpink")' },
+  web: { summary: 'A web view showing a website: view = web("https://example.org"). Only http and https addresses. Has go, back, forward, reload, url, title, loading.', snippet: 'web($0)', example: 'view = web("https://example.org")' },
+  save: { summary: 'Remembers a value between runs: save("name", value). Text, numbers, true/false and lists.', snippet: 'save($0)', example: 'save("visits", 3)' },
+  load: { summary: 'Gets a saved value: load("name") or load("name", fallback).', snippet: 'load($0)', example: 'Write(load("visits", 0))' },
+  index: { summary: 'Your own little search engine: index.add(title, url, words) and index.find("cats").', snippet: 'index.', example: 'index.add("Cats", "https://cats.example/", "kittens purr")\nWrite(index.find("cats").length())' },
 };
 
 const LIST_METHOD_DOCS = {
@@ -1967,6 +2185,7 @@ const ELEMENT_PROP_DOCS = {
   href: M('.href', 'Where a link goes. You can change it.'),
   src: M('.src', 'Where an image comes from. You can change it.'),
   alt: M('.alt', 'The description of an image. You can change it.'),
+  placeholder: M('.placeholder', 'The grey hint in a typing box. You can change it.'),
 };
 
 // The "Learn" lessons shown in the playground. Each `code` is a small program that really runs.
@@ -2168,9 +2387,9 @@ const SYNTAX_RULES = [
     title: '`reason else` must be last',
     fixes: ['Move any other reason lines above `reason else`.'],
   })],
-  [/^`important;\(` must be the very first thing/, () => ({
-    title: 'important;( must be first',
-    fixes: ['Move the whole important;( ... ) block to the top of the script (comments may stay above it).'],
+  [/^`important;\(` has to be written in the main script/, () => ({
+    title: 'important;( is in the wrong place',
+    fixes: ['Move the whole important;( ... ) block out of the function, repeat, claim or other block, and put it in the main script. It can be on any line there.'],
     example: 'important;(\n  name = "Orange"\n)\nWrite(name)',
   })],
   [/^`(stop|skip)` can only be used inside a repeat or each/, (m) => ({
@@ -2180,7 +2399,7 @@ const SYNTAX_RULES = [
   })],
   [/^`(Wait|forever)` can only be used in the main script/, (m) => ({
     title: `${q(m[1])} can not pause here`,
-    fixes: [`Move ${q(m[1])} out of the function / when / important;( ) and put it in the main script (it may be inside repeat, each or claim).`, 'Tip: let a function do one quick job and keep the timing in the main script.'],
+    fixes: [`Move ${q(m[1])} out of the function / when and put it in the main script (it may be inside repeat, each or claim).`, 'Tip: let a function do one quick job and keep the timing in the main script.'],
     example: 'function jump()\n  Write("jump!")\nend\njump()\nWait(1)\njump()',
   })],
   [/^expected `:` after `(colors|material|texture)`/, (m) => ({
@@ -2771,7 +2990,7 @@ function expandSnippet(snippet, indent = '') {
 }
 
 
-const EXAMPLES = [{"id":"hello","label":"Hello and variables","code":"Write(\"Hello, world!\")\norange = 5\nWrite(orange)\nWrite(\"orange is \" + orange)\n"},{"id":"comments","label":"Comments","code":"// This line is a comment. Orange ignores it.\npoints = 10 // a comment can also sit at the end of a line\nWrite(points)\nWrite(\"http://orange.example\") // slashes inside text are just text\n"},{"id":"labels","label":"Write.1 and show","code":"Write.1(\"This is saved, not printed yet\")\nWrite.intro(\"Welcome to Orange\")\nWrite(\"This one prints right away\")\nshow:Write.intro\nshow:Write.1\nshow:Write.intro\n"},{"id":"warn","label":"Warnings","code":"Write(\"Starting\")\nwarn(\"The score is low\")\nWrite(\"Still running\")\n"},{"id":"functions","label":"Functions","code":"function add(a, b)\n  return a + b\nend\nWrite(add(2, 3))\n\nfunction factorial(n)\n  claim n \u003c= 1\n    return 1\n  reason else\n    return n * factorial(n - 1)\n  end\nend\nWrite(factorial(5))\n"},{"id":"repeat","label":"Repeat","code":"total = 0\nrepeat(4)\n  total = total + 10\nend\nWrite(total)\nrepeat(2)\n  Write(\"hi\")\nend\n"},{"id":"loops","label":"Loops with a test","code":"n = 0\nrepeat(n \u003c 3)\n  n = n + 1\nend\nWrite(n)\nrepeat(true)\n  n = n + 10\n  claim n > 30\n    stop\n  end\nend\nWrite(n)\n"},{"id":"lists","label":"Lists, each, stop, skip","code":"numbers = List;(4, 8, 15)\nnumbers.add(16)\nWrite(numbers)\nWrite(numbers[0], numbers.length())\ntotal = 0\neach n in numbers\n  claim n == 8\n    skip\n  end\n  claim n == 16\n    stop\n  end\n  total = total + n\nend\nWrite(total)\n"},{"id":"claim","label":"Claim and reason","code":"function grade(points)\n  claim points > 90\n    return \"A\"\n  reason points > 80\n    return \"B\"\n  reason else\n    return \"C\"\n  end\nend\nWrite(grade(95))\nWrite(grade(85))\nWrite(grade(50))\n"},{"id":"logic","label":"And, or, not","code":"age = 20\nhas_ticket = true\nclaim age >= 18 and has_ticket\n  Write(\"welcome\")\nreason not has_ticket\n  Write(\"buy a ticket\")\nreason else\n  Write(\"too young\")\nend\nWrite(not (age \u003c 18))\n"},{"id":"nil","label":"Nil","code":"function nothing_here()\nend\nx = nothing_here()\nWrite(x, x == nil)\nclaim userservice.get(\"name\") == nil\n  Write(\"no user yet\")\nend\n"},{"id":"scope","label":"Variables in functions","code":"count = 0\nfunction bump()\n  count = count + 1\nend\nbump()\nbump()\nWrite(count)\n"},{"id":"items","label":"Items","code":"item Crate\n  colors: \"brown\"\n  material: \"wood\"\n  texture: \"rough\"\n  health: 3\n\nWrite(Crate.colors, Crate.material)\nCrate.colors = \"red\"\nCrate.health = Crate.health - 1\nWrite(Crate)\n"},{"id":"services","label":"Services and math","code":"userservice.set(\"name\", \"Ann\")\nWrite(\"Hello, \" + userservice.get(\"name\"))\nnetworkservice.set(\"server\", \"example.org\")\nWrite(networkservice.has(\"server\"), networkservice.has(\"port\"))\nWrite(textservice.upper(\"orange\"), textservice.length(\"orange\"))\nparts = textservice.split(\"a,b,c\", \",\")\nWrite(parts)\nWrite(textservice.join(parts, \"-\"))\nchance = math.random()\nWrite(chance >= 0 and chance \u003c 1)\nWrite(math.round(2.6), math.max(3, 9), math.randomInt(5, 5))\n"},{"id":"important","label":"Important first","code":"important;(\n  greeting = \"Ready\"\n  Write(\"checking first\")\n)\nWrite(greeting)\n"},{"id":"wait","label":"Wait","code":"// Wait pauses the script for some seconds, so things can happen one after another.\nWrite(\"Starting...\")\nWait(1)\nWrite(\"One second later\")\nrepeat(3)\n  Wait(0.5)\n  Write(\"tick\")\nend\nWrite(\"Done!\")\n"},{"id":"game","label":"A small game","code":"// A tiny game: move the orange with the arrow keys and touch the coin.\ncanvas(400, 240)\n\nitem Player\n  x: 40\n  y: 100\n  width: 30\n  height: 30\n  colors: \"orange\"\n\nitem Coin\n  x: 300\n  y: 110\n  width: 16\n  height: 16\n  colors: \"gold\"\n\nforever\n  claim key.down(\"left\")\n    Player.x = Player.x - 4\n  end\n  claim key.down(\"right\")\n    Player.x = Player.x + 4\n  end\n  claim key.down(\"up\")\n    Player.y = Player.y - 4\n  end\n  claim key.down(\"down\")\n    Player.y = Player.y + 4\n  end\n\n  claim touching(Player, Coin)\n    score.add(1)\n    sound.play(\"coin\")\n    Coin.x = math.randomInt(20, 360)\n    Coin.y = math.randomInt(20, 200)\n  end\n\n  Draw.clear(\"midnightblue\")\n  Draw.item(Coin, Coin.x, Coin.y, Coin.width, Coin.height)\n  Draw.item(Player, Player.x, Player.y, Player.width, Player.height)\n  Draw.text(\"Score: \" + score.value, 10, 22, \"white\")\nend\n"},{"id":"page","label":"A web page","code":"// A small web page with a button that reacts when clicked.\nmine = page(\"My first Orange page\")\nstyle(mine, \"background\", \"#fff7ed\")\nheading(\"Hello from Orange\")\nnote = text(\"You have not clicked yet.\")\ngo = button(\"Click me\")\nstyle(go, \"color\", \"#c84a05\")\nlink(\"Orange on the web\", \"https://example.org\")\n\ncount = 0\nwhen go\n  count = count + 1\n  note.text = \"Clicked \" + count + \" times\"\nend\n"}];
+const EXAMPLES = [{"id":"hello","label":"Hello and variables","code":"Write(\"Hello, world!\")\norange = 5\nWrite(orange)\nWrite(\"orange is \" + orange)\n"},{"id":"comments","label":"Comments","code":"// This line is a comment. Orange ignores it.\npoints = 10 // a comment can also sit at the end of a line\nWrite(points)\nWrite(\"http://orange.example\") // slashes inside text are just text\n"},{"id":"labels","label":"Write.1 and show","code":"Write.1(\"This is saved, not printed yet\")\nWrite.intro(\"Welcome to Orange\")\nWrite(\"This one prints right away\")\nshow:Write.intro\nshow:Write.1\nshow:Write.intro\n"},{"id":"warn","label":"Warnings","code":"Write(\"Starting\")\nwarn(\"The score is low\")\nWrite(\"Still running\")\n"},{"id":"functions","label":"Functions","code":"function add(a, b)\n  return a + b\nend\nWrite(add(2, 3))\n\nfunction factorial(n)\n  claim n \u003c= 1\n    return 1\n  reason else\n    return n * factorial(n - 1)\n  end\nend\nWrite(factorial(5))\n"},{"id":"repeat","label":"Repeat","code":"total = 0\nrepeat(4)\n  total = total + 10\nend\nWrite(total)\nrepeat(2)\n  Write(\"hi\")\nend\n"},{"id":"loops","label":"Loops with a test","code":"n = 0\nrepeat(n \u003c 3)\n  n = n + 1\nend\nWrite(n)\nrepeat(true)\n  n = n + 10\n  claim n > 30\n    stop\n  end\nend\nWrite(n)\n"},{"id":"lists","label":"Lists, each, stop, skip","code":"numbers = List;(4, 8, 15)\nnumbers.add(16)\nWrite(numbers)\nWrite(numbers[0], numbers.length())\ntotal = 0\neach n in numbers\n  claim n == 8\n    skip\n  end\n  claim n == 16\n    stop\n  end\n  total = total + n\nend\nWrite(total)\n"},{"id":"claim","label":"Claim and reason","code":"function grade(points)\n  claim points > 90\n    return \"A\"\n  reason points > 80\n    return \"B\"\n  reason else\n    return \"C\"\n  end\nend\nWrite(grade(95))\nWrite(grade(85))\nWrite(grade(50))\n"},{"id":"logic","label":"And, or, not","code":"age = 20\nhas_ticket = true\nclaim age >= 18 and has_ticket\n  Write(\"welcome\")\nreason not has_ticket\n  Write(\"buy a ticket\")\nreason else\n  Write(\"too young\")\nend\nWrite(not (age \u003c 18))\n"},{"id":"nil","label":"Nil","code":"function nothing_here()\nend\nx = nothing_here()\nWrite(x, x == nil)\nclaim userservice.get(\"name\") == nil\n  Write(\"no user yet\")\nend\n"},{"id":"scope","label":"Variables in functions","code":"count = 0\nfunction bump()\n  count = count + 1\nend\nbump()\nbump()\nWrite(count)\n"},{"id":"items","label":"Items","code":"item Crate\n  colors: \"brown\"\n  material: \"wood\"\n  texture: \"rough\"\n  health: 3\n\nWrite(Crate.colors, Crate.material)\nCrate.colors = \"red\"\nCrate.health = Crate.health - 1\nWrite(Crate)\n"},{"id":"services","label":"Services and math","code":"userservice.set(\"name\", \"Ann\")\nWrite(\"Hello, \" + userservice.get(\"name\"))\nnetworkservice.set(\"server\", \"example.org\")\nWrite(networkservice.has(\"server\"), networkservice.has(\"port\"))\nWrite(textservice.upper(\"orange\"), textservice.length(\"orange\"))\nparts = textservice.split(\"a,b,c\", \",\")\nWrite(parts)\nWrite(textservice.join(parts, \"-\"))\nchance = math.random()\nWrite(chance >= 0 and chance \u003c 1)\nWrite(math.round(2.6), math.max(3, 9), math.randomInt(5, 5))\n"},{"id":"important","label":"Important first","code":"// important;( ) always runs first, even though it is written lower down.\n// Functions work inside it, and so does Wait.\nWrite(\"The rest of the script starts here\")\nWrite(shout(greeting))\n\nimportant;(\n  function shout(word)\n    return word + \"!\"\n  end\n  greeting = \"Ready\"\n  Write(\"checking first\")\n)\n"},{"id":"wait","label":"Wait","code":"// Wait pauses the script for some seconds, so things can happen one after another.\nWrite(\"Starting...\")\nWait(1)\nWrite(\"One second later\")\nrepeat(3)\n  Wait(0.5)\n  Write(\"tick\")\nend\nWrite(\"Done!\")\n"},{"id":"game","label":"A small game","code":"// A tiny game: move the orange with the arrow keys and touch the coin.\ncanvas(400, 240)\n\nitem Player\n  x: 40\n  y: 100\n  width: 30\n  height: 30\n  colors: \"orange\"\n\nitem Coin\n  x: 300\n  y: 110\n  width: 16\n  height: 16\n  colors: \"gold\"\n\nforever\n  claim key.down(\"left\")\n    Player.x = Player.x - 4\n  end\n  claim key.down(\"right\")\n    Player.x = Player.x + 4\n  end\n  claim key.down(\"up\")\n    Player.y = Player.y - 4\n  end\n  claim key.down(\"down\")\n    Player.y = Player.y + 4\n  end\n\n  claim touching(Player, Coin)\n    score.add(1)\n    sound.play(\"coin\")\n    Coin.x = math.randomInt(20, 360)\n    Coin.y = math.randomInt(20, 200)\n  end\n\n  Draw.clear(\"midnightblue\")\n  Draw.item(Coin, Coin.x, Coin.y, Coin.width, Coin.height)\n  Draw.item(Player, Player.x, Player.y, Player.width, Player.height)\n  Draw.text(\"Score: \" + score.value, 10, 22, \"white\")\nend\n"},{"id":"page","label":"A web page","code":"// A small web page with a button that reacts when clicked.\nmine = page(\"My first Orange page\")\nstyle(mine, \"background\", \"#fff7ed\")\nheading(\"Hello from Orange\")\nnote = text(\"You have not clicked yet.\")\ngo = button(\"Click me\")\nstyle(go, \"color\", \"#c84a05\")\nlink(\"Orange on the web\", \"https://example.org\")\n\ncount = 0\nwhen go\n  count = count + 1\n  note.text = \"Clicked \" + count + \" times\"\nend\n"}];
 const MAX_LINES = 1000;
 const STORE = 'orange-playground-v2';
 

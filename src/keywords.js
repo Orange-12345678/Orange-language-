@@ -61,4 +61,6 @@ export const KEYWORDS = {
   image: 'IMAGE',       // image(source, "description")
   style: 'STYLE',       // style(thing, "color", "orange")
   when: 'WHEN',         // when myButton ... end runs when it is clicked
+  enter: 'ENTER',       // enter bar ... end runs when Enter is pressed in a typing box (input)
+  loaded: 'LOADED',     // loaded view ... end runs when a web view has finished loading
 };
