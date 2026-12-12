@@ -119,7 +119,7 @@ const handlers = {
 };
 // is a newer than b? 1.0.0-alpha < 1.0.0-beta < 1.0.0 < 1.0.1
 function newerVersion(a, b) {
-  const parse = (v) => { const m = /^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/.exec(v); return m ? { n: [+m[1], +m[2], +m[3]], pre: m[4] || '' } : null; };
+  const parse = (v) => { const m = /^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/.exec(v); return m ? { n: [+m[1], +m[2], +m[3]], pre: (m[4] || '').replace(/[-_]/g, '.') } : null; }; // alpha-3 and alpha.3 are the same
   const x = parse(a), y = parse(b);
   if (!x || !y) return false;
   for (let i = 0; i < 3; i++) if (x.n[i] !== y.n[i]) return x.n[i] > y.n[i];
