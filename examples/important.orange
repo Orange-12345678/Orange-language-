@@ -1,5 +1,12 @@
+// important;( ) always runs first, even though it is written lower down.
+// Functions work inside it, and so does Wait.
+Write("The rest of the script starts here")
+Write(shout(greeting))
+
 important;(
+  function shout(text)
+    return text + "!"
+  end
   greeting = "Ready"
   Write("checking first")
 )
-Write(greeting)

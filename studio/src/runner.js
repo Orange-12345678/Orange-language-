@@ -321,11 +321,11 @@ export class Runner {
   // files: [{ path, text } | { path, bytes }] the project's other scripts and pictures
   async runPlus(scripts, files) {
     const main = scripts[0], name = main.name;
-    const tr = new Map();
+    const tr = new Map(), maps = new Map();
     for (const sc of scripts) {
       const t = orangeToPython(sc.code);
       if (t.errors.length) { const x = t.errors[0]; this.ui.problem({ title: x.msg.replace(/`/g, '') + ` (${sc.name})`, message: '', line: x.line, file: sc.name }); this.finished('Stopped because of a problem.'); return; }
-      tr.set(sc, t.code);
+      tr.set(sc, t.code); maps.set(sc, t.lineMap);
     }
     const t = { code: tr.get(main) };
     this.setRunning(true); this.pyRunning = true;
@@ -367,7 +367,7 @@ export class Runner {
       const lines = msg.trim().split('\n'), last = lines[lines.length - 1] || msg;
       const frames = [...msg.matchAll(/File "<exec>", line (\d+)/g)];
       const km = /^(\w+(?:Error|Exception)?):\s*([\s\S]*)$/.exec(last);
-      this.ui.problem({ title: km ? km[1] : 'Error', message: km ? km[2] : last, line: frames.length ? Number(frames[frames.length - 1][1]) : 0 });
+      this.ui.problem({ title: km ? km[1] : 'Error', message: km ? km[2] : last, line: frames.length ? ((maps.get(main) || [])[Number(frames[frames.length - 1][1]) - 1] || Number(frames[frames.length - 1][1])) : 0 });
       this.ui.print('Stopped because of a problem.', 'err');
     }
   }

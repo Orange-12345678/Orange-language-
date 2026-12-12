@@ -210,3 +210,13 @@ test('the orangeplus command runs a program and its imports with Python', async 
   assert.equal(broken.status, 2);
   assert.match(broken.stderr, /line 1: This repeat has no end/);
 });
+
+test('important and functions work wherever they are written (Orange+)', () => {
+  const t = orangeToPython('import math\nWrite(greet("Sam"))\nimportant;(\n  x = double(4)\n  Write(x)\n)\nfunction greet(n)\n  return "Hi " + n\nend\nfunction double(n)\n  return n * 2\nend');
+  assert.deepEqual(t.errors, []);
+  const py = t.code.split('\n');
+  assert.ok(py.indexOf(py.find((l) => l.startsWith('def double'))) < py.findIndex((l) => l.includes('important;(')));
+  assert.ok(py.findIndex((l) => l.includes('important;(')) < py.findIndex((l) => l.startsWith('Write(greet')));
+  assert.equal(t.lineMap.length, py.length);
+  assert.equal(t.lineMap[py.findIndex((l) => l.startsWith('Write(greet'))], 2);
+});

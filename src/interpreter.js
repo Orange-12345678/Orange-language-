@@ -104,9 +104,14 @@ class Interpreter {
     const env = new Env();
     this.mainEnv = env;
     if (this.globals) for (const [name, value] of Object.entries(this.globals)) env.define(name, value);
+    // functions are known from the start, wherever they are written, so they can be used from the very first line
+    for (const list of [program.important || [], program.body]) {
+      for (const st of list) if (st.type === 'Function') env.define(st.name, { kind: 'function', name: st.name, params: st.params, body: st.body, env });
+    }
+    // important;( ) blocks run first, wherever they were written
     if (program.important) {
       try {
-        this.runBlock(program.important, env);
+        yield* this.runBlockY(program.important, env);
       } catch (e) {
         if (e instanceof OrangeRuntimeError) {
           throw new OrangeRuntimeError(`important;( ) failed, so the script did not start: ${e.detail}`, e.line);

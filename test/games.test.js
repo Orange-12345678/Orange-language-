@@ -98,7 +98,7 @@ test('Wait is checked', () => {
   runErr('Wait(-1)', /from 0 to 3600/);
   runErr('Wait("x")', /from 0 to 3600/);
   syntaxErr('function f()\n  Wait(1)\nend', /can only be used in the main script/);
-  syntaxErr('important;(\n  Wait(1)\n)', /can only be used in the main script/);
+  assert.doesNotThrow(() => run('important;(\n  Wait(0)\n)', { out() {} }));
 });
 
 test('forever runs once per frame until stop', () => {
@@ -267,7 +267,7 @@ test('explain: syntax errors get a title, the marked line and ways to fix it', (
   assert.match(explainRun('stop').title, /outside a loop/);
   assert.match(explainRun('function f()\n  Wait(1)\nend').title, /can not pause/);
   assert.match(explainRun('Write("a"').title, /`\)` is missing|is missing/);
-  assert.match(explainRun('x = 1\nimportant;(\n  y = 2\n)').title, /must be first/);
+  assert.match(explainRun('claim true\n  important;(\n    y = 2\n  )\nend').title, /wrong place/);
 });
 
 test('explain: runtime errors suggest names and show function shapes', () => {

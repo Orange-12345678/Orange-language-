@@ -35,7 +35,7 @@ export const KEYWORDS = {
   texture: 'TEXTURE',
 
   // setup and built-in services
-  important: 'IMPORTANT',           // important;( ... ) runs first, before the rest of the script
+  important: 'IMPORTANT',           // important;( ... ) runs first, wherever it is written
   math: 'MATH',                     // math.random() and friends
   textservice: 'TEXTSERVICE',       // text tools + stores information
   networkservice: 'NETWORKSERVICE', // stores network information

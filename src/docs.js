@@ -27,7 +27,7 @@ export const KEYWORD_DOCS = {
   colors: { summary: 'Item property: the colour, or a List of colours. Colours are names like "red", hex codes like "#ff8800", or "rgb(255, 136, 0)".', snippet: 'colors: $0', example: 'item A\n  colors: List;("red", "blue")' },
   material: { summary: 'Item property: what the item is made of, as text.', snippet: 'material: $0', example: 'item A\n  material: "stone"' },
   texture: { summary: 'Item property: how the surface looks, as text.', snippet: 'texture: $0', example: 'item A\n  texture: "bricks"' },
-  important: { summary: 'important;( ... ) runs before everything else. If it fails, the script does not start. It must be first.', snippet: 'important;(\n  $0\n)', example: 'important;(\n  name = "Orange"\n)\nWrite(name)' },
+  important: { summary: 'important;( ... ) runs before everything else, no matter which line it is written on. Functions, Wait and anything else work inside it. If it fails, the script does not start.', snippet: 'important;(\n  $0\n)', example: 'important;(\n  name = "Orange"\n)\nWrite(name)' },
   math: { summary: 'Number tools: math.random(), math.randomInt(1, 6), math.round(x), math.pi ...', snippet: 'math.', example: 'Write(math.randomInt(1, 6))' },
   textservice: { summary: 'Text tools (upper, lower, split ...) and a store for text information.', snippet: 'textservice.', example: 'Write(textservice.upper("hi"))' },
   networkservice: { summary: 'A store for network information: set, get, has, remove, keys.', snippet: 'networkservice.', example: 'networkservice.set("host", "orange.example")' },

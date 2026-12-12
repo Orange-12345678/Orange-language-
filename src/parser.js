@@ -24,6 +24,9 @@ class Parser {
     this.p = 0;
     this.loopDepth = 0;   // how many repeat/each blocks we are inside (inside the current function)
     this.inImportant = 0; // inside important;( ... )
+    this.importants = []; // every important;( ) block, wherever it was written
+    this.atTop = false;   // reading statements that are directly in the script (not inside a function, repeat, claim...)
+    this.topNext = false;
     this.noYield = 0;     // inside a function, `when` or important;( ), where Wait/forever can't pause
   }
 
@@ -72,9 +75,10 @@ class Parser {
   // ----- statements -----
   program() {
     this.skipNewlines();
-    let important = null;
-    if (this.cur.type === 'IMPORTANT') important = this.importantStmt();
-    return { type: 'Program', important, body: this.block(new Set(['EOF']), null) };
+    // important;( ) can be written on any line of the script; every one of them runs first, in the order written
+    this.topNext = true;
+    const body = this.block(new Set(['EOF']), null);
+    return { type: 'Program', important: this.importants.length ? this.importants.flat() : null, body };
   }
 
   importantStmt() {
@@ -82,7 +86,6 @@ class Parser {
     this.expectSym(';', 'right after important (write important;( ... ))');
     this.expectSym('(', 'after `important;`');
     this.inImportant++;
-    this.noYield++;
     const body = [];
     for (;;) {
       this.skipNewlines();
@@ -91,7 +94,6 @@ class Parser {
       body.push(this.statement());
     }
     this.inImportant--;
-    this.noYield--;
     this.next(); // the closing )
     this.endOfLine();
     return body;
@@ -100,15 +102,20 @@ class Parser {
   // Reads statements until one of the `stops` token types (which it leaves unread).
   block(stops, opener) {
     const body = [];
-    for (;;) {
-      this.skipNewlines();
-      const tok = this.cur;
-      if (stops.has(tok.type)) return body;
-      if (tok.type === 'EOF') {
-        this.fail(`missing \`end\` for the ${opener.what} that started on line ${opener.line}`, tok);
+    const savedTop = this.atTop;
+    this.atTop = this.topNext; this.topNext = false;
+    try {
+      for (;;) {
+        this.skipNewlines();
+        const tok = this.cur;
+        if (stops.has(tok.type)) return body;
+        if (tok.type === 'EOF') {
+          this.fail(`missing \`end\` for the ${opener.what} that started on line ${opener.line}`, tok);
+        }
+        const st = this.statement();
+        if (st) body.push(st); // an important;( ) block is lifted out, so it gives nothing here
       }
-      body.push(this.statement());
-    }
+    } finally { this.atTop = savedTop; }
   }
 
   statement() {
@@ -132,7 +139,11 @@ class Parser {
         if (this.loopDepth === 0) this.fail(`\`${tok.value}\` can only be used inside a repeat or each`, tok);
         this.endOfLine();
         return { type: tok.type === 'STOP' ? 'Stop' : 'Skip', line: tok.line };
-      case 'IMPORTANT': this.fail('`important;(` must be the very first thing in the script');
+      case 'IMPORTANT':
+        if (this.inImportant > 0) this.fail('`important;(` can not be inside another `important;(`');
+        if (!this.atTop) this.fail('`important;(` has to be written in the main script, not inside a function, `repeat`, `claim` or anything else with an `end`');
+        this.importants.push(this.importantStmt());
+        return null;
       case 'END': this.fail('this `end` has nothing to close');
       case 'REASON': this.fail('`reason` must come after a `claim`');
       case 'ELSE': this.fail('`else` can only be used as `reason else`');
@@ -274,7 +285,7 @@ class Parser {
   waitStmt() {
     const tok = this.next();
     if (this.noYield > 0) {
-      this.fail('`Wait` can only be used in the main script, not inside a function, `when` or important;( )', tok);
+      this.fail('`Wait` can only be used in the main script (or in important;( )), not inside a function or `when`', tok);
     }
     this.expectSym('(', 'after Wait');
     const seconds = this.expression();
@@ -286,8 +297,9 @@ class Parser {
   foreverStmt() {
     const tok = this.next();
     if (this.noYield > 0) {
-      this.fail('`forever` can only be used in the main script, not inside a function, `when` or important;( )', tok);
+      this.fail('`forever` can only be used in the main script, not inside a function or `when`', tok);
     }
+    if (this.inImportant > 0) this.fail('`forever` can not be inside `important;(`: the rest of your script would never get to start. Put it in the main script.', tok);
     this.endOfLine();
     this.loopDepth++;
     const body = this.block(new Set(['END']), { what: 'forever', line: tok.line });

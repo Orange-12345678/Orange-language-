@@ -1,8 +1,11 @@
 // Orange Python: lets the Python side of the studio use Orange's keywords.
 //
-//   orangeToPython(code) -> { code, errors: [{ line, msg }] }
+//   orangeToPython(code) -> { code, errors: [{ line, msg }], lineMap }
+//   lineMap[i] is the Orange line that Python line i+1 came from (they only differ when a block was lifted to the top)
 //
 // Every line of Orange stays on the same line in the Python it becomes, so error line numbers match.
+// The one exception: `important;( )` blocks and top-level `function`s are lifted to the top (just under
+// any imports), so they work wherever they are written. `lineMap` says where each line came from.
 // Normal Python keeps working: a `claim x:` or `for ...:` with a colon is a Python-style block
 // (closed by indentation); `claim x`, `repeat(3)`, `each`, `function`, `forever`, `important;(`
 // without a colon are Orange-style blocks closed by `end`.
@@ -90,6 +93,7 @@ export function orangeToPython(code) {
   let contInDef = false; // whether the line that started a multi-line statement is inside a function
   let item = null;  // { name, out } while reading the `name: value` lines of an item
   const err = (line, msg) => errors.push({ line, msg });
+  const lifted = []; // top-level `function` and `important;( )` blocks: { kind, start, end } as positions in `out`
 
   for (let n = 0; n < lines.length; n++) {
     const raw = lines[n];
@@ -126,9 +130,14 @@ export function orangeToPython(code) {
       if (!top) { err(lineNo, 'This `end` has nothing to close. Orange-style blocks (claim, repeat, each, function, forever) need `end`; Python-style blocks ending in a colon do not.'); out.push(''); continue; }
       stack.pop();
       out.push(top.hasBody ? '' : ' '.repeat(top.out + 4) + 'pass'); // an empty block still needs one line in Python
+      if (top.lift) top.lift.end = out.length - 1;
       continue;
     }
-    if (bare === ')' && top && top.kind === 'important') { stack.pop(); out.push(top.hasBody ? '' : ' '.repeat(top.out + 4) + 'pass'); continue; }
+    if (bare === ')' && top && top.kind === 'important') {
+      stack.pop(); out.push(top.hasBody ? '' : ' '.repeat(top.out + 4) + 'pass');
+      if (top.lift) top.lift.end = out.length - 1;
+      continue;
+    }
 
     const isReason = /^reason\b/.test(bare) && !bare.endsWith(':') && top && top.kind === 'claim';
     let o;
@@ -149,7 +158,9 @@ export function orangeToPython(code) {
     const inClassBody = scopes.length > 0 && scopes[scopes.length - 1].kind === 'class';
     const pad = ' '.repeat(o);
     const open = (kind, py) => {
-      stack.push({ kind, user, out: o, body: null, line: lineNo, header: out.length, hasBody: false });
+      const entry = { kind, user, out: o, body: null, line: lineNo, header: out.length, hasBody: false };
+      if ((kind === 'function' || kind === 'important') && !top && o === 0) { entry.lift = { kind, start: out.length, end: null }; lifted.push(entry.lift); }
+      stack.push(entry);
       return py;
     };
 
@@ -215,11 +226,28 @@ export function orangeToPython(code) {
     // remember strings/brackets that run onto the next lines
     const r = scanLine(raw.slice(lead.length), state);
     state = r.state; cont = r.cont; contInDef = inDef;
+    // the `(` of important;( is closed by a `)` line of its own, not a bracket to keep reading through
+    if (/^important\s*;\s*\($/.test(bare)) { state = { triple: null, depth: 0 }; cont = false; }
   }
 
   for (const b of stack) {
     const what = b.kind === 'important' ? 'important;( (it needs a `)` line)' : b.kind;
     err(b.line, `This ${what} has no \`end\`. Add a line with just \`end\` where it should finish.`);
   }
-  return { code: replaceExpressions(out.join('\n')), errors: errors.sort((a, b) => a.line - b.line) };
+  // lift the blocks to the top, under any imports: functions first (so `important;( )` can call them), then important blocks
+  let head = 0;
+  while (head < out.length && /^\s*$|^\s*#|^(import|from)\s/.test(out[head])) head++;
+  const order = out.map((_, i) => i);
+  const move = lifted.filter((b) => b.end !== null && b.start >= head);
+  if (move.length) {
+    const moved = new Set();
+    const chunk = [];
+    for (const kind of ['function', 'important']) {
+      for (const b of move.filter((x) => x.kind === kind)) for (let i = b.start; i <= b.end; i++) { chunk.push(i); moved.add(i); }
+    }
+    const rest = order.filter((i) => i >= head && !moved.has(i));
+    order.splice(head, order.length - head, ...chunk, ...rest);
+  }
+  const placed = order.map((i) => out[i]);
+  return { code: replaceExpressions(placed.join('\n')), errors: errors.sort((a, b) => a.line - b.line), lineMap: order.map((i) => i + 1) };
 }

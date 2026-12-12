@@ -141,9 +141,9 @@ const SYNTAX_RULES = [
     title: '`reason else` must be last',
     fixes: ['Move any other reason lines above `reason else`.'],
   })],
-  [/^`important;\(` must be the very first thing/, () => ({
-    title: 'important;( must be first',
-    fixes: ['Move the whole important;( ... ) block to the top of the script (comments may stay above it).'],
+  [/^`important;\(` has to be written in the main script/, () => ({
+    title: 'important;( is in the wrong place',
+    fixes: ['Move the whole important;( ... ) block out of the function, repeat, claim or other block, and put it in the main script. It can be on any line there.'],
     example: 'important;(\n  name = "Orange"\n)\nWrite(name)',
   })],
   [/^`(stop|skip)` can only be used inside a repeat or each/, (m) => ({
@@ -153,7 +153,7 @@ const SYNTAX_RULES = [
   })],
   [/^`(Wait|forever)` can only be used in the main script/, (m) => ({
     title: `${q(m[1])} can not pause here`,
-    fixes: [`Move ${q(m[1])} out of the function / when / important;( ) and put it in the main script (it may be inside repeat, each or claim).`, 'Tip: let a function do one quick job and keep the timing in the main script.'],
+    fixes: [`Move ${q(m[1])} out of the function / when and put it in the main script (it may be inside repeat, each or claim).`, 'Tip: let a function do one quick job and keep the timing in the main script.'],
     example: 'function jump()\n  Write("jump!")\nend\njump()\nWait(1)\njump()',
   })],
   [/^expected `:` after `(colors|material|texture)`/, (m) => ({

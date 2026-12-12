@@ -206,10 +206,16 @@ test('item with colors, material, texture and other properties', () => {
   syntaxErr('item A\n  colors "red"', /expected `:`/);
 });
 
-test('important;( ) runs first and must be first', () => {
+test('important;( ) runs first, on any line', () => {
   assert.deepEqual(output('important;(\n  x = 1\n  Write("setup")\n)\nWrite(x)'), ['setup', '1']);
   assert.deepEqual(output('// a comment can come before it\nimportant;(x = 5)\nWrite(x)'), ['5']);
-  syntaxErr('Write(1)\nimportant;(\n  x = 1\n)', /very first thing/);
+  assert.deepEqual(output('Write(1)\nimportant;(\n  x = 2\n  Write("setup")\n)\nWrite(x)'), ['setup', '1', '2']);
+  assert.deepEqual(output('Write(f())\nimportant;(\n  function f()\n    return 5\n  end\n  Wait(0)\n  Write("in")\n)'), ['in', '5']);
+  assert.deepEqual(output('Write(g())\nfunction g()\n  return "late"\nend'), ['late']);
+  assert.deepEqual(output('important;(\n  a = 1\n)\nWrite(a)\nimportant;(\n  Write("two")\n)'), ['two', '1']);
+  syntaxErr('claim true\n  important;(\n    x = 1\n  )\nend', /has to be written in the main script/);
+  syntaxErr('important;(\n  important;(\n  )\n)', /inside another/);
+  syntaxErr('important;(\n  forever\n    Write(1)\n  end\n)', /forever/);
   syntaxErr('important;(\n  x = 1\n', /missing `\)`/);
   syntaxErr('important(x = 1)', /expected `;`/);
   const lines = [];
